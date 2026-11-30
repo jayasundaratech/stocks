@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 625560,
-    "output_tokens": 50812,
+    "input_tokens": 634565,
+    "output_tokens": 51540,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 225,
+    "calls": 227,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1428,
         "output_tokens": 209,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4368,
+        "output_tokens": 377,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4637,
+        "output_tokens": 351,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 54
       },
       "Market Finder": {
-        "input_tokens": 204050,
-        "output_tokens": 13987,
+        "input_tokens": 208418,
+        "output_tokens": 14364,
         "cached_input_tokens": 0,
-        "calls": 53
+        "calls": 54
       },
       "Technical Reader": {
-        "input_tokens": 217987,
-        "output_tokens": 15314,
+        "input_tokens": 222624,
+        "output_tokens": 15665,
         "cached_input_tokens": 0,
-        "calls": 53
+        "calls": 54
       },
       "Trader": {
         "input_tokens": 114981,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:10:29.393486+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:10:37.660511+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.83,
         "reason": "Price is above EMA9 > EMA21 with RSI 71.65, but no completed candle confirms continuation or rejection. A 0.30% stop implies 0.42% loss after costs, with no supported reward level. Dollar strength is unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.91,
+        "reason": "The volume breakout above 3625.31 held, but the latest 2m close faded below VWAP with no verified upside target. The VWAP short has valid invalidation at 3630.24, but nets -0.0244% to 3625.30 versus 0.42% stop-plus-cost risk."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.93,
+        "reason": "2m close (1796080080000) faded below VWAP after a volume breakout, leaving the long unconfirmed. Short invalidation at 3630.24 is valid, but 3625.30 nets -0.0244% after costs. The 41 archived analogues averaged near zero at 15m and negative at 30m."
       }
     ],
     "decision": null
