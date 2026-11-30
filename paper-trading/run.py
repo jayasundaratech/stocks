@@ -11,6 +11,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from rag import Memory
+from market_data import get_verified_minutes
 
 STATE = pathlib.Path(os.environ.get("PAPER_STATE_PATH", "paper-trading/state.json"))
 BASE = 1000.0
@@ -65,17 +66,8 @@ def save(s):
 
 
 def get_minutes():
-    query = urllib.parse.urlencode({"symbol": "XAUTUSDT", "interval": "1m", "limit": 500})
-    rows = request_json(KLINES_ENDPOINT + "?" + query)
-    if not isinstance(rows, list) or not rows or not isinstance(rows[0], list):
-        raise RuntimeError("No valid XAUTUSDT futures candle data returned")
-    now_ms = int(utcnow().timestamp() * 1000)
-    candles = [{"time": int(x[0]), "open": float(x[1]), "high": float(x[2]),
-                "low": float(x[3]), "close": float(x[4]), "volume": float(x[5])}
-               for x in rows if int(x[6]) < now_ms]
-    if not candles or any(not all(math.isfinite(v) for k, v in x.items() if k != "time") for x in candles):
-        raise ValueError("Invalid or non-finite candle values")
-    return candles
+    """Return exchange-validated market bars and provenance for all agents."""
+    return get_verified_minutes()
 
 
 def make_two_minute(minutes):
@@ -275,7 +267,13 @@ def main():
     s.setdefault("token_usage", {"input_tokens": 0, "output_tokens": 0,
                                  "cached_input_tokens": 0, "cache_creation_input_tokens": 0, "calls": 0})
     try:
-        minutes = get_minutes()
+        minutes, provenance = get_minutes()
+        s["market_source"] = provenance
+        previous_source = s.get("position", {}).get("market_source") if s.get("position") else None
+        if previous_source and previous_source != provenance["provider"]:
+            raise RuntimeError("Existing position sourced from " + previous_source +
+                               "; market switched to " + provenance["provider"] +
+                               ". Refusing to simulate fills across venues.")
         last = minutes[-1]
         mark = last["close"]
         s["last_price"] = mark
@@ -315,6 +313,7 @@ def main():
                                   "target": round(current_position["target"], 4)}
                                   if current_position else None)}
         context_base = {"symbol": "XAUTUSDT", "timeframe": "2m",
+                        "market_data_provenance": {k:v for k,v in provenance.items() if k not in ("fallback_errors",)},
                         "market": market, "portfolio": portfolio}
         # Role-specific retrieval augmentation: do not send all news or 35 candles
         # to every agent. In particular the Trader only receives compact votes.
@@ -360,6 +359,9 @@ def main():
             outcome = "opened" if enter_position(s, action, mark, last["time"]) else "rejected_size"
         else:
             outcome = "hold_or_consensus_rejected"
+        if outcome == "opened" and s.get("position"):
+            s["position"]["market_source"] = provenance["provider"]
+            s["position"]["market_type"] = provenance["market_type"]
         s["last_cycle_candle"] = candle_time
         s["cycles_today"] += 1
         s["status"] = outcome
