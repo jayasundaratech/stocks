@@ -1486,14 +1486,51 @@
       "decision": "HOLD",
       "result": "hold_or_consensus_rejected",
       "news_status": "cached"
+    },
+    {
+      "time": "2026-11-30T17:52:21.975256+00:00",
+      "candle_time": 1796061000000,
+      "agents": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.81,
+          "reason": "Price > EMA9 > EMA21 favors longs, but the snapshot lacks a confirmed 2m close and a resistance level to assess upside against 0.42% stop risk after costs. Verified macro context is missing.",
+          "question_to_team": "Can you share the last completed Gate XAUTUSDT 2m candle and nearest resistance? Is any imminent macro release verified?"
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.83,
+          "reason": "2m close confirms bullish breakout at 1.67x relative volume, but no verified upside level offsets 0.42% stop risk incl. costs. Higher-low buy lacks a fresh retest. 5m bull cross has rising 3m/2m momentum, but 2m is stretched and analogues are mixed.",
+          "question_to_team": "Analyst, the completed 2m close confirms the break. Do completed Gate candles show a credible target near 3652.51 (+0.54% gross, ~1:1 after costs) or a retest entry?"
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.85,
+          "reason": "2m close 1796061000000 broke 3630.48 at 1.67x vol, but Stoch RSI K=96.45 and no verified upside supports 0.42% stop+costs. No higher-low retest. Fresh 5m bull cross, 3m rising; 15/30m RSI <50. Mature leads 0/3 positive; 22 archived analogues mixed.",
+          "question_to_team": "Can completed Gate candles confirm a retest above 3629.21–3630.48 and a credible upside target? From 3632.89, 1:1 net versus the full stop needs about 3652.51."
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.86,
+          "reason": "The 2m breakout at 1.67x volume, rising 3m RSI and 5m bull cross favor longs. But 2m Stoch K is 96, no retest held, and no verified target offers 1:1 after 0.42% all-in stop risk. The 22 overlapping analogues averaged -0.032% at 15m; 10 fell.",
+          "question_to_team": "Does a completed Gate 2m candle confirm a retest of 3629.21–3630.48, and do completed candles show room to 3652.51 from 3632.89 for 1:1 after costs?"
+        }
+      ],
+      "decision": "HOLD",
+      "result": "hold_or_consensus_rejected",
+      "news_status": "cached"
     }
   ],
-  "last_cycle_candle": 1796060880000,
+  "last_cycle_candle": 1796061000000,
   "last_processed_minute": 1796061060000,
-  "cycles_today": 41,
+  "cycles_today": 42,
   "day": "2026-11-30",
   "day_start_equity": 1000.0,
-  "status": "analysis_in_progress",
+  "status": "hold_or_consensus_rejected",
   "last_run": "2026-11-30T17:52:21.975256+00:00",
   "last_price": 3632.89,
   "error": null,
@@ -1506,11 +1543,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 452143,
-    "output_tokens": 37146,
+    "input_tokens": 454352,
+    "output_tokens": 37472,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 167,
+    "calls": 168,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1433,
@@ -1525,6 +1562,11 @@
       "Technical Reader": {
         "input_tokens": 4333,
         "output_tokens": 282,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 2209,
+        "output_tokens": 326,
         "cached_input_tokens": 0
       }
     },
@@ -1548,10 +1590,10 @@
         "calls": 39
       },
       "Trader": {
-        "input_tokens": 79023,
-        "output_tokens": 8004,
+        "input_tokens": 81232,
+        "output_tokens": 8330,
         "cached_input_tokens": 0,
-        "calls": 38
+        "calls": 39
       }
     }
   },
@@ -1562,7 +1604,7 @@
     "max_embed_batches_per_day": 8,
     "embedding_tokens": 0,
     "embedding_requests": 0,
-    "retrievals": 164,
+    "retrievals": 168,
     "embedding_errors": 0
   },
   "market_source": {
@@ -1585,8 +1627,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T17:52:36.077082+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T17:52:40.859059+00:00",
+    "stage": "completed",
     "completed": [
       {
         "agent": "Analyst",
@@ -1605,9 +1647,15 @@
         "stance": "HOLD",
         "confidence": 0.85,
         "reason": "2m close 1796061000000 broke 3630.48 at 1.67x vol, but Stoch RSI K=96.45 and no verified upside supports 0.42% stop+costs. No higher-low retest. Fresh 5m bull cross, 3m rising; 15/30m RSI <50. Mature leads 0/3 positive; 22 archived analogues mixed."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "The 2m breakout at 1.67x volume, rising 3m RSI and 5m bull cross favor longs. But 2m Stoch K is 96, no retest held, and no verified target offers 1:1 after 0.42% all-in stop risk. The 22 overlapping analogues averaged -0.032% at 15m; 10 fell."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
@@ -10250,8 +10298,31 @@
         "relative_volume": 1.673
       }
     ],
-    "review": "pending_agent_consensus",
-    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+    "review": "hold_or_consensus_rejected",
+    "reason": "Trader chose HOLD after reviewing closed-candle candidates.",
+    "agent_votes": [
+      {
+        "agent": "Analyst",
+        "stance": "HOLD",
+        "confidence": 0.81
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.83
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.85
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.86
+      }
+    ],
+    "technical_supporters": []
   },
   "entry_audit_history": [
     {
@@ -11026,6 +11097,53 @@
       "decision": "HOLD",
       "outcome": "hold_or_consensus_rejected",
       "reason": "Trader chose HOLD after reviewing closed-candle candidates."
+    },
+    {
+      "signal_candle": 1796061000000,
+      "signal_closed_at": 1796061120000,
+      "entries": [
+        {
+          "pattern": "bullish_higher_low_continuation",
+          "side": "BUY",
+          "reference_price": 3632.89,
+          "relative_volume": 1.673,
+          "invalidation": 3629.21,
+          "future_observations": {}
+        },
+        {
+          "pattern": "bullish_volume_breakout",
+          "side": "BUY",
+          "reference_price": 3632.89,
+          "relative_volume": 1.673,
+          "invalidation": 3623.49,
+          "future_observations": {}
+        }
+      ],
+      "agent_votes": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.81
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.83
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.85
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.86
+        }
+      ],
+      "decision": "HOLD",
+      "outcome": "hold_or_consensus_rejected",
+      "reason": "Trader chose HOLD after reviewing closed-candle candidates."
     }
   ],
   "last_scan_candle": 1796061000000,
@@ -11288,6 +11406,6 @@
       ]
     }
   ],
-  "last_ai_review_at": "2026-11-30T17:50:28.554588+00:00",
+  "last_ai_review_at": "2026-11-30T17:52:21.975256+00:00",
   "consecutive_ai_errors": 0
 }
