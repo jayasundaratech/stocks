@@ -16,6 +16,7 @@ concurrency:
 jobs:
   paper-cycle:
     runs-on: ubuntu-latest
+    environment: claude-fable-5-2
     timeout-minutes: 8
     steps:
       - name: Checkout trading engine
@@ -32,9 +33,9 @@ jobs:
           path: paper-state
           fetch-depth: 1
 
-      - name: Run OpenAI agent discussion and simulated execution
+      - name: Run Azure Claude agent discussion and simulated execution
         env:
-          AZURE_AI_API_KEY: ${{ secrets.AZURE_AI_API_KEY || secrets.ANTHROPIC_API_KEY || secrets.CLAUDE_API_KEY }}
+          AZURE_AI_API_KEY: ${{ secrets.CLAUDFABLE || secrets.AZURE_AI_API_KEY || secrets.ANTHROPIC_API_KEY || secrets.CLAUDE_API_KEY }}
           AZURE_CLAUDE_ENDPOINT: https://rajaiagents.services.ai.azure.com/anthropic/v1/messages
           AZURE_CLAUDE_MODEL: ${{ vars.AZURE_CLAUDE_MODEL || 'claude-fable-5-2' }}
           OPENAI_EMBEDDING_API_KEY: ${{ secrets.OPENAI_EMBEDDING_API_KEY }}
