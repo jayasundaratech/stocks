@@ -555,6 +555,14 @@ def main():
                   "candle_time": candle_time}
         setup_review = analyze_setups(minutes, two)
         s["latest_setup_review"] = setup_review
+        s["entry_signal_audit"] = {
+            "at": now, "signal_candle": setup_review.get("last_closed_candle"),
+            "candidates": [{"pattern": c["pattern"], "side": c["side"],
+                            "price": c["price"], "relative_volume": c.get("relative_volume")}
+                           for c in setup_review.get("candidates", [])],
+            "review": "pending_agent_consensus",
+            "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+        }
         # Use native same-venue 15m and 30m candles to warm up RSI/StochRSI.
         # A failed optional higher-timeframe request must never fabricate a signal.
         native_frames = {}
@@ -641,7 +649,7 @@ def main():
                           "previous_agent": compact_previous_agent(messages[-1]),
                           "relevant_memory": memory.retrieve("Market Finder", top_k=1, max_chars=180)}
         messages.append(llm("Market Finder",
-                            "Determine trend/structure. Study both chronological 5m oscillator leads then 3m/2m reactions, and 2m/3m early-warning patterns preceding 5m closes. Compare historical positive and negative 15m/30m moves and context available at each past decision. Compare with current candles and VWAP/EMA rejections. Past followers/outcomes were NOT known at lead time; do not trade on hindsight. Challenge Analyst.",
+                            "Explicitly evaluate every fresh same-venue BUY/SELL setup candidate, including confirmed volume breakout and reversal after a capitulation wick. An EMA9/EMA21 cross is NOT mandatory for an early reversal; also reject obvious false breakouts, insufficient volume and stale levels. Determine trend/structure. Study both chronological 5m oscillator leads then 3m/2m reactions, and 2m/3m early-warning patterns preceding 5m closes. Compare historical positive and negative 15m/30m moves and context available at each past decision. Compare with current candles and VWAP/EMA rejections. Past followers/outcomes were NOT known at lead time; do not trade on hindsight. Challenge Analyst.",
                             finder_context, usage))
         publish_agent_progress(s, "technical_reader_running", messages)
         technician_context = {**context_base, "verified_market_analytics": summarize_market(minutes),
@@ -653,7 +661,7 @@ def main():
                               "previous_agents": [compact_previous_agent(x) for x in messages[-2:]],
                               "relevant_memory": memory.retrieve("Technical Reader", top_k=1, max_chars=180)}
         messages.append(llm("Technical Reader",
-                            "Study past 5m RSI/StochRSI leads followed by 3m/2m reactions, AND archived setups where 2m/3m momentum came before 5m signals. Compare multiple prior outcomes, including losing and inconclusive examples; 5/15/30m price changes are retrospective, not trades. Compare current closed 2/3/5/15/30m readings, divergence, VWAP/EMA rejection, volume and invalidation. Require event timestamps; future confirmations were unavailable at lead. Explain counterexamples and small samples; no guaranteed pattern. For open trades examine momentum continuation/reversal.",
+                            "Check each fresh volume-breakout / capitulation-reversal candidate against closed candle sequences, volume and RSI/Stoch momentum. Review risk and invalidation even when slower EMAs lag the turn; do not assume all large moves are enterable. Study past 5m RSI/StochRSI leads followed by 3m/2m reactions, AND archived setups where 2m/3m momentum came before 5m signals. Compare multiple prior outcomes, including losing and inconclusive examples; 5/15/30m price changes are retrospective, not trades. Compare current closed 2/3/5/15/30m readings, divergence, VWAP/EMA rejection, volume and invalidation. Require event timestamps; future confirmations were unavailable at lead. Explain counterexamples and small samples; no guaranteed pattern. For open trades examine momentum continuation/reversal.",
                             technician_context, usage))
         publish_agent_progress(s, "trader_running", messages)
         trader_context = {**context_base, "previous_agents": [compact_previous_agent(x) for x in messages],
@@ -669,11 +677,24 @@ def main():
                                                       "reason": x["reason"]}
                                                      for x in s["trades"][-2:]]}
         messages.append(llm("Trader",
-                            "Decide BUY/SELL/HOLD/CLOSE from current 2-30m evidence, prior 5m-led/3m-2m sequences AND archived matched historical 2m/3m-before-5m setups. Include unsuccessful examples and uncertainty; do not turn observational correlation into automatic entries. Never use post-event outcomes as entry-time knowledge. Require contemporaneous candle/volume confirmation, invalidation and fees. +0.60% profit is review-only; retain independent protective/trailing stops. No forced trades.",
+                            "If a fresh verified volume breakout or reversal exists, explicitly consider BUY/SELL without requiring lagging EMA cross or waiting for an extra breakdown candle; reject if stale, overstretched, poorly supported or fee/risk-adjusted edge absent. Decide BUY/SELL/HOLD/CLOSE from current 2-30m evidence, prior 5m-led/3m-2m sequences AND archived matched historical 2m/3m-before-5m setups. Include unsuccessful examples and uncertainty; do not turn observational correlation into automatic entries. Never use post-event outcomes as entry-time knowledge. Require contemporaneous candle/volume confirmation, invalidation and fees. +0.60% profit is review-only; retain independent protective/trailing stops. No forced trades.",
                             trader_context, usage))
         publish_agent_progress(s, "risk_engine_running", messages, messages[-1]["stance"])
         action = messages[-1]["stance"]
-        supporters = sum(a["stance"] == action and a["confidence"] >= .6 for a in messages[:3])
+        # Require both technical roles to support an entry; Analyst's macro HOLD
+        # is not mistakenly counted as technical approval. Keep strict consensus.
+        tech_roles = {a["agent"]: a for a in messages if a["agent"] in ("Market Finder", "Technical Reader")}
+        technical_supporters = [
+            name for name in ("Market Finder", "Technical Reader")
+            if tech_roles.get(name, {}).get("stance") == action
+            and tech_roles[name]["confidence"] >= .6
+        ]
+        supporters = len(technical_supporters)
+        s["entry_signal_audit"]["agent_votes"] = [
+            {"agent": a["agent"], "stance": a["stance"], "confidence": a["confidence"]}
+            for a in messages
+        ]
+        s["entry_signal_audit"]["technical_supporters"] = technical_supporters
         if s.get("position") and action == "CLOSE" and messages[-1]["confidence"] >= .65:
             exit_position(s, mark, last["time"], "ai_close")
             outcome = "closed"
@@ -686,6 +707,20 @@ def main():
                 outcome = "opened" if enter_position(s, action, mark, last["time"]) else "rejected_size"
         else:
             outcome = "hold_or_consensus_rejected"
+        s["entry_signal_audit"]["review"] = outcome
+        if outcome == "hold_or_consensus_rejected":
+            if action == "HOLD":
+                s["entry_signal_audit"]["reason"] = "Trader chose HOLD despite reviewed candidates."
+            elif action in ("BUY", "SELL") and supporters < 2:
+                s["entry_signal_audit"]["reason"] = "Market Finder and Technical Reader did not both support the entry."
+            elif action in ("BUY", "SELL") and messages[-1]["confidence"] < .7:
+                s["entry_signal_audit"]["reason"] = "Trader confidence below required 70%."
+            else:
+                s["entry_signal_audit"]["reason"] = "No eligible flat account entry, or close not confirmed."
+        elif outcome == "opened":
+            s["entry_signal_audit"]["reason"] = "Both technical agents supported the verified entry; Trader approved."
+        elif outcome == "analysis_only_spot_proxy":
+            s["entry_signal_audit"]["reason"] = "Spot source cannot simulate perpetual trade fills."
         if outcome == "opened" and s.get("position"):
             s["position"]["market_source"] = provenance["provider"]
             s["position"]["market_type"] = provenance["market_type"]
