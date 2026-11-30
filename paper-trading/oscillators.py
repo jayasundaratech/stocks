@@ -85,7 +85,7 @@ def confirmed_pivots(values,side,wing=2):
     return pivots
 
 
-def divergences(bars,rsi,lookback=24):
+def divergences(bars,rsi,lookback=24,oscillator_name="rsi"):
     """Price pivot at i vs RSI at the SAME i (not cherry-picked RSI pivots)."""
     if len(bars)<10:
         return []
@@ -98,11 +98,11 @@ def divergences(bars,rsi,lookback=24):
             continue
         a,b=ps[-2:]
         if side=="high" and prices[b]>prices[a] and rsi[b]<rsi[a]:
-            result.append({"type":"bearish_rsi_divergence","pivot_times":[bars[a]["time"],bars[b]["time"]],
+            result.append({"type":"bearish_"+oscillator_name+"_divergence","pivot_times":[bars[a]["time"],bars[b]["time"]],
                            "price_a":round(prices[a],4),"price_b":round(prices[b],4),
                            "rsi_a":round(rsi[a],2),"rsi_b":round(rsi[b],2)})
         if side=="low" and prices[b]<prices[a] and rsi[b]>rsi[a]:
-            result.append({"type":"bullish_rsi_divergence","pivot_times":[bars[a]["time"],bars[b]["time"]],
+            result.append({"type":"bullish_"+oscillator_name+"_divergence","pivot_times":[bars[a]["time"],bars[b]["time"]],
                            "price_a":round(prices[a],4),"price_b":round(prices[b],4),
                            "rsi_a":round(rsi[a],2),"rsi_b":round(rsi[b],2)})
     return result
@@ -144,7 +144,7 @@ def analyze_frame(bars,timeframe,now_ms,source):
         if max(prev_k,prev_d)>=80:signals.append("stoch_bearish_cross_near_overbought")
     if r<prev_r and closes[-1]>closes[-2]:signals.append("rsi_momentum_nonconfirmation")
     if r>prev_r and closes[-1]<closes[-2]:signals.append("rsi_recovery_nonconfirmation")
-    div=divergences(rows,rs)
+    div=divergences(rows,rs)+divergences(rows,ks,oscillator_name="stoch_rsi")
     signals.extend(x["type"] for x in div)
     return {"timeframe":str(timeframe)+"m","status":"ok","source":source,
             "last_closed_candle":rows[-1]["time"],"candles":len(rows),
