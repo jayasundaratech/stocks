@@ -42,6 +42,14 @@ def bybit():
     # Bybit returns newest first: [startTime, open, high, low, close, volume, turnover].
     return [_bar(r[0], r[1], r[2], r[3], r[4], r[5]) for r in payload["result"]["list"]]
 
+def gate_futures():
+    # Gate USDⓈ perpetual candles: "sum" = quote-currency turnover, not
+    # contracts volume. Approximate base volume for relative-volume studies.
+    query = urllib.parse.urlencode({"contract": "XAUT_USDT", "interval": "1m", "limit": "500"})
+    rows = fetch_json("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?" + query)
+    return [_bar(int(r["t"]) * 1000, r["o"], r["h"], r["l"], r["c"],
+                 float(r.get("sum", 0)) / float(r["c"])) for r in rows]
+
 def gate():
     # This is XAUT/USDT spot, not futures. Never label it as futures execution.
     query = urllib.parse.urlencode({"currency_pair": "XAUT_USDT", "interval": "1m", "limit": "500"})
@@ -52,6 +60,7 @@ def gate():
 
 PROVIDERS = [
     ("bybit", "linear_perpetual", bybit),
+    ("gate_futures", "linear_perpetual", gate_futures),
     ("binance", "linear_perpetual", binance),
     ("gate", "spot_proxy", gate),
 ]
