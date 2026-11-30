@@ -390,3 +390,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # Persist error state, but fail the GitHub Action rather than displaying
+    # misleading green success while market data / Claude calls are blocked.
+    if load_state().get("status") == "error_no_new_trade":
+        sys.exit(1)
