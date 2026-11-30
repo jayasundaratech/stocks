@@ -21,6 +21,18 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(c.seconds_until_next_close(
             dt.datetime(2026,11,30,8,1,59,tzinfo=utc)),13)
 
+    def test_large_workflow_response_is_not_truncated(self):
+        import io
+        import json
+        body = json.dumps({"workflow_runs": [{"id": 1, "status": "completed",
+                                               "padding": "x" * 520000}]}).encode()
+        class Reply(io.BytesIO):
+            status = 200
+        with patch.object(c.urllib.request, "urlopen", return_value=Reply(body)):
+            status, result = c.github_json("https://api.github.com/test", "test")
+        self.assertEqual(status, 200)
+        self.assertEqual(result["workflow_runs"][0]["id"], 1)
+
     def test_skip_queued_successor(self):
         x=[{"id":100,"status":"in_progress"},
            {"id":101,"status":"queued"}]
