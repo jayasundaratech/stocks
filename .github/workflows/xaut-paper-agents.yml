@@ -2,13 +2,18 @@ name: XAUTUSDT Four-Agent Paper Trader
 
 on:
   schedule:
-    # Every five minutes, offset from minute zero to avoid peak scheduler load.
-    # Schedule runs on main automatically; GitHub may delay/drop some starts.
-    - cron: "4-59/5 * * * *"
+    # Explicit UTC minutes avoid parser ambiguity and the :00 high-load period.
+    # Five-minute cadence is best effort; delivery is not guaranteed by GitHub.
+    - cron: "3,8,13,18,23,28,33,38,43,48,53,58 * * * *"
   push:
     branches: [main]
     paths:
       - '.github/workflows/xaut-paper-agents.yml'
+      - 'paper-trading/run.py'
+      - 'paper-trading/market_data.py'
+      - 'paper-trading/patterns.py'
+      - 'paper-trading/oscillators.py'
+      - 'paper-trading/rag.py'
   workflow_dispatch:
 
 permissions:
@@ -38,8 +43,14 @@ jobs:
           path: paper-state
           fetch-depth: 1
 
+      - name: Record workflow trigger
+        run: |
+          echo "Trigger: ${{ github.event_name }}"
+          echo "Commit: ${{ github.sha }}"
+          echo "Scheduled event: ${{ github.event.schedule || 'none' }}"
       - name: Run Azure OpenAI GPT-6.2 Sol agent discussion and simulated execution
         env:
+          PAPER_TRIGGER_EVENT: ${{ github.event_name }}
           AZURE_OPENAI_API_KEY: ${{ secrets.OPENAI62 }}
           AZURE_OPENAI_ENDPOINT: ${{ vars.AZURE_OPENAI_ENDPOINT || 'https://rajaiagents.services.ai.azure.com/openai/v1/responses' }}
           AZURE_OPENAI_MODEL: ${{ vars.AZURE_OPENAI_MODEL || 'gpt-6.2-sol' }}
