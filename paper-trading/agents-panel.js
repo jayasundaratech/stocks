@@ -126,6 +126,30 @@ function render(s, sourceLabel='GitHub API'){
     if(marketType==='spot_proxy')box.append(element('p','agent-error','Spot data is research-only; leveraged paper entries are disabled until an exact XAUTUSDT perpetual feed is available.'));
     root.append(box);
   }
+  const scanner=s.last_scanner_decision;
+  if(scanner){
+    const p=element('section','agent-panel');
+    p.append(element('h3','','Backend 2m Scanner · AI Call Decision'));
+    p.append(element('p','agent-meta','Last complete candle: '+
+       (Number.isFinite(Number(scanner.candle_time))?new Date(Number(scanner.candle_time)).toISOString():'unknown')+
+       ' · AI agents called: '+(scanner.agents_called?'Yes':'No')+
+       ' · Reason: '+String(scanner.reason||'unavailable').replace(/_/g,' ')));
+    p.append(element('p','agent-meta','Last full four-agent review: '+String(s.last_ai_review_at||'not yet recorded')+
+      '. Scan continues every completed 2m candle; AI is reserved for credible setups, active positions and periodic checks.'));
+    const patterns=scanner.patterns||[];
+    p.append(element('p','agent-meta',patterns.length?
+       'Current scanned patterns: '+patterns.map(x=>String(x.pattern||'unknown').replace(/_/g,' ')+' ('+x.side+')').join(' · '):
+       'Current scan: no candidate detected'));
+    const audits=s.entry_audit_history||[];
+    const matured=audits.flatMap(x=>x.entries||[]).filter(x=>x.future_observations?.['15m']);
+    const idealized=matured.filter(x=>x.future_observations['15m'].after_estimated_costs_pct>0 &&
+                  !x.future_observations['15m'].fixed_protective_stop_touched).length;
+    if(matured.length)p.append(element('p','agent-meta',
+       'Historical signal-close observations with mature 15m prices: '+matured.length+
+       ' · Positive after estimated costs without a recorded stop touch: '+idealized+
+       '. Diagnostic comparisons only, not trades or executable P&L.'));
+    root.append(p);
+  }
   const entryAudit=s.entry_signal_audit;
   const historyAudit=s.unreviewed_2m_signal_audit;
   if(entryAudit||historyAudit){
