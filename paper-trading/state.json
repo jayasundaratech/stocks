@@ -1042,14 +1042,51 @@
       "decision": "HOLD",
       "result": "hold_or_consensus_rejected",
       "news_status": "cached"
+    },
+    {
+      "time": "2026-11-30T16:51:47.323408+00:00",
+      "candle_time": 1796057280000,
+      "agents": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.82,
+          "reason": "Price is below EMA9 and EMA21, with RSI at 37.24, favoring shorts. But the snapshot shows no confirmed breakdown or failed retest, and no downside level to assess reward against the 0.42% stop-plus-cost estimate.",
+          "question_to_team": "Do recent completed 2m candles confirm a breakdown or failed retest, and where is the nearest support? Any verified Fed or USD catalyst?"
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.88,
+          "reason": "Bearish within range: the 2m close at 3617.92 barely broke 3617.98, then reclaimed it. The wick rebound had 0.49x relative volume and stayed below both EMAs and VWAP. The 5m bearish cross lacks a fresh 2m/3m trigger; no downside target clears costs.",
+          "question_to_team": "Can a closed 2m candle confirm a break and failed retest of 3617.98, and what verified downside level offers enough reward versus the 0.30% stop after 0.12% costs?"
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.88,
+          "reason": "2m 1796057160 closed below 3617.98; 1796057280 reclaimed it at 3618.79 on 0.49x volume. The 5m oversold bear cross at 1796057400 has no 2m/3m follow-through yet. Archived 15m returns fell in 14/19 cases but rose in 5; the mean drop (0.081%) was below costs.",
+          "question_to_team": "Can a closed 2m candle break 3617.98 and then reject a retest, with at least 0.54% verified downside room from entry for 1:1 net reward/risk after costs?"
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.89,
+          "reason": "The 2m close reclaimed 3617.98 at 0.49x volume, negating the break without confirming a long. The 5m bearish cross lacks 2m/3m follow-through. At 15m, 5 of 19 analogues rose; no verified target justifies a short after 0.12% costs.",
+          "question_to_team": "Can a completed 2m candle confirm a break or reject a retest of 3617.98 on stronger volume, with a verified downside target beyond 0.54% from entry?"
+        }
+      ],
+      "decision": "HOLD",
+      "result": "hold_or_consensus_rejected",
+      "news_status": "fresh"
     }
   ],
-  "last_cycle_candle": 1796055480000,
+  "last_cycle_candle": 1796057280000,
   "last_processed_minute": 1796057400000,
-  "cycles_today": 29,
+  "cycles_today": 30,
   "day": "2026-11-30",
   "day_start_equity": 1000.0,
-  "status": "analysis_in_progress",
+  "status": "hold_or_consensus_rejected",
   "last_run": "2026-11-30T16:51:47.323408+00:00",
   "last_price": 3619.63,
   "error": null,
@@ -1062,11 +1099,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 311315,
-    "output_tokens": 25512,
+    "input_tokens": 313461,
+    "output_tokens": 25726,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 119,
+    "calls": 120,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1439,
@@ -1081,6 +1118,11 @@
       "Technical Reader": {
         "input_tokens": 3916,
         "output_tokens": 400,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 2146,
+        "output_tokens": 214,
         "cached_input_tokens": 0
       }
     },
@@ -1104,10 +1146,10 @@
         "calls": 27
       },
       "Trader": {
-        "input_tokens": 51897,
-        "output_tokens": 5608,
+        "input_tokens": 54043,
+        "output_tokens": 5822,
         "cached_input_tokens": 0,
-        "calls": 26
+        "calls": 27
       }
     }
   },
@@ -1118,7 +1160,7 @@
     "max_embed_batches_per_day": 8,
     "embedding_tokens": 0,
     "embedding_requests": 0,
-    "retrievals": 116,
+    "retrievals": 120,
     "embedding_errors": 0
   },
   "market_source": {
@@ -1141,8 +1183,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T16:52:02.558172+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T16:52:06.706794+00:00",
+    "stage": "completed",
     "completed": [
       {
         "agent": "Analyst",
@@ -1161,9 +1203,15 @@
         "stance": "HOLD",
         "confidence": 0.88,
         "reason": "2m 1796057160 closed below 3617.98; 1796057280 reclaimed it at 3618.79 on 0.49x volume. The 5m oversold bear cross at 1796057400 has no 2m/3m follow-through yet. Archived 15m returns fell in 14/19 cases but rose in 5; the mean drop (0.081%) was below costs."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.89,
+        "reason": "The 2m close reclaimed 3617.98 at 0.49x volume, negating the break without confirming a long. The 5m bearish cross lacks 2m/3m follow-through. At 15m, 5 of 19 analogues rose; no verified target justifies a short after 0.12% costs."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
@@ -9007,7 +9055,30 @@
     "at": "2026-11-30T16:51:47.323408+00:00",
     "signal_candle": 1796057280000,
     "candidates": [],
-    "review": "pending_agent_consensus",
-    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+    "review": "hold_or_consensus_rejected",
+    "reason": "No confirmed current-candle setup; Trader chose HOLD.",
+    "agent_votes": [
+      {
+        "agent": "Analyst",
+        "stance": "HOLD",
+        "confidence": 0.82
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.88
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.88
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.89
+      }
+    ],
+    "technical_supporters": []
   }
 }
