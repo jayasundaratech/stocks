@@ -11,6 +11,9 @@ on:
       - 'paper-trading/market_data.py'
       - 'paper-trading/test_market_data.py'
       - 'paper-trading/test_engine.py'
+      - 'paper-trading/agents-panel.js'
+      - 'paper-trading/agents-panel.css'
+      - 'xaut-scalp.html'
       - '.github/workflows/xaut-paper-tests.yml'
   workflow_dispatch:
 
@@ -23,5 +26,7 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
+      - name: Validate AI dashboard JavaScript syntax
+        run: node --check paper-trading/agents-panel.js
       - name: Test risk engine without network or API credentials
         run: python3 -m unittest discover -s paper-trading -p 'test_*.py' -v
