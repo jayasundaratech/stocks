@@ -212,7 +212,7 @@ function render(s, sourceLabel='GitHub API'){
   const lastRunMs=Date.parse(s.last_run||'');
   const ageMinutes=Number.isFinite(lastRunMs)?Math.max(0,Math.floor((Date.now()-lastRunMs)/60000)):null;
   const stale=ageMinutes===null||ageMinutes>15;
-  const notes=element('p','agent-meta','AI models run in GitHub Actions; chart remains a live 2-minute view. No real exchange orders. Last backend run: '+(s.last_run||'never')+'. Age: '+(ageMinutes===null?'unknown':ageMinutes+' min')+'. State source: '+sourceLabel+'. Last checked: '+(lastFetchedAt||'—')+'. Daily AI cycles: '+(s.cycles_today||0)+'.');
+  const notes=element('p','agent-meta','AI models run in GitHub Actions; chart remains a live 2-minute view. No real exchange orders. Last backend run: '+(s.last_run||'never')+'. Age: '+(ageMinutes===null?'unknown':ageMinutes+' min')+'. State source: '+sourceLabel+'. Last checked: '+(lastFetchedAt||'—')+'. Last trigger: '+(s.last_trigger_event||'unrecorded')+'. Daily AI cycles: '+(s.cycles_today||0)+'.');
   if(stale)root.append(element('p','agent-error','Trading state is '+(ageMinutes===null?'not initialized':ageMinutes+' minutes old')+'. This is historical information, not a live trading status. Scheduled GitHub Actions may be delayed; check the workflow history.'));
   if(sourceLabel==='GitHub raw fallback')root.append(element('p','agent-meta','GitHub API temporarily unavailable. Showing raw CDN state, which can lag behind the latest workflow.'));
 
