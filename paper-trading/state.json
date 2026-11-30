@@ -1395,15 +1395,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 408341,
-    "output_tokens": 33726,
+    "input_tokens": 416320,
+    "output_tokens": 34434,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 153,
+    "calls": 155,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1439,
         "output_tokens": 171,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3857,
+        "output_tokens": 405,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4122,
+        "output_tokens": 303,
         "cached_input_tokens": 0
       }
     },
@@ -1415,16 +1425,16 @@
         "calls": 36
       },
       "Market Finder": {
-        "input_tokens": 132092,
-        "output_tokens": 8844,
+        "input_tokens": 135949,
+        "output_tokens": 9249,
         "cached_input_tokens": 0,
-        "calls": 35
+        "calls": 36
       },
       "Technical Reader": {
-        "input_tokens": 141273,
-        "output_tokens": 10223,
+        "input_tokens": 145395,
+        "output_tokens": 10526,
         "cached_input_tokens": 0,
-        "calls": 35
+        "calls": 36
       },
       "Trader": {
         "input_tokens": 72211,
@@ -1464,14 +1474,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T17:18:29.275987+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T17:18:39.775028+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.82,
         "reason": "Price > EMA9 > EMA21 and RSI 63.39 favor longs, but the snapshot does not confirm a completed 2m trigger or show room to a target against 0.42% stop-plus-cost risk. Cached headlines are unverified; current macro context is missing."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.88,
+        "reason": "Closed 2m confirms higher highs/lows above EMAs, but neither long level was retested. Breakout candle RVOL 1.55 vs broader 0.60; no capitulation reversal. VWAP is +0.052%, below 0.12% costs; stop+costs 0.42%. Stale 5m lead; analogues mixed."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.91,
+        "reason": "1796058960 close: bullish EMA stack, but 2m/3m Stoch RSI is overbought. VWAP is just +0.052% away vs 0.12% costs. Neither long level was retested; both sit below invalidation. The 5m lead is stale; archived 15m returns averaged +0.015% with 13/29 losses."
       }
     ],
     "decision": null
