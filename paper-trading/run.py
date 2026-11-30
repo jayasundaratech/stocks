@@ -460,6 +460,7 @@ def main():
     s = load_state()
     memory = Memory()
     now = utcnow().isoformat()
+    s["last_trigger_event"] = os.environ.get("PAPER_TRIGGER_EVENT", "local")
     s.setdefault("token_usage", {"input_tokens": 0, "output_tokens": 0,
                                  "cached_input_tokens": 0, "cache_creation_input_tokens": 0, "calls": 0})
     try:
