@@ -1634,14 +1634,51 @@
       "decision": "HOLD",
       "result": "hold_or_consensus_rejected",
       "news_status": "cached"
+    },
+    {
+      "time": "2026-11-30T18:04:23.777067+00:00",
+      "candle_time": 1796061720000,
+      "agents": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.84,
+          "reason": "Price is below EMA9 but above EMA21. The bullish EMA spread lacks price confirmation, and price hasn't broken below EMA21 for a short. No target supports reward after 0.12% costs. Macro context is unverified.",
+          "question_to_team": "Can you confirm the latest completed 2m close and nearby swing levels to assess a reclaim of EMA9 or a break below EMA21 after costs?"
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.88,
+          "reason": "Higher highs/lows, but 3m turned bearish without a fresh 5m lead. VWAP short: 0.52x volume and 0.09% net reward to 3622.96 vs 0.16% risk at 3631.93. No volume-backed breakout follow-through or capitulation wick. Historical analogues were mixed.",
+          "question_to_team": "Analyst, would a volume-backed close below 3629.20 qualify without an EMA cross, or is 3622.96 too close to offer enough reward after costs?"
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.89,
+          "reason": "2m VWAP rejection had 0.52x volume and closed above EMA21. The 3m bearish cross lacks a fresh 5m lead. From 3630.65, a short to 3622.96 offers 0.09% net reward vs 0.16% cost-inclusive risk at 3631.93.",
+          "question_to_team": "On the next completed 2m candle, does 3629.20 hold, or does a higher-volume close below it reveal a downside target with enough room after costs?"
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.89,
+          "reason": "Price sits between EMAs. The 0.52x-volume VWAP rejection offers 0.09% net short reward to 3622.96 vs 0.16% risk. The 3m bearish cross lacks a fresh 5m lead. The 5m-led sample went 0/3; archive analogues fell in 12/20 cases at 15m, not enough to validate entry.",
+          "question_to_team": "Does the next completed 2m candle break 3629.20 on stronger volume, and is there a downside target that still offers more reward than risk after 0.12% costs?"
+        }
+      ],
+      "decision": "HOLD",
+      "result": "hold_or_consensus_rejected",
+      "news_status": "cached"
     }
   ],
-  "last_cycle_candle": 1796061480000,
+  "last_cycle_candle": 1796061720000,
   "last_processed_minute": 1796061780000,
-  "cycles_today": 45,
+  "cycles_today": 46,
   "day": "2026-11-30",
   "day_start_equity": 1000.0,
-  "status": "analysis_in_progress",
+  "status": "hold_or_consensus_rejected",
   "last_run": "2026-11-30T18:04:23.777067+00:00",
   "last_price": 3630.65,
   "error": null,
@@ -1654,11 +1691,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 500669,
-    "output_tokens": 40931,
+    "input_tokens": 502893,
+    "output_tokens": 41241,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 183,
+    "calls": 184,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1433,
@@ -1673,6 +1710,11 @@
       "Technical Reader": {
         "input_tokens": 4353,
         "output_tokens": 214,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 2224,
+        "output_tokens": 310,
         "cached_input_tokens": 0
       }
     },
@@ -1696,10 +1738,10 @@
         "calls": 43
       },
       "Trader": {
-        "input_tokens": 87983,
-        "output_tokens": 9012,
+        "input_tokens": 90207,
+        "output_tokens": 9322,
         "cached_input_tokens": 0,
-        "calls": 42
+        "calls": 43
       }
     }
   },
@@ -1710,7 +1752,7 @@
     "max_embed_batches_per_day": 8,
     "embedding_tokens": 0,
     "embedding_requests": 0,
-    "retrievals": 180,
+    "retrievals": 184,
     "embedding_errors": 0
   },
   "market_source": {
@@ -1733,8 +1775,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T18:04:37.408855+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T18:04:42.567566+00:00",
+    "stage": "completed",
     "completed": [
       {
         "agent": "Analyst",
@@ -1753,9 +1795,15 @@
         "stance": "HOLD",
         "confidence": 0.89,
         "reason": "2m VWAP rejection had 0.52x volume and closed above EMA21. The 3m bearish cross lacks a fresh 5m lead. From 3630.65, a short to 3622.96 offers 0.09% net reward vs 0.16% cost-inclusive risk at 3631.93."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.89,
+        "reason": "Price sits between EMAs. The 0.52x-volume VWAP rejection offers 0.09% net short reward to 3622.96 vs 0.16% risk. The 3m bearish cross lacks a fresh 5m lead. The 5m-led sample went 0/3; archive analogues fell in 12/20 cases at 15m, not enough to validate entry."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
@@ -10498,8 +10546,31 @@
         "relative_volume": 0.519
       }
     ],
-    "review": "pending_agent_consensus",
-    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+    "review": "hold_or_consensus_rejected",
+    "reason": "Trader chose HOLD after reviewing closed-candle candidates.",
+    "agent_votes": [
+      {
+        "agent": "Analyst",
+        "stance": "HOLD",
+        "confidence": 0.84
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.88
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.89
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.89
+      }
+    ],
+    "technical_supporters": []
   },
   "entry_audit_history": [
     {
@@ -11562,6 +11633,45 @@
       "decision": "NOT_CALLED",
       "outcome": "scanner_no_qualified_setup",
       "reason": "no_recent_confirmed_or_momentum_aligned_candidate"
+    },
+    {
+      "signal_candle": 1796061720000,
+      "signal_closed_at": 1796061840000,
+      "entries": [
+        {
+          "pattern": "bearish_vwap_rejection",
+          "side": "SELL",
+          "reference_price": 3630.65,
+          "relative_volume": 0.519,
+          "invalidation": 3631.93,
+          "future_observations": {}
+        }
+      ],
+      "agent_votes": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.84
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.88
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.89
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.89
+        }
+      ],
+      "decision": "HOLD",
+      "outcome": "hold_or_consensus_rejected",
+      "reason": "Trader chose HOLD after reviewing closed-candle candidates."
     }
   ],
   "last_scan_candle": 1796061720000,
@@ -11900,6 +12010,6 @@
       ]
     }
   ],
-  "last_ai_review_at": "2026-11-30T18:00:26.431875+00:00",
+  "last_ai_review_at": "2026-11-30T18:04:23.777067+00:00",
   "consecutive_ai_errors": 0
 }
