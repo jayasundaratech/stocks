@@ -86,6 +86,21 @@ The trailing distance adapts to recent one-minute true range (1.8× average true
 
 **Important limitation:** GitHub Actions decision cycles are roughly five minutes apart and may be delayed. An AI cannot review every price movement in real time; the separate trailing risk rules manage the position between cycles. Do not interpret this as guaranteed profits or real brokerage execution.
 
+## Per-agent token attribution and context optimization
+
+The dashboard reports model **input/output tokens per named role** (Analyst, Market Finder, Technical Reader, Trader), plus the most recent call for each role. API usage reports are the source of these counters; **historical requests before this change cannot be assigned to a role**, and remain in cumulative totals. Token numbers can differ between Azure's monitoring rollups and the state snapshot due to reporting lag and partial/failed requests.
+
+The engine reduces the repeated context sent to the model by:
+- Encoding role inputs as compact JSON (no whitespace formatting);
+- Sending five-timeframe RSI/StochRSI readings and confirmed divergence evidence in short numeric records instead of repeated full indicator metadata;
+- Sending detected trading setups as type, direction, reference/invalidation levels and candle time rather than repeated descriptions;
+- Keeping Market Finder's last 8 completed 2m candles and Technical Reader's last 12;
+- Forwarding shortened but attributed previous-agent arguments to later roles;
+- Reducing role-specific memory retrieval to one relevant snippet (max 180 characters), while retaining the full persistent memory store;
+- Shortening repeated system instructions and lowering the nominal maximum output-token allowance to 900 per response.
+
+The four real model calls, consensus requirements, market-price verification, 2/3/5/15/30m indicator computations, RAG and existing paper risk protections remain active. **This is a conservative context optimization, not a proven percentage saving**: use post-deployment per-agent counters and Azure Monitor to measure actual usage. Smaller prompts can sometimes affect trading decisions, and the lower output limit should be monitored for any truncated JSON responses.
+
 ## RAG, embeddings, and token-cost controls
 
 The agents now share a **retrieval-augmented memory** in `paper-trading/memory.json` on the dedicated `paper-state` branch. This is distinct from the public transcript in `state.json`.
