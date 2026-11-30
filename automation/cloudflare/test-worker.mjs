@@ -19,9 +19,14 @@ function fake(runs, expectedDispatch){
 const cases=[
   {runs:[{status:"in_progress",created_at:"2026-11-30T15:00:00Z"}],expectedDispatch:0},
   {runs:[{status:"queued",created_at:"2026-11-30T15:00:00Z"}],expectedDispatch:0},
-  {runs:[{status:"completed",created_at:"2026-11-30T15:18:00Z"}],expectedDispatch:0},
+  {runs:[{status:"completed",created_at:"2026-11-30T15:19:30Z"}],expectedDispatch:0},
+  {runs:[{status:"completed",created_at:"2026-11-30T15:19:00Z"}],expectedDispatch:0},
+  {runs:[{status:"completed",created_at:"2026-11-30T15:18:00Z"}],expectedDispatch:1},
   {runs:[{status:"completed",created_at:"2026-11-30T15:12:00Z"}],expectedDispatch:1},
-  {runs:[],expectedDispatch:1}
+  {runs:[],expectedDispatch:1},
+  // GitHub returns starts newest first normally, but defensively sort by timestamp.
+  {runs:[{status:"completed",created_at:"2026-11-30T15:12:00Z"},
+         {status:"completed",created_at:"2026-11-30T15:19:30Z"}],expectedDispatch:0}
 ];
 for(const row of cases){
   const test=fake(row.runs,row.expectedDispatch);
