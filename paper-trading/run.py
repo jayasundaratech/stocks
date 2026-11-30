@@ -223,6 +223,10 @@ def compact_oscillator_context(frames):
             "prior_rsi": f.get("rsi_previous"),
             "prior_k": f.get("stoch_k_previous"), "prior_d": f.get("stoch_d_previous"),
             "signals": f.get("signals", []),
+            "divergences": [{"type": x.get("type"), "price_a": x.get("price_a"),
+                             "price_b": x.get("price_b"), "rsi_a": x.get("rsi_a"),
+                             "rsi_b": x.get("rsi_b")}
+                            for x in f.get("divergences", [])[:2]],
             "candle": f.get("last_closed_candle"),
         }
     return output
@@ -562,7 +566,7 @@ def main():
         technician_context = {**context_base, "verified_market_analytics": summarize_market(minutes),
                               "closed_candle_setup_review": compact_setups,
                               "multi_timeframe_oscillators": compact_oscillators,
-                              "candles_2m": compact_bars(two, 8),
+                              "candles_2m": compact_bars(two, 12),
                               "candles_columns": "epoch_s,open,high,low,close,volume",
                               "previous_agents": [compact_previous_agent(x) for x in messages[-2:]],
                               "relevant_memory": memory.retrieve("Technical Reader", top_k=1, max_chars=180)}
