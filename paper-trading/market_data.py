@@ -1,0 +1,111 @@
+"""Provider-agnostic, audited XAUT/USDT minute data for paper simulations.
+
+Uses direct exchange public data, never an LLM-generated price.
+Never substitutes PAXG/XAUUSD for XAUT. Data provenance is mandatory.
+"""
+import datetime as dt
+import math
+import urllib.parse
+import urllib.request
+import json
+
+MAX_AGE_MS = 4 * 60_000
+MAX_DIFFERENCE = 0.015
+MIN_BARS = 60
+REQUEST_TIMEOUT = 9
+
+def fetch_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "XAUT-paper-research/1.0", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+def _bar(time, opened, high, low, closed, volume):
+    b = {"time": int(time), "open": float(opened), "high": float(high),
+         "low": float(low), "close": float(closed), "volume": float(volume)}
+    if not all(math.isfinite(v) for v in b.values()):
+        raise ValueError("Non-finite market data")
+    if b["time"] <= 0 or b["low"] <= 0 or b["volume"] < 0 or not (b["low"] <= min(b["open"], b["close"]) <= max(b["open"], b["close"]) <= b["high"]):
+        raise ValueError("Malformed OHLCV market data")
+    return b
+
+def binance():
+    query = urllib.parse.urlencode({"symbol": "XAUTUSDT", "interval": "1m", "limit": 500})
+    rows = fetch_json("https://fapi.binance.com/fapi/v1/klines?" + query)
+    return [_bar(r[0], r[1], r[2], r[3], r[4], r[5]) for r in rows]
+
+def bybit():
+    # Source exact XAUTUSDT linear perpetual when listed; invalid symbol fails validation.
+    query = urllib.parse.urlencode({"category": "linear", "symbol": "XAUTUSDT", "interval": "1", "limit": "500"})
+    payload = fetch_json("https://api.bybit.com/v5/market/kline?" + query)
+    if str(payload.get("retCode")) != "0":
+        raise ValueError("Bybit did not confirm XAUTUSDT linear candles")
+    # Bybit returns newest first: [startTime, open, high, low, close, volume, turnover].
+    return [_bar(r[0], r[1], r[2], r[3], r[4], r[5]) for r in payload["result"]["list"]]
+
+def gate():
+    # This is XAUT/USDT spot, not futures. Never label it as futures execution.
+    query = urllib.parse.urlencode({"currency_pair": "XAUT_USDT", "interval": "1m", "limit": "500"})
+    rows = fetch_json("https://api.gateio.ws/api/v4/spot/candlesticks?" + query)
+    # Gate: [epoch seconds, quote volume, close, high, low, open, base volume, is_closed].
+    return [_bar(int(r[0]) * 1000, r[5], r[3], r[4], r[2],
+                 r[6] if len(r) > 6 else 0) for r in rows]
+
+PROVIDERS = [
+    ("bybit", "linear_perpetual", bybit),
+    ("binance", "linear_perpetual", binance),
+    ("gate", "spot_proxy", gate),
+]
+
+def normalize(rows, now_ms):
+    # Only completed one-minute bars, proper UTC minute alignment and sufficient
+    # consecutive observations. No stale historical price may trigger a trade.
+    minute = now_ms // 60000 * 60000
+    out = {}
+    for b in rows:
+        if b["time"] % 60000 != 0:
+            continue
+        if b["time"] + 60000 > minute:
+            continue
+        out[b["time"]] = b
+    bars = [out[t] for t in sorted(out)]
+    if len(bars) < MIN_BARS:
+        raise ValueError("Insufficient completed candles")
+    if minute - (bars[-1]["time"] + 60000) > MAX_AGE_MS:
+        raise ValueError("Stale last completed candle")
+    # Reject missing bars in recent window: prevents fabricating 2m candles.
+    latest = bars[-60:]
+    if any(b["time"] - a["time"] != 60000 for a,b in zip(latest, latest[1:])):
+        raise ValueError("Gaps in recent 1m candles")
+    return bars
+
+def get_verified_minutes(now=None):
+    now_ms = int((now or dt.datetime.now(dt.timezone.utc)).timestamp()*1000)
+    sources = []
+    errors = {}
+    for name,kind,loader in PROVIDERS:
+        try:
+            bars = normalize(loader(), now_ms)
+            sources.append({"provider": name, "market_type": kind, "bars": bars,
+                            "price": bars[-1]["close"], "timestamp": bars[-1]["time"]})
+        except Exception as e:
+            errors[name] = str(e)[:170]
+    # Cross-market sanity check. Do not combine exchanges into one candle series.
+    if not sources:
+        raise RuntimeError("All exact-XAUT market data sources unavailable: " + str(errors))
+    # Prefer perpetual to spot when both available. Spot is distinctly flagged
+    # as a proxy for simulated leveraged exposure, NOT a futures execution price.
+    primary = sources[0]
+    corroborators = [x for x in sources[1:] if abs(x["price"] / primary["price"] - 1) <= MAX_DIFFERENCE
+                     and abs(x["timestamp"] - primary["timestamp"]) <= 3*60000]
+    other = [x for x in sources[1:] if x not in corroborators]
+    # If another healthy provider disagrees materially, skip this trading cycle.
+    if other:
+        raise RuntimeError("Conflicting XAUT prices across sources: " +
+                           str({x["provider"]: round(x["price"],3) for x in sources}))
+    evidence = {"provider": primary["provider"], "market_type": primary["market_type"],
+                "pair": "XAUTUSDT", "price": primary["price"], "timestamp": primary["timestamp"],
+                "validated_sources": [primary["provider"]] + [x["provider"] for x in corroborators],
+                "available_sources": len(sources), "checked_at": now_ms,
+                "fallback_errors": errors,
+                "price_cross_checked": bool(corroborators)}
+    return primary["bars"], evidence
