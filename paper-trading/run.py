@@ -17,6 +17,7 @@ from market_data import get_verified_minutes, summarize_market, get_native_timef
 from oscillators import analyze_multi_timeframe
 from patterns import analyze_setups, audit_unreviewed_closed_candles
 from opportunity_audit import record_review, evaluate_matured_reviews
+from entry_gate import should_review_with_ai, append_scan
 from historical_patterns import study_historical_sequences
 from history_review import analyze_history
 
@@ -554,11 +555,13 @@ def main():
         if len(two) < 30:
             raise RuntimeError("Not enough completed 2-minute candles")
         candle_time = two[-1]["time"]
-        if s.get("last_cycle_candle") == candle_time:
+        # Every new closed 2m candle is scanned once; only selected candles
+        # incur four Azure AI model calls. Preserve legacy AI candle dedupe.
+        if s.get("last_scan_candle") == candle_time or s.get("last_cycle_candle") == candle_time:
             s["status"] = "waiting_for_new_candle"
             return
         unreviewed_audit = audit_unreviewed_closed_candles(
-            minutes, two, s.get("last_cycle_candle"))
+            minutes, two, s.get("last_scan_candle") or s.get("last_cycle_candle"))
         if unreviewed_audit["status"] != "no_prior_cycle":
             s["unreviewed_2m_signal_audit"] = unreviewed_audit
             history = s.setdefault("unreviewed_2m_audit_history", [])
@@ -569,10 +572,6 @@ def main():
                 "sample": unreviewed_audit.get("candidates", [])[-4:]
             })
             s["unreviewed_2m_audit_history"] = history[-20:]
-        if s["cycles_today"] >= MAX_AGENT_CYCLES_PER_DAY:
-            s["status"] = "daily_ai_budget_reached"
-            return
-
         closes = [b["close"] for b in two]
         market = {"price": round(mark, 4),
                   "ema9": round(ema(closes, 9), 4),
@@ -618,6 +617,27 @@ def main():
             native_frames=native_frames)
         s["historical_pattern_archive"] = long_history.pop("archive", [])
         s["historical_pattern_matches"] = long_history
+        eligible, selection_reason = should_review_with_ai(
+            setup_review, oscillators, s.get("position"),
+            s.get("last_ai_review_at"), utcnow())
+        append_scan(s, utcnow(), candle_time, eligible, selection_reason, setup_review)
+        if s["cycles_today"] >= MAX_AGENT_CYCLES_PER_DAY:
+            s["status"] = "daily_ai_budget_reached"
+            s["last_scanner_decision"]["agents_called"] = False
+            s["last_scanner_decision"]["reason"] = "AI_daily_budget_exhausted"
+            s["entry_signal_audit"]["review"] = "daily_ai_budget_reached"
+            s["entry_signal_audit"]["reason"] = "AI daily budget consumed; deterministic scanning and stops remain active."
+            record_review(s, setup_review, [], "NOT_CALLED", s["status"],
+                          s["entry_signal_audit"]["reason"])
+            return
+        if not eligible:
+            s["status"] = "scanner_no_qualified_setup"
+            s["entry_signal_audit"]["review"] = "scanner_not_qualified"
+            s["entry_signal_audit"]["reason"] = selection_reason
+            record_review(s, setup_review, [], "NOT_CALLED", s["status"],
+                          selection_reason)
+            return
+
         news, news_status = memory.cached_news(read_news)
         memory.add([{"kind": "news", "text": h["title"] + " (" + h["published"] + ")",
                      "url": h["url"]} for h in news if h.get("title")])
@@ -768,6 +788,7 @@ def main():
         record_review(s, setup_review, messages, action, outcome,
                       s["entry_signal_audit"]["reason"])
         s["last_cycle_candle"] = candle_time
+        s["last_ai_review_at"] = now
         s["cycles_today"] += 1
         s["status"] = outcome
         publish_agent_progress(s, "completed", messages, action)
