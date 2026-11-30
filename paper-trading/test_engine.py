@@ -10,6 +10,27 @@ spec.loader.exec_module(p)
 
 
 class EngineTests(unittest.TestCase):
+    def test_agent_progress_tracks_real_completion_and_does_not_fake_votes(self):
+        import os
+        from unittest.mock import patch
+        state = p.fresh_state()
+        state["last_run"] = "2026-11-30T07:00:00+00:00"
+        with patch.dict(os.environ, {"PAPER_PROGRESS_PUBLISH": "0"}):
+            p.publish_agent_progress(state, "analyst_running")
+            self.assertEqual(state["agent_progress"]["completed"], [])
+            p.publish_agent_progress(state, "market_finder_running", [
+                {"agent":"Analyst","stance":"HOLD","confidence":0.81,
+                 "reason":"Market evidence incomplete"}])
+            self.assertEqual(len(state["agent_progress"]["completed"]), 1)
+            self.assertEqual(state["agent_progress"]["completed"][0]["agent"], "Analyst")
+            self.assertEqual(state["agent_progress"]["stage"], "market_finder_running")
+            self.assertEqual(state["agent_progress"]["decision"], None)
+            p.publish_agent_progress(state, "completed", [
+                {"agent":"Trader","stance":"HOLD","confidence":0.92,
+                 "reason":"No entry confirmation"}], "HOLD")
+            self.assertEqual(state["agent_progress"]["decision"], "HOLD")
+            self.assertEqual(state["agent_progress"]["stage"], "completed")
+
     def test_two_minute_complete_only(self):
         start = 120000 * 100
         candles = [
