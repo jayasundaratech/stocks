@@ -22,6 +22,8 @@ on:
       - 'paper-trading/test_historical_patterns.py'
       - 'paper-trading/history_review.py'
       - 'paper-trading/test_history_review.py'
+      - 'paper-trading/browser-scanner.js'
+      - 'paper-trading/test-browser-scanner.mjs'
       - 'paper-trading/agents-panel.js'
       - 'paper-trading/agents-panel.css'
       - 'xaut-scalp.html'
@@ -41,6 +43,8 @@ jobs:
         run: |
           node --check automation/cloudflare/worker.mjs
           node automation/cloudflare/test-worker.mjs
+      - name: Validate browser-side two-minute scanner behavior
+        run: node paper-trading/test-browser-scanner.mjs
       - name: Validate AI dashboard JavaScript syntax
         run: node --check paper-trading/agents-panel.js
       - name: Validate XAUT live chart module syntax and feed configuration
