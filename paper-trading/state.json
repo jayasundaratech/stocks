@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 664736,
-    "output_tokens": 54226,
+    "input_tokens": 673761,
+    "output_tokens": 54817,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 237,
+    "calls": 239,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1428,
         "output_tokens": 230,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4382,
+        "output_tokens": 331,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4643,
+        "output_tokens": 260,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 57
       },
       "Market Finder": {
-        "input_tokens": 217354,
-        "output_tokens": 15033,
+        "input_tokens": 221736,
+        "output_tokens": 15364,
         "cached_input_tokens": 0,
-        "calls": 56
+        "calls": 57
       },
       "Technical Reader": {
-        "input_tokens": 232094,
-        "output_tokens": 16244,
+        "input_tokens": 236737,
+        "output_tokens": 16504,
         "cached_input_tokens": 0,
-        "calls": 56
+        "calls": 57
       },
       "Trader": {
         "input_tokens": 122463,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:16:31.643475+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:16:39.710241+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.78,
         "reason": "Price > EMA9 > EMA21 and RSI 63.06 favor longs, but this snapshot gives no completed-candle trigger, structural invalidation, or upside level to assess reward against the 0.42% modeled stop loss after costs. No verified macro update was supplied."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.9,
+        "reason": "Analyst: closed 2m confirms bullish structure and valid BUY invalidation at 3626.58, but 3628.74 nets -0.1024%. Breakout volume is strong in aggregate but 0.914x on trigger; wick rebound is stale. 5m lead is stale, 2m/3m split, and analogue means negative."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "Closed 2m higher low and bullish divergence support BUY, with valid invalidation at 3626.58. But 3628.74 nets -0.1024% after costs, and even 3630.24 is below breakeven. Trigger volume was 0.914x; the 5m lead is stale and archived outcomes are mixed."
       }
     ],
     "decision": null
