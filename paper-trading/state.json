@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 753198,
-    "output_tokens": 60487,
+    "input_tokens": 761173,
+    "output_tokens": 60956,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 265,
+    "calls": 267,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1444,
         "output_tokens": 219,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3907,
+        "output_tokens": 235,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4068,
+        "output_tokens": 234,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 64
       },
       "Market Finder": {
-        "input_tokens": 246950,
-        "output_tokens": 16817,
+        "input_tokens": 250857,
+        "output_tokens": 17052,
         "cached_input_tokens": 0,
-        "calls": 63
+        "calls": 64
       },
       "Technical Reader": {
-        "input_tokens": 263548,
-        "output_tokens": 17869,
+        "input_tokens": 267616,
+        "output_tokens": 18103,
         "cached_input_tokens": 0,
-        "calls": 63
+        "calls": 64
       },
       "Trader": {
         "input_tokens": 139864,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:40:37.037120+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:40:43.780726+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.84,
         "reason": "EMA9 is below EMA21, but price sits almost on EMA9 and RSI is 48.13. The snapshot confirms neither a breakdown nor a reclaim, and no target is supplied to justify the 0.30% stop plus 0.12% round-trip costs."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "Lower-high SELL confirmed below VWAP in range; valid 3624.90 invalidation, but net to 3623.74 is -0.109% and even 3619.60 nets ~0.005% vs 0.30% stop. No volume breakout; wick rebound lacked follow-through. 5m lead stale; historical moves mixed."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.95,
+        "reason": "The closed 2m candle supports a short (1.30x volume; valid 3624.90 invalidation), but 3623.74 offers just 0.011% gross (-0.109% net) against a 0.30% protective stop. The 5m lead is stale and shorter-term momentum is mixed."
       }
     ],
     "decision": null
