@@ -87,6 +87,38 @@ def normalize(rows, now_ms):
         raise ValueError("Gaps in recent 1m candles")
     return bars
 
+def summarize_market(bars):
+    """Independently computed market metrics; no LLM pricing or fabricated signals."""
+    if len(bars) < 60:
+        raise ValueError("Not enough bars for trend summary")
+    close = bars[-1]["close"]
+    closes = [b["close"] for b in bars]
+    changes = {str(n) + "m": round(100 * (close / closes[-n - 1] - 1), 4)
+               for n in (5, 15, 30) if len(closes) > n}
+    recent = bars[-20:]
+    prior = bars[-40:-20]
+    ranges = [max(b["high"] - b["low"],
+                  abs(b["high"] - previous["close"]),
+                  abs(b["low"] - previous["close"]))
+              for previous, b in zip(bars[-15:-1], bars[-14:])]
+    atr14 = sum(ranges) / len(ranges)
+    prior_high = max(x["high"] for x in prior)
+    prior_low = min(x["low"] for x in prior)
+    avg_prior_volume = sum(x["volume"] for x in prior) / max(1, len(prior))
+    rel_volume = sum(x["volume"] for x in recent) / max(1e-9, sum(x["volume"] for x in prior))
+    trend = ("bullish" if changes.get("15m", 0) > .08 and changes.get("5m", 0) > 0
+             else "bearish" if changes.get("15m", 0) < -.08 and changes.get("5m", 0) < 0
+             else "range_or_undetermined")
+    return {"returns_pct": changes, "atr14_1m": round(atr14, 4),
+            "atr_pct": round(100 * atr14 / close, 4),
+            "recent_volume_ratio_to_prior_20m": round(rel_volume, 3),
+            "prior_20m_high": round(prior_high, 4),
+            "prior_20m_low": round(prior_low, 4),
+            "breakout": "above_prior_high" if close > prior_high else
+                        "below_prior_low" if close < prior_low else "inside_prior_range",
+            "rule_based_regime": trend,
+            "calculation_note": "Direct price/volume calculations; not AI predictions"}
+
 def get_verified_minutes(now=None):
     now_ms = int((now or dt.datetime.now(dt.timezone.utc)).timestamp()*1000)
     sources = []
