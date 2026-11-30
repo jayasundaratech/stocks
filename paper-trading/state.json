@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 677610,
-    "output_tokens": 55319,
+    "input_tokens": 686703,
+    "output_tokens": 55884,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 241,
+    "calls": 243,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1428,
         "output_tokens": 174,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4411,
+        "output_tokens": 335,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4682,
+        "output_tokens": 230,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 58
       },
       "Market Finder": {
-        "input_tokens": 221736,
-        "output_tokens": 15364,
+        "input_tokens": 226147,
+        "output_tokens": 15699,
         "cached_input_tokens": 0,
-        "calls": 57
+        "calls": 58
       },
       "Technical Reader": {
-        "input_tokens": 236737,
-        "output_tokens": 16504,
+        "input_tokens": 241419,
+        "output_tokens": 16734,
         "cached_input_tokens": 0,
-        "calls": 57
+        "calls": 58
       },
       "Trader": {
         "input_tokens": 124884,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:22:29.902109+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:22:36.896263+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.81,
         "reason": "Price is above both EMAs and RSI is 56.86, but the EMA spread is only 0.026%. No completed-candle breakout or retest confirms a long with room beyond 0.12% costs. Cached headlines do not confirm a short."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.9,
+        "reason": "SELL: lower-high close, valid 3629.43 invalidation, but 0.513x volume and -0.0944% net to 3626.58. BUY: above prior high/EMAs, but 3630.24 is inside cost break-even; no confirmed retest or capitulation reversal. Stale 5m lead; no fresh 2m/3m signal."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.91,
+        "reason": "At 1796080800, the short had valid 3629.43 invalidation but only 0.513x volume and -0.0944% net to 3626.58. The long has just 0.075% room to 3630.24 vs 0.12% costs. The 5m bearish divergence lacks fresh 2m/3m confirmation."
       }
     ],
     "decision": null
