@@ -358,7 +358,12 @@ def main():
             exit_position(s, mark, last["time"], "ai_close")
             outcome = "closed"
         elif not s.get("position") and action in ("BUY", "SELL") and supporters >= 2 and messages[-1]["confidence"] >= .7:
-            outcome = "opened" if enter_position(s, action, mark, last["time"]) else "rejected_size"
+            if provenance["market_type"] == "spot_proxy":
+                # Spot XAUT is a valid research source, but does not represent
+                # XAUTUSDT perpetual execution, funding or leveraged fills.
+                outcome = "analysis_only_spot_proxy"
+            else:
+                outcome = "opened" if enter_position(s, action, mark, last["time"]) else "rejected_size"
         else:
             outcome = "hold_or_consensus_rejected"
         if outcome == "opened" and s.get("position"):
