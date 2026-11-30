@@ -14,6 +14,7 @@ import urllib.error
 import xml.etree.ElementTree as ET
 from rag import Memory
 from market_data import get_verified_minutes, summarize_market
+from patterns import analyze_setups
 
 STATE = pathlib.Path(os.environ.get("PAPER_STATE_PATH", "paper-trading/state.json"))
 BASE = 1000.0
@@ -433,6 +434,8 @@ def main():
                   "ema21": round(ema(closes, 21), 4),
                   "rsi14": round(rsi(closes), 2),
                   "candle_time": candle_time}
+        setup_review = analyze_setups(minutes, two)
+        s["latest_setup_review"] = setup_review
         news, news_status = memory.cached_news(read_news)
         memory.add([{"kind": "news", "text": h["title"] + " (" + h["published"] + ")",
                      "url": h["url"]} for h in news if h.get("title")])
@@ -465,31 +468,34 @@ def main():
                             analyst_context, usage))
         publish_agent_progress(s, "market_finder_running", messages)
         finder_context = {**context_base, "verified_market_analytics": summarize_market(minutes),
+                          "closed_candle_setup_review": setup_review,
                           "candles_2m": compact_bars(two, 10),
                           "candles_columns": "epoch_s,open,high,low,close,volume",
                           "previous_agent": messages[-1],
                           "relevant_memory": memory.retrieve("Market Finder")}
         messages.append(llm("Market Finder",
-                            "Classify regime with actual candles. Reply to Analyst's concerns and identify contradictory evidence.",
+                            "Classify regime with actual candles, support/resistance and lower highs/lows. Independently examine the supplied closed-candle VWAP rejections, EMA pullbacks and market-structure candidates. A candidate is not proof of an entry. Reply to Analyst and flag contradictory evidence.",
                             finder_context, usage))
         publish_agent_progress(s, "technical_reader_running", messages)
         technician_context = {**context_base, "verified_market_analytics": summarize_market(minutes),
+                              "closed_candle_setup_review": setup_review,
                               "candles_2m": compact_bars(two, 16),
                               "candles_columns": "epoch_s,open,high,low,close,volume",
                               "previous_agents": messages[-2:],
                               "relevant_memory": memory.retrieve("Technical Reader")}
         messages.append(llm("Technical Reader",
-                            "Check indicator agreement, volatility, and whether stop distance is reasonable. If a position is open, evaluate trend continuation versus reversal after the profit-review threshold. Challenge the other two agents.",
+                            "Explicitly review each supplied closed 2m candle candidate: VWAP rejection, EMA9/21 pullback rejection, wick/body confirmation and lower-high/lower-low market structure. Assess volume confirmation, trend alignment, invalidation price, possible reward relative to 0.3% protective stop and fees. Highlight uncertain or stale setups; no forced BUY/SELL. If a position is open, evaluate continuation versus reversal. Challenge other agents.",
                             technician_context, usage))
         publish_agent_progress(s, "trader_running", messages)
         trader_context = {**context_base, "previous_agents": messages,
+                          "closed_candle_setup_review": setup_review,
                           "relevant_memory": memory.retrieve("Trader"),
                           "recent_closed_results": [{"side": x["side"],
                                                       "net": round(x["net_after_exit_fee"], 3),
                                                       "reason": x["reason"]}
                                                      for x in s["trades"][-2:]]}
         messages.append(llm("Trader",
-                            "Debate the preceding evidence before choosing BUY, SELL, HOLD or CLOSE. For an OPEN position, treat +0.60% as a profit REVIEW threshold, never an automatic take-profit: HOLD when momentum and trend remain favorable beyond this level; CLOSE when concrete evidence indicates reversal, momentum exhaustion, adverse volatility or loss of the setup. Base your assessment on the position and indicators, not a fixed profit percentage. Protective stop and trailing stop may close independently for risk control. No forced trades, even if weekly goal is unmet.",
+                            "Debate the preceding evidence, including detected VWAP rejections, EMA pullbacks, candle confirmation, lower highs/lows and invalidation levels, before choosing BUY, SELL, HOLD or CLOSE. Treat candidate signals as hypotheses and enforce consensus; never enter merely because a pattern was detected. For an OPEN position, treat +0.60% as a profit REVIEW threshold, never an automatic take-profit: HOLD when momentum and trend remain favorable beyond this level; CLOSE when concrete evidence indicates reversal, momentum exhaustion, adverse volatility or loss of the setup. Base your assessment on the position and indicators, not a fixed profit percentage. Protective stop and trailing stop may close independently for risk control. No forced trades, even if weekly goal is unmet.",
                             trader_context, usage))
         publish_agent_progress(s, "risk_engine_running", messages, messages[-1]["stance"])
         action = messages[-1]["stance"]
