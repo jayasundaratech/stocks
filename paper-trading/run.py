@@ -47,10 +47,10 @@ def safe_provider_error(http_error):
             secret = os.environ.get(env_name)
             if secret and len(secret) >= 6:
                 message = message.replace(secret, "[REDACTED]")
-        message = re.sub(r"(?i)(?:bearer|x-api-key|api-key)\\s*[:= ]\\s*[^\\s,;]+", "[REDACTED]", message)
+        message = re.sub(r"(?i)(?:bearer|x-api-key|api-key)\s*[:= ]\s*[^\s,;]+", "[REDACTED]", message)
         message = re.sub(r"(?i)sk-[A-Za-z0-9_-]{12,}", "[REDACTED]", message)
         # Safeguard public trading state against opaque server payloads.
-        message = re.sub(r"[\\x00-\\x1f]", " ", message)
+        message = re.sub(r"[\x00-\x1f]", " ", message)
         return f"HTTP {http_error.code} [{code}]: {message}"
     except Exception:
         return f"HTTP {http_error.code}: service returned an unreadable error body"
