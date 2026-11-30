@@ -137,15 +137,20 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 16950,
-    "output_tokens": 2097,
+    "input_tokens": 18407,
+    "output_tokens": 2234,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 13,
+    "calls": 14,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1266,
         "output_tokens": 183,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 1457,
+        "output_tokens": 137,
         "cached_input_tokens": 0
       }
     },
@@ -153,6 +158,12 @@
       "Analyst": {
         "input_tokens": 1266,
         "output_tokens": 183,
+        "cached_input_tokens": 0,
+        "calls": 1
+      },
+      "Market Finder": {
+        "input_tokens": 1457,
+        "output_tokens": 137,
         "cached_input_tokens": 0,
         "calls": 1
       }
@@ -188,14 +199,20 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T08:00:55.543303+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T08:00:58.449458+00:00",
+    "stage": "technical_reader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.82,
         "reason": "Price < EMA9 < EMA21 signals a bearish bias, but RSI 30.06 makes chasing a short risky without confirmation. Cached headlines are unverified, and live USD and Treasury yield data are missing."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.88,
+        "reason": "Lower highs/lows below both EMAs and VWAP favor shorts. RSI fell across all frames; StochRSI is oversold on 2/3/5/30m, with a bearish 15m cross and no divergences. A close below 3645.38 alone is not enough; no clean EMA retest yet."
       }
     ],
     "decision": null
