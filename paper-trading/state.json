@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 578142,
-    "output_tokens": 46996,
+    "input_tokens": 585885,
+    "output_tokens": 47662,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 209,
+    "calls": 211,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1428,
         "output_tokens": 164,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3739,
+        "output_tokens": 320,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4004,
+        "output_tokens": 346,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 50
       },
       "Market Finder": {
-        "input_tokens": 188659,
-        "output_tokens": 12928,
+        "input_tokens": 192398,
+        "output_tokens": 13248,
         "cached_input_tokens": 0,
-        "calls": 49
+        "calls": 50
       },
       "Technical Reader": {
-        "input_tokens": 201546,
-        "output_tokens": 14126,
+        "input_tokens": 205550,
+        "output_tokens": 14472,
         "cached_input_tokens": 0,
-        "calls": 49
+        "calls": 50
       },
       "Trader": {
         "input_tokens": 105107,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T22:58:31.395792+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T22:58:40.316261+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.86,
         "reason": "Price is below both nearly identical EMAs and RSI is 43.33, but no completed 2m breakdown or swing levels are shown to confirm a short and assess reward after 0.12% costs. Live USD, yields, and event timing are missing."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.95,
+        "reason": "Lower highs/lows: the 5.11x volume close broke 3624.54 but held 3623.63. Both shorts have valid invalidations, but net room to support is -0.1194% versus a 0.30% stop. No wick confirms the reversal, and the 5m lead is stale."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.97,
+        "reason": "2m candle 1796079360000: 5.11x volume broke 3624.54 but held 3623.63. Both shorts have valid invalidations, but net room to support is -0.1194% vs a 0.30% stop. 2m/3m StochRSI is oversold without divergence; the 5m lead is stale and archived outcomes were mixe"
       }
     ],
     "decision": null
