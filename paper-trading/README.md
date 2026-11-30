@@ -63,6 +63,18 @@ The dashboard now displays **Historical Pattern Study · 5m → 3m → 2m** with
 
 **Limits:** This is bounded statistical pattern research, not an exhaustive study of every technical configuration, not self-training model weights, and not a verified profitable strategy. Observations after a 5-minute event are explicitly labelled as later; the system must never use them as if they were known at an earlier entry. OANDA XAU/USD in your screenshots is not the XAUTUSDT perpetual instrument used for this paper simulation, so signal values may differ. GitHub scheduling delays can still miss time-sensitive entries.
 
+## Historical sequence matching and continuing pattern memory
+
+The technical research now goes beyond a snapshot of current RSI/StochRSI readings:
+
+- **Five-minute-led chronology:** Find earlier 5m RSI/StochRSI crossovers, overbought/oversold exits and momentum shifts; inspect what the 3m and 2m indicators did *after* each confirmed 5m signal. The system distinguishes information already available at the 5m close from subsequent confirmation, and measures subsequent price changes only after the corresponding bars close.
+- **Early-warning chronology:** Match the current 5m price/RSI/Stoch state to prior closed 5m setups, recording whether 2m and 3m crosses occurred *before* the 5m close. Compare bullish/bearish candle body, wick rejection, RSI slope/zones, Stoch state, and trend direction. Where native same-venue 15m and 30m data exist, use only higher-timeframe candles closed by each past setup.
+- **Mature outcomes:** Record 15m/30m *observed price changes* after the past 5m setup, both positive and negative, without modeling executable fills or implying profitable trades. Incomplete or immature cases are excluded.
+- **Persistent research archive:** Keep up to 300 source-specific historical setups with mature outcomes on the public `paper-state` branch, deduplicated by setup time. New cycles can reference earlier events even after they leave the exchange's limited 1m candle window.
+- **Budget-aware prompts:** Only short summaries of historical similarity counts, forward price observations and at most two representative cases are sent to the four-agent discussion. The full archive is not sent to the model or embedded automatically.
+
+This is **observational historical pattern retrieval**, not online model training, not an independently verified backtest and not evidence of a statistically reliable edge. Overlapping windows, tiny effective sample sizes, lookback bias, fees and delayed GitHub Action scheduling can materially distort perceived success. All previous agent consensus, paper-trading-only and risk-management rules remain unchanged.
+
 ## Multi-timeframe RSI and Stochastic RSI reviews
 
 Market Finder (Agent 2), Technical Reader (Agent 3) and Trader (Agent 4) receive **RSI(14) with Wilder smoothing and Stochastic RSI (14,14,3,3)** on closed **2m, 3m, 5m, 15m, and 30m XAUTUSDT** candles. The scanner reports RSI 70/30 and Stoch RSI 80/20 conditions, K/D crossover (including crosses near extremes), momentum non-confirmation, and price-vs-RSI pivot divergences when sufficiently confirmed. Technical Reader must compare conflicting timeframes and combine anomalies with market structure, VWAP/EMA rejection, closed-candle confirmation, and volume. None of these triggers a trade directly.
