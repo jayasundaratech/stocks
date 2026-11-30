@@ -86,7 +86,9 @@ class Memory:
             return []
         if self.data["embed_batches_today"] >= MAX_EMBED_BATCHES_PER_DAY:
             return None
-        # Azure Claude Messages API does not provide text embeddings.\n        # Use a distinct optional embedding key; otherwise rely on local lexical retrieval.\n        key = os.environ.get("OPENAI_EMBEDDING_API_KEY")
+        # Azure Claude Messages API does not provide text embeddings.
+        # Use a distinct optional embedding key; otherwise rely on local lexical retrieval.
+        key = os.environ.get("OPENAI_EMBEDDING_API_KEY")
         if not key:
             return None
         # Count every attempted request against the request cap, even failures.
