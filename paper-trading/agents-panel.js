@@ -1,5 +1,11 @@
 // Read-only public UI. All LLM calls and paper execution happen in GitHub Actions.
-const SOURCE='https://raw.githubusercontent.com/jayasundaratech/stocks/paper-state/paper-trading/state.json';
+// Prefer GitHub's branch-aware Contents API; raw.githubusercontent.com may serve a stale CDN snapshot.
+const API_SOURCE='https://api.github.com/repos/jayasundaratech/stocks/contents/paper-trading/state.json?ref=paper-state';
+const RAW_SOURCE='https://raw.githubusercontent.com/jayasundaratech/stocks/paper-state/paper-trading/state.json';
+const POLL_MS=180000; // 20 GitHub API reads per hour per open dashboard, beneath unauthenticated 60/hour limit.
+let latestRun=0;
+let lastFetchedAt=null;
+let isRefreshing=false;
 const root=document.getElementById('agents-dashboard');
 const fmt=(x,n=2)=>Number.isFinite(Number(x))?Number(x).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';
 const money=x=>'$'+fmt(x);
@@ -14,11 +20,17 @@ function line(parent,title,value){
   node.append(element('small','',title),element('strong','',value));
   parent.append(node);
 }
-function render(s){
+function render(s, sourceLabel='GitHub API'){
   root.replaceChildren();
   const head=element('div','agent-heading');
   head.append(element('h2','', 'Four-AI-Agent Paper Trading Room'));
-  head.append(element('span','agent-status','State: '+(s.status||'unknown')));
+  const controls=element('div','agent-controls');
+  controls.append(element('span','agent-status','State: '+(s.status||'unknown')));
+  const refreshButton=element('button','agent-refresh','Refresh state');
+  refreshButton.type='button';
+  refreshButton.addEventListener('click',()=>refresh(true));
+  controls.append(refreshButton);
+  head.append(controls);
   root.append(head);
   const equity=Number(s.cash||0)+(s.position && Number.isFinite(Number(s.last_price))?
      (s.position.side==='LONG'?1:-1)*(Number(s.last_price)-Number(s.position.entry))*Number(s.position.quantity):0);
@@ -55,9 +67,15 @@ function render(s){
   budget.append(meter);
   budget.append(element('p','agent-meta','Token totals are cumulative. Embeddings and model inference incur API costs; RAG reduces repeated context but does not guarantee a fixed saving.'));
   root.append(budget);
-  const notes=element('p','agent-meta','OpenAI agents run in GitHub Actions; chart remains a live 2-minute view. No real exchange orders. Last backend run: '+(s.last_run||'never')+'. Daily AI calls: '+(s.cycles_today||0)+' cycles.');
+  const lastRunMs=Date.parse(s.last_run||'');
+  const ageMinutes=Number.isFinite(lastRunMs)?Math.max(0,Math.floor((Date.now()-lastRunMs)/60000)):null;
+  const stale=ageMinutes===null||ageMinutes>15;
+  const notes=element('p','agent-meta','AI models run in GitHub Actions; chart remains a live 2-minute view. No real exchange orders. Last backend run: '+(s.last_run||'never')+'. Age: '+(ageMinutes===null?'unknown':ageMinutes+' min')+'. State source: '+sourceLabel+'. Last checked: '+(lastFetchedAt||'—')+'. Daily AI cycles: '+(s.cycles_today||0)+'.');
+  if(stale)root.append(element('p','agent-error','Trading state is '+(ageMinutes===null?'not initialized':ageMinutes+' minutes old')+'. This is historical information, not a live trading status. Scheduled GitHub Actions may be delayed; check the workflow history.'));
+  if(sourceLabel==='GitHub raw fallback')root.append(element('p','agent-meta','GitHub API temporarily unavailable. Showing raw CDN state, which can lag behind the latest workflow.'));
+
   root.append(notes);
-  if(s.error)root.append(element('p','agent-error','Engine error (no new trade): '+s.error));
+  if(s.error)root.append(element('p','agent-error',(stale?'Historical engine error':'Engine error (no new trade)')+': '+s.error));
   const position=element('section','agent-panel');
   position.append(element('h3','','Open paper position'));
   if(s.position){
@@ -78,7 +96,7 @@ function render(s){
       if(a.question_to_team)card.append(element('small','','To the team: '+a.question_to_team));
       chat.append(card);
     }
-  }else chat.append(element('p','','No AI conversation yet. Add OPENAI_API_KEY to repository Actions secrets and run the workflow.'));
+  }else chat.append(element('p','','No AI conversation recorded yet. Check the paper trading workflow using the configured API environment secret.'));
   root.append(chat);
   const ledger=element('section','agent-panel');
   ledger.append(element('h3','','Recent closed paper trades'));
@@ -110,16 +128,52 @@ function render(s){
     window.__xautScalpCandles.setMarkers(marks.filter(x=>available.has(x.time)).sort((a,b)=>a.time-b.time));
   }
 }
-async function refresh(){
- try{
-  const response=await fetch(SOURCE+'?t='+Date.now(),{cache:'no-store'});
-  if(!response.ok)throw Error('HTTP '+response.status);
-  const s=await response.json();
-  if(s.schema!==1||s.mode!=='paper')throw Error('Invalid paper account data');
-  render(s);
- }catch(e){
-  root.replaceChildren(element('p','agent-error','Paper agent state temporarily unavailable: '+e.message));
- }
+async function fetchState(){
+  const nonce=Date.now().toString();
+  // Use the GitHub Contents API to read the branch tip, avoiding raw CDN caching.
+  // Unauthenticated public GitHub API has rate limits; gracefully fall back to raw.
+  try{
+    const res=await fetch(API_SOURCE+'&_='+nonce,{
+      cache:'no-store',
+      headers:{Accept:'application/vnd.github+json'}
+    });
+    if(!res.ok)throw new Error('GitHub API HTTP '+res.status);
+    const blob=await res.json();
+    if(blob.encoding!=='base64'||typeof blob.content!=='string')throw new Error('Unexpected GitHub API payload');
+    const decoded=atob(blob.content.replace(/\\s/g,''));
+    const bytes=Uint8Array.from(decoded,char=>char.charCodeAt(0));
+    return {state:JSON.parse(new TextDecoder().decode(bytes)),source:'GitHub API'};
+  }catch(primaryError){
+    const res=await fetch(RAW_SOURCE+'?_='+nonce,{cache:'no-store'});
+    if(!res.ok)throw new Error('GitHub API and raw fallback unavailable: '+res.status);
+    return {state:await res.json(),source:'GitHub raw fallback'};
+  }
+}
+async function refresh(manual=false){
+  if(isRefreshing)return;
+  isRefreshing=true;
+  try{
+    const result=await fetchState();
+    const s=result.state;
+    if(s.schema!==1||s.mode!=='paper')throw new Error('Invalid paper account data');
+    const seen=Date.parse(s.last_run||'')||0;
+    // A delayed GitHub CDN response must never overwrite a newer visible state.
+    if(seen<latestRun && latestRun!==0)return;
+    latestRun=Math.max(latestRun,seen);
+    lastFetchedAt=new Date().toLocaleTimeString();
+    render(s,result.source);
+  }catch(error){
+    if(!latestRun)root.replaceChildren(element('p','agent-error','Paper account temporarily unavailable: '+error.message));
+    else{
+      const warning=element('p','agent-error','Could not verify the latest paper state: '+error.message);
+      root.prepend(warning);
+    }
+  }finally{
+    isRefreshing=false;
+  }
 }
 refresh();
-setInterval(refresh,60000);
+setInterval(()=>refresh(),POLL_MS);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)refresh();
+});
