@@ -1449,14 +1449,51 @@
       "decision": "HOLD",
       "result": "hold_or_consensus_rejected",
       "news_status": "fresh"
+    },
+    {
+      "time": "2026-11-30T17:50:28.554588+00:00",
+      "candle_time": 1796060880000,
+      "agents": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.78,
+          "reason": "Price > EMA9 > EMA21 and RSI 58.98 favor longs, but the snapshot does not confirm a completed 2m close or show upside room relative to 0.12% costs and a 0.30% stop. No verified macro update is supplied.",
+          "question_to_team": "Can you confirm the latest completed Gate XAUTUSDT 2m close and identify nearby resistance to assess a long after costs?"
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.86,
+          "reason": "Closed 2m at 3628.97 confirms bullish structure; 2m/3m momentum rose before the 5m cross. Reject both long setups (3628.12 invalidation): range high +0.04% and VWAP +0.07% are inside 0.12% costs. No confirmed volume breakout or capitulation reversal.",
+          "question_to_team": "Analyst, with the 2m close now supplied, what completed breakout or retest would clear VWAP and leave enough upside beyond 3633.32 to justify the 0.30% stop after costs?"
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.88,
+          "reason": "2m close 1796060880000: both longs invalidate at 3628.12. Range high 3630.48 and VWAP 3631.48 offer less than 0.12% round-trip costs. 2m/3m strengthened into the 5m cross at 1796061000000, but 15m/30m RSI remains below 50. Archived analogues were mixed.",
+          "question_to_team": "If a completed 2m candle breaks above 3631.48 and a retest holds on firm volume, what verified upside level would justify a paper long after costs and stop risk?"
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.89,
+          "reason": "The 2m close and 5m cross favor longs, but the range high (+0.04%) and VWAP (+0.07%) fall short of 0.12% costs. Both pullback levels sit below 3628.12 invalidation. Historical 15m results were mixed (12/22 positive; separate sample 0/3).",
+          "question_to_team": "If a completed 2m candle clears 3631.48 on firm volume and a retest holds, where are the next verified resistance and invalidation, and what is the reward/risk after costs?"
+        }
+      ],
+      "decision": "HOLD",
+      "result": "hold_or_consensus_rejected",
+      "news_status": "cached"
     }
   ],
-  "last_cycle_candle": 1796060760000,
+  "last_cycle_candle": 1796060880000,
   "last_processed_minute": 1796060940000,
-  "cycles_today": 40,
+  "cycles_today": 41,
   "day": "2026-11-30",
   "day_start_equity": 1000.0,
-  "status": "analysis_in_progress",
+  "status": "hold_or_consensus_rejected",
   "last_run": "2026-11-30T17:50:28.554588+00:00",
   "last_price": 3628.97,
   "error": null,
@@ -1469,11 +1506,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 440077,
-    "output_tokens": 36144,
+    "input_tokens": 442296,
+    "output_tokens": 36387,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 163,
+    "calls": 164,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1432,
@@ -1488,6 +1525,11 @@
       "Technical Reader": {
         "input_tokens": 4348,
         "output_tokens": 310,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 2219,
+        "output_tokens": 243,
         "cached_input_tokens": 0
       }
     },
@@ -1511,10 +1553,10 @@
         "calls": 38
       },
       "Trader": {
-        "input_tokens": 76804,
-        "output_tokens": 7761,
+        "input_tokens": 79023,
+        "output_tokens": 8004,
         "cached_input_tokens": 0,
-        "calls": 37
+        "calls": 38
       }
     }
   },
@@ -1525,7 +1567,7 @@
     "max_embed_batches_per_day": 8,
     "embedding_tokens": 0,
     "embedding_requests": 0,
-    "retrievals": 160,
+    "retrievals": 164,
     "embedding_errors": 0
   },
   "market_source": {
@@ -1548,8 +1590,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T17:50:50.324556+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T17:50:54.243716+00:00",
+    "stage": "completed",
     "completed": [
       {
         "agent": "Analyst",
@@ -1568,9 +1610,15 @@
         "stance": "HOLD",
         "confidence": 0.88,
         "reason": "2m close 1796060880000: both longs invalidate at 3628.12. Range high 3630.48 and VWAP 3631.48 offer less than 0.12% round-trip costs. 2m/3m strengthened into the 5m cross at 1796061000000, but 15m/30m RSI remains below 50. Archived analogues were mixed."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.89,
+        "reason": "The 2m close and 5m cross favor longs, but the range high (+0.04%) and VWAP (+0.07%) fall short of 0.12% costs. Both pullback levels sit below 3628.12 invalidation. Historical 15m results were mixed (12/22 positive; separate sample 0/3)."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
@@ -10211,8 +10259,31 @@
         "relative_volume": 1.367
       }
     ],
-    "review": "pending_agent_consensus",
-    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+    "review": "hold_or_consensus_rejected",
+    "reason": "Trader chose HOLD after reviewing closed-candle candidates.",
+    "agent_votes": [
+      {
+        "agent": "Analyst",
+        "stance": "HOLD",
+        "confidence": 0.78
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.86
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.88
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.89
+      }
+    ],
+    "technical_supporters": []
   },
   "entry_audit_history": [
     {
@@ -10940,6 +11011,53 @@
       "decision": "HOLD",
       "outcome": "hold_or_consensus_rejected",
       "reason": "Trader chose HOLD after reviewing closed-candle candidates."
+    },
+    {
+      "signal_candle": 1796060880000,
+      "signal_closed_at": 1796061000000,
+      "entries": [
+        {
+          "pattern": "bullish_ema_pullback",
+          "side": "BUY",
+          "reference_price": 3628.97,
+          "relative_volume": 1.367,
+          "invalidation": 3628.12,
+          "future_observations": {}
+        },
+        {
+          "pattern": "bullish_higher_low_continuation",
+          "side": "BUY",
+          "reference_price": 3628.97,
+          "relative_volume": 1.367,
+          "invalidation": 3628.12,
+          "future_observations": {}
+        }
+      ],
+      "agent_votes": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.78
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.86
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.88
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.89
+        }
+      ],
+      "decision": "HOLD",
+      "outcome": "hold_or_consensus_rejected",
+      "reason": "Trader chose HOLD after reviewing closed-candle candidates."
     }
   ],
   "last_scan_candle": 1796060880000,
@@ -11184,6 +11302,6 @@
       ]
     }
   ],
-  "last_ai_review_at": "2026-11-30T17:48:24.245603+00:00",
+  "last_ai_review_at": "2026-11-30T17:50:28.554588+00:00",
   "consecutive_ai_errors": 0
 }
