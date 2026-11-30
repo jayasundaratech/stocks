@@ -65,6 +65,54 @@ PROVIDERS = [
     ("gate", "spot_proxy", gate),
 ]
 
+def get_native_timeframe(provider, timeframe, now_ms):
+    """Use the SAME exact XAUT venue as the primary 1m candles, no symbol substitution.
+
+    Fetching fails independently: unavailable oscillator frames are marked
+    unavailable without overriding the main validated market data.
+    """
+    if timeframe not in (15, 30):
+        raise ValueError("Native historical frame must be 15m or 30m")
+    interval=str(timeframe)
+    if provider == "gate_futures":
+        query=urllib.parse.urlencode({"contract":"XAUT_USDT","interval":interval+"m","limit":120})
+        raw=fetch_json("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?"+query)
+        rows=[_bar(int(x["t"])*1000,x["o"],x["h"],x["l"],x["c"],
+                   float(x.get("sum",0))/float(x["c"])) for x in raw]
+    elif provider == "bybit":
+        query=urllib.parse.urlencode({"category":"linear","symbol":"XAUTUSDT",
+                                      "interval":interval,"limit":"120"})
+        payload=fetch_json("https://api.bybit.com/v5/market/kline?"+query)
+        if str(payload.get("retCode"))!="0":
+            raise ValueError("Bybit native candle request rejected")
+        rows=[_bar(x[0],x[1],x[2],x[3],x[4],x[5])
+              for x in payload["result"]["list"]]
+    elif provider == "binance":
+        query=urllib.parse.urlencode({"symbol":"XAUTUSDT","interval":interval+"m","limit":120})
+        raw=fetch_json("https://fapi.binance.com/fapi/v1/klines?"+query)
+        rows=[_bar(x[0],x[1],x[2],x[3],x[4],x[5]) for x in raw]
+    elif provider == "gate":
+        query=urllib.parse.urlencode({"currency_pair":"XAUT_USDT",
+                                      "interval":interval+"m","limit":120})
+        raw=fetch_json("https://api.gateio.ws/api/v4/spot/candlesticks?"+query)
+        rows=[_bar(int(x[0])*1000,x[5],x[3],x[4],x[2],
+                   x[6] if len(x)>6 else 0) for x in raw]
+    else:
+        raise ValueError("Unsupported native provider")
+    ms=timeframe*60000
+    completed=now_ms//60000*60000
+    bars=sorted({x["time"]:x for x in rows
+                 if x["time"]%ms==0 and x["time"]+ms<=completed}.values(),
+                key=lambda x:x["time"])
+    if len(bars)<35:
+        raise ValueError("Insufficient native timeframe history")
+    if completed-(bars[-1]["time"]+ms)>ms+240000:
+        raise ValueError("Native timeframe candles stale")
+    if any(b["time"]-a["time"]!=ms for a,b in zip(bars[-35:-1],bars[-34:])):
+        raise ValueError("Native timeframe candle gaps")
+    return bars
+
+
 def normalize(rows, now_ms):
     # Only completed one-minute bars, proper UTC minute alignment and sufficient
     # consecutive observations. No stale historical price may trigger a trade.
