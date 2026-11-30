@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 589850,
-    "output_tokens": 48033,
+    "input_tokens": 597426,
+    "output_tokens": 48600,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 213,
+    "calls": 215,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1428,
         "output_tokens": 153,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3655,
+        "output_tokens": 218,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3921,
+        "output_tokens": 349,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 51
       },
       "Market Finder": {
-        "input_tokens": 192398,
-        "output_tokens": 13248,
+        "input_tokens": 196053,
+        "output_tokens": 13466,
         "cached_input_tokens": 0,
-        "calls": 50
+        "calls": 51
       },
       "Technical Reader": {
-        "input_tokens": 205550,
-        "output_tokens": 14472,
+        "input_tokens": 209471,
+        "output_tokens": 14821,
         "cached_input_tokens": 0,
-        "calls": 50
+        "calls": 51
       },
       "Trader": {
         "input_tokens": 107644,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:04:29.801212+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:04:38.415134+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.82,
         "reason": "Price is below both EMAs and EMA9 is below EMA21, but the snapshot shows no confirmed breakdown or downside target to justify 0.42% stop-plus-cost risk. Cached headlines are unverified; current macro data is missing."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "The 2m close broke the prior range low on ~4x volume, with a valid 3623.22 short invalidation. But 3622.11 yields -0.0987% net versus 0.42% stop-plus-cost risk. The 3620.94 wick and 3m bullish cross warn of a bounce but don't confirm a BUY."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.96,
+        "reason": "2m 1796079720: bearish break below EMAs/VWAP on 3.98x volume. Short invalidation 3623.22 is valid, but 3622.11 nets -0.0987% vs 0.42% stop+cost. 2m/15m bearish crosses conflict with 3m/30m bullish crosses; 5m lead stale, 9 archived analogues mixed."
       }
     ],
     "decision": null
