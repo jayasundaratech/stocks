@@ -693,15 +693,15 @@ def main():
                             trader_context, usage))
         publish_agent_progress(s, "risk_engine_running", messages, messages[-1]["stance"])
         action = messages[-1]["stance"]
-        # Require both technical roles to support an entry; Analyst's macro HOLD
-        # is not mistakenly counted as technical approval. Keep strict consensus.
-        tech_roles = {a["agent"]: a for a in messages if a["agent"] in ("Market Finder", "Technical Reader")}
+        # Preserve the original consensus rule: at least TWO of the first
+        # three agents agree with >=60% confidence. Trader separately >=70%.
         technical_supporters = [
-            name for name in ("Market Finder", "Technical Reader")
-            if tech_roles.get(name, {}).get("stance") == action
-            and tech_roles[name]["confidence"] >= .6
+            a["agent"] for a in messages[:3]
+            if a["agent"] in ("Market Finder", "Technical Reader")
+            and a["stance"] == action and a["confidence"] >= .6
         ]
-        supporters = len(technical_supporters)
+        supporters = sum(a["stance"] == action and a["confidence"] >= .6
+                         for a in messages[:3])
         s["entry_signal_audit"]["agent_votes"] = [
             {"agent": a["agent"], "stance": a["stance"], "confidence": a["confidence"]}
             for a in messages
@@ -724,13 +724,13 @@ def main():
             if action == "HOLD":
                 s["entry_signal_audit"]["reason"] = "Trader chose HOLD despite reviewed candidates."
             elif action in ("BUY", "SELL") and supporters < 2:
-                s["entry_signal_audit"]["reason"] = "Market Finder and Technical Reader did not both support the entry."
+                s["entry_signal_audit"]["reason"] = "Fewer than two of the three review agents support this trade."
             elif action in ("BUY", "SELL") and messages[-1]["confidence"] < .7:
                 s["entry_signal_audit"]["reason"] = "Trader confidence below required 70%."
             else:
                 s["entry_signal_audit"]["reason"] = "No eligible flat account entry, or close not confirmed."
         elif outcome == "opened":
-            s["entry_signal_audit"]["reason"] = "Both technical agents supported the verified entry; Trader approved."
+            s["entry_signal_audit"]["reason"] = "At least two review agents supported the verified entry; Trader approved."
         elif outcome == "analysis_only_spot_proxy":
             s["entry_signal_audit"]["reason"] = "Spot source cannot simulate perpetual trade fills."
         if outcome == "opened" and s.get("position"):
