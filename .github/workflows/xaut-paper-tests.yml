@@ -28,5 +28,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate AI dashboard JavaScript syntax
         run: node --check paper-trading/agents-panel.js
+      - name: Validate XAUT live chart module syntax and feed configuration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("xaut-scalp.html").read_text()
+          module = html.split('<script type="module">', 1)[1].split('</script>', 1)[0]
+          assert "fx-ws.gateio.ws/v4/ws/usdt" in module
+          assert "futures.candlesticks" in module
+          assert "if(Date.now()-newest>180000)" in module
+          Path("/tmp/xaut-live-chart.mjs").write_text(module)
+          PY
+          node --check /tmp/xaut-live-chart.mjs
       - name: Test risk engine without network or API credentials
         run: python3 -m unittest discover -s paper-trading -p 'test_*.py' -v
