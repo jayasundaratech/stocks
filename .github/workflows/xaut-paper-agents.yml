@@ -75,13 +75,10 @@ jobs:
         if: always()
         working-directory: paper-state
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add paper-trading/state.json paper-trading/memory.json
-          if ! git diff --cached --quiet; then
-            git commit -m "paper: update XAUTUSDT account and agent discussion"
-            git push origin HEAD:paper-state
-          fi
+          # A failed account-state push must stop the automatic chain.
+          # Retry transient GitHub rejects; never force-push or overwrite
+          # concurrent position/trade ledger updates.
+          python3 ../code/paper-trading/persist_state.py
 
       - name: Queue next two-minute candle analysis using GitHub token
         if: ${{ success() && vars.XAUT_SELF_CHAIN != 'false' }}
