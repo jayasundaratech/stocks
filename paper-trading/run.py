@@ -110,6 +110,8 @@ def publish_agent_progress(s, stage, completed=None, decision=None):
     """
     if completed is None:
         completed = []
+    if stage.endswith("_running"):
+        s["status"] = "analysis_in_progress"
     s["agent_progress"] = {
         "cycle_started_at": s.get("agent_progress", {}).get("cycle_started_at") or utcnow().isoformat(),
         "updated_at": utcnow().isoformat(),
