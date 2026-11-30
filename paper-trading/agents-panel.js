@@ -80,7 +80,11 @@ function render(s, sourceLabel='GitHub API'){
   position.append(element('h3','','Open paper position'));
   if(s.position){
     const p=s.position;
-    position.append(element('p','',''+p.side+' · Qty '+fmt(p.quantity,5)+' · Entry '+fmt(p.entry)+' · Stop '+fmt(p.stop)+' · Target '+fmt(p.target)));
+    const review=p.profit_review_price??p.target;
+    const trail=p.trailing_active?'Active ('+fmt(p.trailing_distance_pct??0,3)+'% distance)':'Not activated';
+    position.append(element('p','',p.side+' · Qty '+fmt(p.quantity,5)+' · Entry '+fmt(p.entry)+' · Protective stop '+fmt(p.stop)));
+    position.append(element('p','agent-meta','Profit review at +0.60%: '+fmt(review)+' · Trailing stop: '+trail+' · No fixed take-profit exit.'));
+    if(p.trailing_active)position.append(element('p','agent-meta','Position may continue beyond +0.60% while the AI monitors momentum and a rising/falling protective stop limits giveback.'));
   }else position.append(element('p','','No active paper position'));
   root.append(position);
   const chat=element('section','agent-panel');
