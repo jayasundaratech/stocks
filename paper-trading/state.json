@@ -1190,14 +1190,51 @@
       "decision": "HOLD",
       "result": "hold_or_consensus_rejected",
       "news_status": "cached"
+    },
+    {
+      "time": "2026-11-30T17:06:24.529042+00:00",
+      "candle_time": 1796058240000,
+      "agents": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.94,
+          "reason": "Price is above both EMAs, but EMA9 remains below EMA21 and RSI 54.57 does not resolve the conflict. The future-dated snapshot cannot confirm a completed candle. No verified macro context was supplied.",
+          "question_to_team": "Can you confirm the paper replay clock and provide the last two completed Gate XAUTUSDT 2m candles and any verified macro events?"
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.9,
+          "reason": "The higher-low BUY cleared 3624.43 on the supplied close; no EMA cross is needed. But relative volume was 0.70x, and VWAP offers only 0.07% net upside versus 0.19% loss at 3622.83 after costs. The stale 5m lead lacks a 3m follow-through cross.",
+          "question_to_team": "Can a completed 2m retest hold 3624.43 on stronger volume and offer a better net reward-to-risk ratio to VWAP?"
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.93,
+          "reason": "2m close (1796058240000) cleared 3624.43 on 0.70x volume. After costs, upside to VWAP is 0.07% vs. 0.19% loss at 3622.83. Bullish 3m/5m divergence lacks a fresh 5m lead; 2m Stoch RSI is overbought, 15m/30m RSI <50, and archived outcomes are mixed.",
+          "question_to_team": "Can a completed 2m retest hold 3624.43 on stronger volume and improve net reward-to-risk to VWAP?"
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.95,
+          "reason": "The 2m long cleared 3624.43 on 0.70x volume. After costs, VWAP offers +0.07% vs. a 0.19% loss at 3622.83. The bullish 5m lead's follow-through window is incomplete; 8 of 19 archive matches fell over 15m.",
+          "question_to_team": "Can a completed Gate XAUTUSDT 2m retest hold 3624.43 on stronger volume and offer more net upside to VWAP than downside to invalidation?"
+        }
+      ],
+      "decision": "HOLD",
+      "result": "hold_or_consensus_rejected",
+      "news_status": "cached"
     }
   ],
-  "last_cycle_candle": 1796057640000,
+  "last_cycle_candle": 1796058240000,
   "last_processed_minute": 1796058300000,
-  "cycles_today": 33,
+  "cycles_today": 34,
   "day": "2026-11-30",
   "day_start_equity": 1000.0,
-  "status": "analysis_in_progress",
+  "status": "hold_or_consensus_rejected",
   "last_run": "2026-11-30T17:06:24.529042+00:00",
   "last_price": 3625.5,
   "error": null,
@@ -1210,11 +1247,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 358047,
-    "output_tokens": 29221,
+    "input_tokens": 360378,
+    "output_tokens": 29482,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 135,
+    "calls": 136,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1439,
@@ -1229,6 +1266,11 @@
       "Technical Reader": {
         "input_tokens": 4166,
         "output_tokens": 197,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 2331,
+        "output_tokens": 261,
         "cached_input_tokens": 0
       }
     },
@@ -1252,10 +1294,10 @@
         "calls": 31
       },
       "Trader": {
-        "input_tokens": 60728,
-        "output_tokens": 6262,
+        "input_tokens": 63059,
+        "output_tokens": 6523,
         "cached_input_tokens": 0,
-        "calls": 30
+        "calls": 31
       }
     }
   },
@@ -1266,7 +1308,7 @@
     "max_embed_batches_per_day": 8,
     "embedding_tokens": 0,
     "embedding_requests": 0,
-    "retrievals": 132,
+    "retrievals": 136,
     "embedding_errors": 0
   },
   "market_source": {
@@ -1289,8 +1331,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T17:06:39.170084+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T17:06:43.692262+00:00",
+    "stage": "completed",
     "completed": [
       {
         "agent": "Analyst",
@@ -1309,9 +1351,15 @@
         "stance": "HOLD",
         "confidence": 0.93,
         "reason": "2m close (1796058240000) cleared 3624.43 on 0.70x volume. After costs, upside to VWAP is 0.07% vs. 0.19% loss at 3622.83. Bullish 3m/5m divergence lacks a fresh 5m lead; 2m Stoch RSI is overbought, 15m/30m RSI <50, and archived outcomes are mixed."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.95,
+        "reason": "The 2m long cleared 3624.43 on 0.70x volume. After costs, VWAP offers +0.07% vs. a 0.19% loss at 3622.83. The bullish 5m lead's follow-through window is incomplete; 8 of 19 archive matches fell over 15m."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
@@ -9355,8 +9403,31 @@
         "relative_volume": 0.704
       }
     ],
-    "review": "pending_agent_consensus",
-    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+    "review": "hold_or_consensus_rejected",
+    "reason": "Trader chose HOLD after reviewing closed-candle candidates.",
+    "agent_votes": [
+      {
+        "agent": "Analyst",
+        "stance": "HOLD",
+        "confidence": 0.94
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.9
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.93
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.95
+      }
+    ],
+    "technical_supporters": []
   },
   "entry_audit_history": [
     {
@@ -9471,6 +9542,45 @@
       "decision": "NOT_CALLED",
       "outcome": "scanner_no_qualified_setup",
       "reason": "no_recent_confirmed_or_momentum_aligned_candidate"
+    },
+    {
+      "signal_candle": 1796058240000,
+      "signal_closed_at": 1796058360000,
+      "entries": [
+        {
+          "pattern": "bullish_higher_low_continuation",
+          "side": "BUY",
+          "reference_price": 3625.5,
+          "relative_volume": 0.704,
+          "invalidation": 3622.83,
+          "future_observations": {}
+        }
+      ],
+      "agent_votes": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.94
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.9
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.93
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.95
+        }
+      ],
+      "decision": "HOLD",
+      "outcome": "hold_or_consensus_rejected",
+      "reason": "Trader chose HOLD after reviewing closed-candle candidates."
     }
   ],
   "last_scan_candle": 1796058240000,
@@ -9549,5 +9659,6 @@
       ]
     }
   ],
-  "last_ai_review_at": "2026-11-30T16:56:30.405294+00:00"
+  "last_ai_review_at": "2026-11-30T17:06:24.529042+00:00",
+  "consecutive_ai_errors": 0
 }
