@@ -655,11 +655,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 173253,
-    "output_tokens": 15119,
+    "input_tokens": 175246,
+    "output_tokens": 15373,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 71,
+    "calls": 72,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1259,
@@ -674,6 +674,11 @@
       "Technical Reader": {
         "input_tokens": 4169,
         "output_tokens": 305,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 1993,
+        "output_tokens": 254,
         "cached_input_tokens": 0
       }
     },
@@ -697,10 +702,10 @@
         "calls": 15
       },
       "Trader": {
-        "input_tokens": 26966,
-        "output_tokens": 3004,
+        "input_tokens": 28959,
+        "output_tokens": 3258,
         "cached_input_tokens": 0,
-        "calls": 14
+        "calls": 15
       }
     }
   },
@@ -734,8 +739,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T15:58:40.726819+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T15:58:45.344822+00:00",
+    "stage": "risk_engine_running",
     "completed": [
       {
         "agent": "Analyst",
@@ -754,9 +759,15 @@
         "stance": "HOLD",
         "confidence": 0.9,
         "reason": "Above VWAP/EMAs, but the 3638.81 pop faded; latest RVOL 0.238x. The 5m bull cross at 1796054100000 lagged 2m/3m K>D. 2m stretched, 15m bear cross, 30m RSI<50. No divergence. Both mature analogues fell; 17 archived cases were mixed."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.91,
+        "reason": "Price is above VWAP, but 0.238x RVOL confirms neither a breakout nor a reversal. 15m/30m RSI <50. The prior 5m bear lead had mixed follow-through; the latest bull cross lagged 2m/3m. Of 17 matched cases, 8 fell at 15m; no clear edge after fees."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
