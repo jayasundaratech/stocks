@@ -45,6 +45,22 @@ class HistoryStudyTests(unittest.TestCase):
         self.assertNotIn(lead["time"]-60000,[v["at"] for v in matches])
         self.assertNotIn(lead["time"]+18*60000,[v["at"] for v in matches])
 
+    def test_followup_oscillator_changes_do_not_use_future_bars(self):
+        lead=1800000300000
+        history=[
+            {"time":lead,"rsi":39,"k":15,"d":10},
+            {"time":lead+180000,"rsi":44,"k":35,"d":20},
+            {"time":lead+600000,"rsi":65,"k":80,"d":75},
+        ]
+        early=h._follow_trajectory(lead,history,lead+180000)
+        self.assertEqual(early["rsi_delta"],5)
+        self.assertEqual(early["k_delta"],20)
+        self.assertEqual(early["end_at"],lead+180000)
+        self.assertFalse(early["fully_observed"])
+        later=h._follow_trajectory(lead,history,lead+900000)
+        self.assertEqual(later["k_delta"],65)
+        self.assertTrue(later["fully_observed"])
+
     def test_future_outcomes_only_after_completed_horizon(self):
         t=1800000300000
         bars={t:{"close":100},t+5*60000:{"close":102},
