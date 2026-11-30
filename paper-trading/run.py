@@ -862,8 +862,7 @@ def main():
                             trader_context, usage))
         publish_agent_progress(s, "risk_engine_running", messages, messages[-1]["stance"])
         action = messages[-1]["stance"]
-        # Preserve the original consensus rule: at least TWO of the first
-        # three agents agree with >=60% confidence. Trader separately >=70%.
+        # Require independent technical support and a confirmed experimental setup.
         technical_supporters = [
             a["agent"] for a in messages[:3]
             if a["agent"] in ("Market Finder", "Technical Reader")
@@ -891,7 +890,7 @@ def main():
         # AI's HOLD vote is retained as HOLD. A separately labeled paper-only
         # exploratory policy can generate trades to validate execution behavior
         # after a verified directional setup. Never forge agent consensus.
-        if outcome == "hold_or_consensus_rejected" and paper_probe:
+        if outcome == "hold_or_consensus_rejected" and action == "HOLD" and paper_probe:
             if open_paper_probe(s, paper_probe, mark, last["time"], now):
                 outcome = "opened_quantitative_paper_probe"
         s["entry_signal_audit"]["review"] = outcome
@@ -902,14 +901,14 @@ def main():
                     if s["entry_signal_audit"]["candidates"] else
                     "No confirmed current-candle setup; Trader chose HOLD."
                 )
-            elif action in ("BUY", "SELL") and supporters < 2:
-                s["entry_signal_audit"]["reason"] = "Fewer than two of the three review agents support this trade."
-            elif action in ("BUY", "SELL") and messages[-1]["confidence"] < .7:
-                s["entry_signal_audit"]["reason"] = "Trader confidence below required 70%."
+            elif action in ("BUY", "SELL") and not technical_supporters:
+                s["entry_signal_audit"]["reason"] = "Insufficient independent technical support or matching experimental setup."
+            elif action in ("BUY", "SELL") and (not paper_probe or paper_probe["side"] != action):
+                s["entry_signal_audit"]["reason"] = "No matching confirmed experimental setup."
             else:
                 s["entry_signal_audit"]["reason"] = "No eligible flat account entry, or close not confirmed."
         elif outcome == "opened":
-            s["entry_signal_audit"]["reason"] = "At least two review agents supported the verified entry; Trader approved."
+            s["entry_signal_audit"]["reason"] = "Independent technical agent and Trader supported the confirmed experimental entry."
         elif outcome == "opened_quantitative_paper_probe":
             s["entry_signal_audit"]["reason"] = (
                 "Independent quantitative paper-only entry after verified "
@@ -918,6 +917,7 @@ def main():
         elif outcome == "analysis_only_spot_proxy":
             s["entry_signal_audit"]["reason"] = "Spot source cannot simulate perpetual trade fills."
         if outcome in ("opened", "opened_quantitative_paper_probe") and s.get("position"):
+            s["position"]["entry_evidence"] = {"setup": paper_probe, "agent_votes": messages, "oscillators": compact_oscillators}
             s["position"]["market_source"] = provenance["provider"]
             s["position"]["market_type"] = provenance["market_type"]
         record_review(s, setup_review, messages, action, outcome,
