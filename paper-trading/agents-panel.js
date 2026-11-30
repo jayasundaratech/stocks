@@ -30,6 +30,17 @@ function render(s){
   line(stats,'Exposure cap','5×');
   line(stats,'Trade risk budget','1%');
   root.append(stats);
+  const src=s.market_source;
+  if(src){
+    const box=element('section','agent-panel');
+    box.append(element('h3','','Verified Market Data Source'));
+    const provider=src.provider||'unknown';
+    const marketType=src.market_type||'unknown';
+    box.append(element('p','','Source: '+provider+' · Instrument: '+marketType+' · Pair: XAUTUSDT · Price: '+fmt(src.price)+' USDT'));
+    box.append(element('p','agent-meta','Feed last candle: '+(Number.isFinite(src.timestamp)?new Date(src.timestamp).toISOString():'unknown')+' · Corroborated by another feed: '+(src.price_cross_checked?'Yes':'No')+'.'));
+    if(marketType==='spot_proxy')box.append(element('p','agent-error','Spot data is research-only; leveraged paper entries are disabled until an exact XAUTUSDT perpetual feed is available.'));
+    root.append(box);
+  }
   const usage=s.token_usage||{};
   const rag=s.rag||{};
   const budget=element('section','agent-panel');
