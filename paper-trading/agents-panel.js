@@ -2,7 +2,7 @@
 // Prefer GitHub's branch-aware Contents API; raw.githubusercontent.com may serve a stale CDN snapshot.
 const API_SOURCE='https://api.github.com/repos/jayasundaratech/stocks/contents/paper-trading/state.json?ref=paper-state';
 const RAW_SOURCE='https://raw.githubusercontent.com/jayasundaratech/stocks/paper-state/paper-trading/state.json';
-const POLL_MS=180000; // 20 GitHub API reads per hour per open dashboard, beneath unauthenticated 60/hour limit.
+const POLL_MS=75000; // Branch-aware polling: ~48 GitHub API reads/hour per open page.
 let latestRun=0;
 let lastFetchedAt=null;
 let isRefreshing=false;
@@ -20,7 +20,79 @@ function line(parent,title,value){
   node.append(element('small','',title),element('strong','',value));
   parent.append(node);
 }
+const flowRoot=document.getElementById('agent-live-flow');
+const FLOW=[
+ {key:'Analyst',name:'1 · Analyst',sub:'Gold news + context'},
+ {key:'Market Finder',name:'2 · Market Finder',sub:'Trend + price action'},
+ {key:'Technical Reader',name:'3 · Technical Reader',sub:'EMA · RSI · ATR'},
+ {key:'Trader',name:'4 · Trader',sub:'Final decision'}
+];
+const ACTIVE_STAGES=['analyst_running','market_finder_running','technical_reader_running','trader_running','risk_engine_running'];
+const STAGE_INDEX={analyst_running:0,market_finder_running:1,technical_reader_running:2,trader_running:3,risk_engine_running:4};
+function renderFlow(s){
+ if(!flowRoot)return;
+ flowRoot.replaceChildren();
+ const progress=s.agent_progress||null;
+ const last=(s.conversations||[]).at(-1);
+ const stage=progress?.stage||'not_available';
+ const updated=Date.parse(progress?.updated_at||'');
+ const age=Number.isFinite(updated)?Math.max(0,Math.round((Date.now()-updated)/1000)):Infinity;
+ const active=ACTIVE_STAGES.includes(stage)&&age<=150&&!s.error;
+ const records=Array.isArray(progress?.completed)?progress.completed:[];
+ const votes=new Map(records.map(a=>[a.agent,a]));
+ // An older workflow version has only a complete conversation, not milestones.
+ if(!progress&&last){for(const a of (last.agents||[]))votes.set(a.agent,a);}
+ const title=element('div','flow-header');
+ const h=element('div','');
+ h.append(element('strong','','AI agent collaboration · synchronized workflow'));
+ const subtitle=active?'Agent cycle in progress · updates from GitHub Actions':
+     stage==='completed'?'Last completed workflow · recorded results':
+     stage==='failed'?'Last agent workflow failed':
+     last?'Last recorded agent discussion':'Waiting for first agent cycle';
+ h.append(element('small','flow-subtitle',subtitle));
+ title.append(h);
+ const controls=element('div','flow-header-actions');
+ const ageText=Number.isFinite(updated)?'Updated '+(age<60?age+'s':Math.floor(age/60)+'m')+' ago':'No progress timestamp yet';
+ controls.append(element('span','flow-age',ageText));
+ const refreshButton=element('button','agent-refresh','Sync agents');
+ refreshButton.type='button';refreshButton.addEventListener('click',()=>refresh(true));
+ controls.append(refreshButton);
+ title.append(controls);flowRoot.append(title);
+ const track=element('div','flow-track');
+ for(let i=0;i<FLOW.length;i++){
+  const item=FLOW[i],record=votes.get(item.key);
+  const running=active&&STAGE_INDEX[stage]===i;
+  const finished=Boolean(record);
+  const card=element('div','flow-agent'+(running?' is-running':'')+(finished?' is-done':''));
+  card.append(element('span','flow-step',item.name));
+  card.append(element('span','flow-purpose',item.sub));
+  if(finished){
+   const stance=String(record.stance||'HOLD');
+   const confidence=Math.round(Number(record.confidence||0)*100);
+   card.append(element('strong','flow-vote',''+stance+' · '+confidence+'%'));
+   card.append(element('small','flow-reason',record.reason||'Response recorded'));
+  }else if(running){
+   card.append(element('span','flow-processing','● Analyzing market…'));
+  }else{
+   card.append(element('small','flow-waiting',active?'Waiting for agent…':'No new result'));
+  }
+  track.append(card);
+  if(i<FLOW.length-1)track.append(element('span','flow-link'+(running?' is-running':''),'→'));
+ }
+ flowRoot.append(track);
+ const bottom=element('div','flow-result');
+ const dec=progress?.decision||(stage==='not_available'?last?.decision:null);
+ const result=stage==='completed'?'Latest decision: '+(dec||'—'):
+   stage==='risk_engine_running'&&active?'Risk engine evaluating '+(dec||'decision'):
+   active?'Collecting real agent responses…':
+   stage==='failed'?'Workflow failed — see engine status below':
+   'No active agent workflow confirmed';
+ bottom.append(element('span','flow-summary',result));
+ bottom.append(element('small','flow-disclaimer','Updates appear after GitHub Actions publishes each milestone; this is not a simulated live conversation or an exchange order feed.'));
+ flowRoot.append(bottom);
+}
 function render(s, sourceLabel='GitHub API'){
+  renderFlow(s);
   root.replaceChildren();
   const head=element('div','agent-heading');
   head.append(element('h2','', 'Four-AI-Agent Paper Trading Room'));
@@ -167,7 +239,10 @@ async function refresh(manual=false){
     lastFetchedAt=new Date().toLocaleTimeString();
     render(s,result.source);
   }catch(error){
-    if(!latestRun)root.replaceChildren(element('p','agent-error','Paper account temporarily unavailable: '+error.message));
+    if(!latestRun){
+      root.replaceChildren(element('p','agent-error','Paper account temporarily unavailable: '+error.message));
+      if(flowRoot)flowRoot.replaceChildren(element('p','agent-error','Unable to synchronize agents: '+error.message));
+    }
     else{
       const warning=element('p','agent-error','Could not verify the latest paper state: '+error.message);
       root.prepend(warning);
