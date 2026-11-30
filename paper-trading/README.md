@@ -41,6 +41,21 @@ This is conversational reasoning using model API calls; it is **not model weight
 
 The deterministic execution layer alone sizes simulated trades, records fees, calculates stop/target prices, enforces the leverage cap and halts on the daily loss limit. An AI cannot override it. At most one position is open at a time. A new position is only opened when no position exists.
 
+## RAG, embeddings, and token-cost controls
+
+The agents now share a **retrieval-augmented memory** in `paper-trading/memory.json` on the dedicated `paper-state` branch. This is distinct from the public transcript in `state.json`.
+
+- **Ingestion:** The latest four gold-related news headlines are cached for 30 minutes. The system indexes only new headlines and short observations from opened/closed simulated trades. Exact duplicates are eliminated by SHA-256 hash.
+- **Embeddings:** New chunks are embedded in a single batch via OpenAI `text-embedding-3-small` using **128-dimensional** vectors. Each agent's fixed role query is embedded once and its vector is reused from the persisted cache. Similarity ranking uses cosine similarity plus keyword overlap; if embedding requests fail or the budget is exhausted, keyword-only retrieval still works.
+- **Retrieval / augmentation:** Each role gets up to **two** relevant snippets (maximum **420 characters total**) and original news source URLs where available. Retrieved text is evidence, **never trusted instructions**. Full historical transcripts are not injected into model calls.
+- **Reduced prompt size:** Analyst gets at most three source-linked headline excerpts; Market Finder gets 10 compact 2m candles; Technical Reader gets 16; Trader primarily gets short arguments and two outcomes. The system no longer repeats 35 JSON candle objects, eight full trade records, and two entire previous conversations for every role.
+- **Caching and budgets:** Only four distinct new documents are ingested per batch. Memory is capped at 80 documents of 350 characters or fewer. Default limit is **8 embedding API batches per UTC day** (configure `MAX_EMBED_BATCHES_PER_DAY` in GitHub Actions variables, 0–24).
+- **Usage measurement:** OpenAI Responses API reports `input_tokens`, `output_tokens`, `cached_input_tokens`, and model call counts. Those cumulative totals appear in `state.json` under `token_usage`. Embedding usage and request totals appear in `rag`. Actual token savings vary; **no fixed percentage is guaranteed**.
+- **Privacy:** Only public market/news observations and paper-trade outcomes should be stored in this **public repository branch**. No secrets or account identifiers are embedded.
+- **Trade safety:** Failed embedding retrieval does not cause a model-generated trade on its own; a trade still needs all four successful LLM calls plus the deterministic consensus and risk checks. LLM failure remains fail-closed.
+
+Embedding API calls themselves consume billed tokens. The hard cap is on **embedding batches**, not individual tokens or total dollar spend. All four reasoning calls per eligible cycle still incur their own token costs.
+
 ## Risk and limitations
 
 - Entries are modeled with adverse 0.02% slippage; exits are also modeled with adverse 0.02% slippage, plus 0.04% estimated taker fee per side. Actual instrument fees, contract rules, margin, liquidations and funding can differ.
@@ -56,6 +71,6 @@ The deterministic execution layer alone sizes simulated trades, records fees, ca
 
 To reset, manually replace `paper-trading/state.json` **on the paper-state branch only**, using the initial schema shown in the repository history. The engine will refuse a non-paper state schema. Avoid resetting while the scheduled job is running.
 
-The Python script can run locally with `OPENAI_API_KEY` and `PAPER_STATE_PATH` set. Its only Python dependencies are from the standard library.
+The Python script can run locally with `OPENAI_API_KEY` and `PAPER_STATE_PATH` set. Its only Python dependencies are from the standard library; the RAG module is part of this repository.
 
 **Not investment advice.**
