@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 554557,
-    "output_tokens": 45265,
+    "input_tokens": 562754,
+    "output_tokens": 45750,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 201,
+    "calls": 203,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1428,
         "output_tokens": 183,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3971,
+        "output_tokens": 264,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4226,
+        "output_tokens": 221,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 48
       },
       "Market Finder": {
-        "input_tokens": 181101,
-        "output_tokens": 12353,
+        "input_tokens": 185072,
+        "output_tokens": 12617,
         "cached_input_tokens": 0,
-        "calls": 47
+        "calls": 48
       },
       "Technical Reader": {
-        "input_tokens": 193463,
-        "output_tokens": 13561,
+        "input_tokens": 197689,
+        "output_tokens": 13782,
         "cached_input_tokens": 0,
-        "calls": 47
+        "calls": 48
       },
       "Trader": {
         "input_tokens": 100019,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T22:38:31.678786+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T22:38:39.753815+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.87,
         "reason": "Price is below EMA9 but above EMA21. The snapshot shows neither a bullish reclaim nor a bearish breakdown, and gives no target to assess reward against the 0.30% stop plus 0.12% costs."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.96,
+        "reason": "Both SELLs (VWAP rejection and lower-high continuation) have valid invalidation, but 3624.54 nets -0.1192%; even the range low nets ~0.025% vs 0.42% stop plus costs. No confirmed breakout or capitulation reversal; the 5m lead is stale."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.97,
+        "reason": "Both 2m shorts at 1796078160 have valid invalidation at 3624.95 and 2.01x volume, but no range break. The nearest level nets -0.1192%; even 3619.33 nets only +0.025% vs 0.42% stop plus costs. Bullish 3m/5m divergences temper the sell signal."
       }
     ],
     "decision": null
