@@ -24,6 +24,8 @@ on:
       - 'paper-trading/test_history_review.py'
       - 'paper-trading/browser-scanner.js'
       - 'paper-trading/test-browser-scanner.mjs'
+      - 'automation/local/start-scheduler.mjs'
+      - 'automation/local/test-scheduler.mjs'
       - 'paper-trading/agents-panel.js'
       - 'paper-trading/agents-panel.css'
       - 'xaut-scalp.html'
@@ -43,6 +45,8 @@ jobs:
         run: |
           node --check automation/cloudflare/worker.mjs
           node automation/cloudflare/test-worker.mjs
+      - name: Validate local Node.js two-minute AI workflow scheduler
+        run: node automation/local/test-scheduler.mjs
       - name: Validate browser-side two-minute scanner behavior
         run: node paper-trading/test-browser-scanner.mjs
       - name: Validate AI dashboard JavaScript syntax
