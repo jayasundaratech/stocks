@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 566874,
-    "output_tokens": 46021,
+    "input_tokens": 574318,
+    "output_tokens": 46676,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 205,
+    "calls": 207,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1428,
         "output_tokens": 123,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3587,
+        "output_tokens": 311,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3857,
+        "output_tokens": 344,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 49
       },
       "Market Finder": {
-        "input_tokens": 185072,
-        "output_tokens": 12617,
+        "input_tokens": 188659,
+        "output_tokens": 12928,
         "cached_input_tokens": 0,
-        "calls": 48
+        "calls": 49
       },
       "Technical Reader": {
-        "input_tokens": 197689,
-        "output_tokens": 13782,
+        "input_tokens": 201546,
+        "output_tokens": 14126,
         "cached_input_tokens": 0,
-        "calls": 48
+        "calls": 49
       },
       "Trader": {
         "input_tokens": 102711,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T22:56:27.571098+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T22:56:35.511339+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.77,
         "reason": "Price is below both EMAs and RSI is 44.54, but EMA9 remains above EMA21. The snapshot shows no confirmed breakdown or nearby target to justify a short with 0.12% costs and a 0.30% stop. Cached macro headlines are unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "Prior low broke, but the 4.72x-volume EMA pullback held above 3623.63. SELL invalidation at 3623.92 is valid, yet net room to support is -0.117% after 0.12% costs vs. a 0.30% stop. The 5m lead is stale; oversold 2m has no confirmed BUY reversal."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.96,
+        "reason": "2m close 1796079240000: 4.72x volume below VWAP/EMAs, but 3623.63 held. Net to support is -0.117% vs 0.30% stop; 3623.92 invalidation is valid. 2m oversold, 3m weak, 5m RSI>50, 15m K>D, 30m K<D. No divergence; stale 5m lead, 58 mixed analogues."
       }
     ],
     "decision": null
