@@ -126,6 +126,41 @@ function render(s, sourceLabel='GitHub API'){
     if(marketType==='spot_proxy')box.append(element('p','agent-error','Spot data is research-only; leveraged paper entries are disabled until an exact XAUTUSDT perpetual feed is available.'));
     root.append(box);
   }
+  const entryAudit=s.entry_signal_audit;
+  const historyAudit=s.unreviewed_2m_signal_audit;
+  if(entryAudit||historyAudit){
+    const panel=element('section','agent-panel');
+    panel.append(element('h3','','Entry Decision Audit · Why agents did not trade'));
+    if(entryAudit){
+      panel.append(element('p','agent-meta','Latest evaluated 2m setup: '+String(entryAudit.review||'pending')+
+        ' · '+String(entryAudit.reason||'No decision reason recorded')));
+      const cand=entryAudit.candidates||[];
+      panel.append(element('p','agent-meta',cand.length?cand.map(x=>x.pattern.replace(/_/g,' ')+' ('+x.side+')').join(', '):'No closed-candle entry candidate identified in the latest cycle.'));
+      const votes=entryAudit.agent_votes||[];
+      if(votes.length)panel.append(element('p','agent-meta','Agent votes: '+votes.map(x=>x.agent+' '+x.stance+' '+Math.round((x.confidence||0)*100)+'%').join(' · ')));
+    }
+    if(historyAudit){
+      const historical=historyAudit.candidates||[];
+      panel.append(element('p','agent-meta','Historical candles without timely AI analysis: '+(historyAudit.audited_candles||0)+
+         ' · Screened historical candidates: '+(historyAudit.count||0)+
+         ' · Coverage: '+String(historyAudit.status||'unknown')));
+      if(historical.length){
+        const table=element('table','agent-table');
+        const header=element('tr');
+        ['Historical candle UTC','Setup','Potential direction','Historical close'].forEach(x=>header.append(element('th','',x)));
+        table.append(header);
+        for(const candidate of historical.slice(-6).reverse()){
+          const tr=element('tr');
+          [new Date(candidate.time).toISOString().slice(0,16).replace('T',' '),
+           candidate.pattern.replace(/_/g,' '),candidate.side,fmt(candidate.price)].forEach(x=>tr.append(element('td','',x)));
+          table.append(tr);
+        }
+        const wrap=element('div','agent-table-wrap');wrap.append(table);panel.append(wrap);
+      }
+      panel.append(element('p','agent-meta','These are retrospective pattern candidates, NOT executed or missed guaranteed-profit trades. No historical orders were created.'));
+    }
+    root.append(panel);
+  }
   const review=s.latest_setup_review;
   if(review){
     const section=element('section','agent-panel');
