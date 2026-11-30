@@ -24,3 +24,30 @@
 .agent-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .agent-refresh{font-size:12px;padding:6px 10px;border:1px solid #4b6989;background:#1d3045;color:#e4f0fe;border-radius:8px;cursor:pointer}
 .agent-refresh:hover{background:#294663}
+
+/* Real agent milestones, displayed directly above the live candlestick chart. */
+#agent-live-flow{margin:0 0 12px;padding:15px;border:1px solid #355277;border-radius:12px;background:linear-gradient(110deg,#121f32,#0c1929);color:#e6f3ff}
+.flow-header,.flow-header-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.flow-header strong{font-size:15px}
+.flow-header small{font-size:11px;color:#93b5d2}
+.flow-subtitle{display:block;margin-top:3px}
+.flow-age{font-size:11px;color:#83a9c8}
+.flow-track{display:flex;align-items:stretch;gap:7px;margin:14px 0 9px}
+.flow-agent{position:relative;flex:1;min-width:0;padding:10px;border:1px solid #324b65;border-radius:9px;background:#111f31;display:flex;flex-direction:column;gap:5px;transition:background .25s,border-color .25s}
+.flow-agent.is-done{border-color:#326e61;background:#112a29}
+.flow-agent.is-running{border-color:#29d6ae;background:#10372f;box-shadow:0 0 13px #2fe8b627;animation:agentGlow 1.7s ease-in-out infinite}
+.flow-step{font-size:13px;font-weight:700;color:#f0f7ff}
+.flow-purpose{font-size:11px;color:#9ab3c9}
+.flow-vote{font-size:12px;color:#65dcbc}
+.flow-reason{font-size:11px;color:#bbd0de;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.flow-processing{font-size:12px;color:#6ff2d0;font-weight:600}
+.flow-waiting{font-size:11px;color:#6f899e}
+.flow-link{align-self:center;flex:none;color:#557d9f;font-size:19px}
+.flow-link.is-running{color:#59edd0;animation:flowPulse 1s ease-in-out infinite}
+.flow-result{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding-top:9px;border-top:1px solid #284259}
+.flow-summary{font-size:13px;font-weight:600;color:#71e5be}
+.flow-disclaimer{font-size:10px;color:#86a6be;max-width:620px}
+@keyframes agentGlow{50%{box-shadow:0 0 22px #38e8c255}}
+@keyframes flowPulse{50%{opacity:.25}}
+@media(max-width:800px){.flow-track{flex-wrap:wrap}.flow-agent{flex:1 1 42%}.flow-link{display:none}}
+@media(prefers-reduced-motion:reduce){.flow-agent.is-running,.flow-link.is-running{animation:none}}
