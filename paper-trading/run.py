@@ -661,7 +661,8 @@ def main():
                           "multi_timeframe_oscillators": compact_oscillators,
                           "historical_5m_lead_3m_2m_follow": {
                               "latest": compact_history.get("recent_chronological_examples", [])[-2:],
-                              "historical_sample": compact_history.get("retrospective_sample")},
+                              "historical_sample": compact_history.get("retrospective_sample"),
+                              "archive_analogues": compact_history.get("archived_analogues")},
                           "relevant_memory": memory.retrieve("Trader", top_k=1, max_chars=180),
                           "recent_closed_results": [{"side": x["side"],
                                                       "net": round(x["net_after_exit_fee"], 3),
