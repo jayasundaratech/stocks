@@ -49,6 +49,14 @@ The XAUTUSDT chart now includes a **synchronized four-agent flow above the candl
 
 The public chart polls approximately every **75 seconds** and has a manual **Sync agents** button. This is **near-live workflow-state synchronization, not token-by-token streaming**. Because GitHub Actions, GitHub Pages, and public GitHub APIs have latency and rate limits, quick agent stages may finish between polls. The workflow must be running for a card to appear active; after it completes the chart displays **recorded results**. GitHub API rate limits or git push failures can delay stage visibility; the final paper-state write remains separate. Milestone commits contain only public paper-trading data, never secrets.
 
+## Rejection/pullback setup reviews (Agents 2 and 3)
+
+`patterns.py` analyzes **completed two-minute exchange candles** and produces review-only candidates for bearish/bullish **UTC-day VWAP rejection**, **EMA9/EMA21 pullback rejection**, and confirmed **lower-high/lower-low or higher-high/higher-low** continuation. Wick direction, candle body and relative volume are included. The reference level and an invalidation price are recorded with each candidate, so the AI can assess evidence instead of guessing from the chart.
+
+Market Finder (Agent 2) assesses regime, structure and context; Technical Reader (Agent 3) reviews VWAP/EMA rejection, candle confirmation, volume and stop feasibility. Trader (Agent 4) receives their results plus the same deterministic setup evidence before deciding BUY, SELL, HOLD or CLOSE. The chart reports recent candidate setups under **Technical Reader · Reviewed Entry Setups**. **A detected candidate never directly triggers a trade:** existing confidence, consensus, no-overlapping-position and paper risk rules remain mandatory.
+
+Pattern rules are initial heuristics, **not backtested or guaranteed profitable**. The analyzer does not see hand-drawn chart annotations, tick-by-tick movements, incomplete two-minute candles, real-time order books or a full four-hour trend. GitHub Actions may miss fast opportunities between scheduled cycles; observed historical price moves are not evidence of executable entry timing.
+
 ## Collaboration
 
 The engine calls four separate Azure-hosted GPT-6.2 Sol agent roles sequentially. Their discussion transcript is exposed in the chart read-only:
