@@ -10,6 +10,7 @@ on:
     paths:
       - '.github/workflows/xaut-paper-agents.yml'
       - 'paper-trading/run.py'
+      - 'paper-trading/paper_probe.py'
       - 'paper-trading/chain_scheduler.py'
       - 'paper-trading/market_data.py'
       - 'paper-trading/patterns.py'
@@ -65,6 +66,7 @@ jobs:
           OPENAI_EMBEDDING_API_KEY: ${{ secrets.OPENAI_EMBEDDING_API_KEY }}
           MAX_AGENT_CYCLES_PER_DAY: ${{ vars.MAX_AGENT_CYCLES_PER_DAY || '144' }}
           PAPER_PROGRESS_PUBLISH: '1'
+          PAPER_PROBE_ENABLED: ${{ vars.PAPER_PROBE_ENABLED || '1' }}
           PAPER_STATE_PATH: paper-state/paper-trading/state.json
           PAPER_MEMORY_PATH: paper-state/paper-trading/memory.json
           OPENAI_EMBED_MODEL: text-embedding-3-small

@@ -18,6 +18,7 @@ from oscillators import analyze_multi_timeframe
 from patterns import analyze_setups, audit_unreviewed_closed_candles
 from opportunity_audit import record_review, evaluate_matured_reviews
 from entry_gate import should_review_with_ai, append_scan
+from paper_probe import select_probe
 from historical_patterns import study_historical_sequences
 from history_review import analyze_history
 
@@ -538,6 +539,36 @@ def enter_position(s, side, price, when):
     return True
 
 
+def open_paper_probe(state, candidate, mark, when, now):
+    """Open one traceable, low-frequency paper probe; never mislabel AI votes."""
+    if state.get("position") or not candidate or loss_lock(state, mark):
+        return False
+    if not enter_position(state, candidate["side"], mark, when):
+        return False
+    utc_day = now[:10]
+    state["paper_probe_count_today"] = (
+        int(state.get("paper_probe_count_today") or 0) + 1
+        if state.get("paper_probe_day") == utc_day else 1)
+    state["paper_probe_day"] = utc_day
+    state["last_paper_probe_at_ms"] = int(dt.datetime.fromisoformat(now).timestamp() * 1000)
+    position = state["position"]
+    position["origin"] = "quantitative_paper_probe"
+    position["signal_pattern"] = candidate["pattern"]
+    record = {
+        "at": now, "side": candidate["side"], "pattern": candidate["pattern"],
+        "category": candidate["category"], "entry": position["entry"],
+        "signal_time": candidate["signal_time"],
+        "relative_volume": candidate["relative_volume"],
+        "mode": "exploratory_paper_only",
+        "note": "Independent rule-based probe, NOT an AI BUY/SELL vote or verified profitable setup",
+    }
+    state["last_paper_probe"] = record
+    history = state.setdefault("paper_probe_history", [])
+    history.append(record)
+    state["paper_probe_history"] = history[-40:]
+    return True
+
+
 def compact_bars(bars, limit=12):
     """Batched compact OHLCV observations, not repeated full JSON candle objects."""
     return [[b["time"] // 1000, round(b["open"], 3), round(b["high"], 3),
@@ -643,7 +674,24 @@ def main():
             setup_review, oscillators, s.get("position"),
             s.get("last_ai_review_at"), utcnow())
         append_scan(s, utcnow(), candle_time, eligible, selection_reason, setup_review)
+        paper_probe, probe_reason = select_probe(
+            s, setup_review, two, mark, provenance,
+            int(utcnow().timestamp() * 1000), utcnow().strftime("%Y-%m-%d"))
+        if os.environ.get("PAPER_PROBE_ENABLED", "1") != "1":
+            paper_probe, probe_reason = None, "disabled_by_environment"
+        s["paper_probe_screen"] = {
+            "at": now, "result": probe_reason, "candidate": paper_probe}
         if s["cycles_today"] >= MAX_AGENT_CYCLES_PER_DAY:
+            if paper_probe and open_paper_probe(s, paper_probe, mark, last["time"], now):
+                s["status"] = "opened_quantitative_paper_probe"
+                s["last_scanner_decision"]["agents_called"] = False
+                s["last_scanner_decision"]["reason"] = "AI_budget_exhausted_rule_based_paper_probe"
+                s["entry_signal_audit"]["review"] = s["status"]
+                s["entry_signal_audit"]["reason"] = (
+                    "Fresh directional quantitative paper probe opened while AI daily budget was exhausted; no AI vote claimed.")
+                record_review(s, setup_review, [], "NOT_CALLED", s["status"],
+                              s["entry_signal_audit"]["reason"])
+                return
             s["status"] = "daily_ai_budget_reached"
             s["last_scanner_decision"]["agents_called"] = False
             s["last_scanner_decision"]["reason"] = "AI_daily_budget_exhausted"
@@ -835,6 +883,12 @@ def main():
                 outcome = "opened" if enter_position(s, action, mark, last["time"]) else "rejected_size"
         else:
             outcome = "hold_or_consensus_rejected"
+        # AI's HOLD vote is retained as HOLD. A separately labeled paper-only
+        # exploratory policy can generate trades to validate execution behavior
+        # after a verified directional setup. Never forge agent consensus.
+        if outcome == "hold_or_consensus_rejected" and action == "HOLD" and paper_probe:
+            if open_paper_probe(s, paper_probe, mark, last["time"], now):
+                outcome = "opened_quantitative_paper_probe"
         s["entry_signal_audit"]["review"] = outcome
         if outcome == "hold_or_consensus_rejected":
             if action == "HOLD":
@@ -851,9 +905,14 @@ def main():
                 s["entry_signal_audit"]["reason"] = "No eligible flat account entry, or close not confirmed."
         elif outcome == "opened":
             s["entry_signal_audit"]["reason"] = "At least two review agents supported the verified entry; Trader approved."
+        elif outcome == "opened_quantitative_paper_probe":
+            s["entry_signal_audit"]["reason"] = (
+                "Independent quantitative paper-only entry after verified "
+                + paper_probe["pattern"]
+                + "; AI decision was HOLD, NOT an AI BUY/SELL approval.")
         elif outcome == "analysis_only_spot_proxy":
             s["entry_signal_audit"]["reason"] = "Spot source cannot simulate perpetual trade fills."
-        if outcome == "opened" and s.get("position"):
+        if outcome in ("opened", "opened_quantitative_paper_probe") and s.get("position"):
             s["position"]["market_source"] = provenance["provider"]
             s["position"]["market_type"] = provenance["market_type"]
         record_review(s, setup_review, messages, action, outcome,
@@ -870,7 +929,7 @@ def main():
         s["conversations"] = s["conversations"][-45:]
         # Save only a very short reusable observation when the simulated outcome
         # provides new learning evidence; do not embed four reports each cycle.
-        if outcome in ("opened", "closed"):
+        if outcome in ("opened", "closed", "opened_quantitative_paper_probe"):
             memory.add([{"kind": "trade_event",
                          "text": "XAUTUSDT " + outcome + " " + action
                          + " price " + str(round(mark, 3))
