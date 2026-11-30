@@ -13,6 +13,9 @@ on:
       - 'paper-trading/test_engine.py'
       - 'paper-trading/patterns.py'
       - 'paper-trading/test_patterns.py'
+      - 'automation/cloudflare/worker.mjs'
+      - 'automation/cloudflare/test-worker.mjs'
+      - 'automation/cloudflare/wrangler.toml'
       - 'paper-trading/oscillators.py'
       - 'paper-trading/test_oscillators.py'
       - 'paper-trading/historical_patterns.py'
@@ -34,6 +37,10 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
+      - name: Validate independent Cloudflare Cron dispatcher
+        run: |
+          node --check automation/cloudflare/worker.mjs
+          node automation/cloudflare/test-worker.mjs
       - name: Validate AI dashboard JavaScript syntax
         run: node --check paper-trading/agents-panel.js
       - name: Validate XAUT live chart module syntax and feed configuration
