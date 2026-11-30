@@ -524,6 +524,43 @@
       "decision": "HOLD",
       "result": "hold_or_consensus_rejected",
       "news_status": "cached"
+    },
+    {
+      "time": "2026-11-30T15:52:24.104147+00:00",
+      "candle_time": 1796053800000,
+      "agents": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.84,
+          "reason": "Price is just above EMA9, and EMA9 is above EMA21, but RSI 52.46 shows little momentum. With no open position, there's no clear entry. Cached headlines are unverified, and live USD and Treasury yield data are missing.",
+          "question_to_team": "Can we confirm the 2m candle has closed and check spread, volume, and live USD and Treasury yield moves before considering an entry?"
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.88,
+          "reason": "Range, no volume breakout. Reject VWAP SELL: high below VWAP, rVol 0.28. Bullish 2m wick/divergences lack volume; 3m lift hasn't confirmed on 5m. Prior 5m bear lead is stale, with mixed follow-through; 15m/30m analogues split. EMA tilt alone isn't an entry.",
+          "question_to_team": "Analyst: Can you verify the last 2m candle is final and check the live spread? What would confirm a VWAP rejection when the candidate candle never reached VWAP?"
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.9,
+          "reason": "2m close (1796053800): inside range, 0.28x volume; high 3633.10 never tested VWAP 3634.93. Bullish 2m divergence and 3m lift lack 5m confirmation (K<D); 15/30m RSI <50. The 5m lead is stale, and archived 15m outcomes were mixed (15 up, 11 down).",
+          "question_to_team": "Can we verify the 2m candle is final and check spread? Watch for a volume-backed close outside 3626.51–3636.63 or an actual VWAP test before reassessing."
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.91,
+          "reason": "At 0.28× volume, the 2m high never reached VWAP, so the short setup fails. The 3m lift lacks 5m confirmation; the prior 5m bull lead failed and the bear lead faded. Matched cases fell in 11/26 at 15m; no fee-adjusted edge is confirmed.",
+          "question_to_team": "Can you verify the 2m candle is final and report the live spread and round-trip fees? If a volume-backed break or reversal forms, what level invalidates it?"
+        }
+      ],
+      "decision": "HOLD",
+      "result": "hold_or_consensus_rejected",
+      "news_status": "cached"
     }
   ],
   "last_cycle_candle": 1796053800000,
@@ -605,7 +642,7 @@
     "max_embed_batches_per_day": 8,
     "embedding_tokens": 0,
     "embedding_requests": 0,
-    "retrievals": 60,
+    "retrievals": 64,
     "embedding_errors": 0
   },
   "market_source": {
