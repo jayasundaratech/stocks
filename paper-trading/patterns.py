@@ -116,6 +116,47 @@ def analyze_setups(minutes, bars_2m):
             "Prior closed candles have higher swing highs and lows; bullish continuation candle",
             latest["low"])
 
+    # Volume-confirmed direction change / range escape: a decisive second
+    # reversal candle can be valid before slow EMA9/21 trend crossover.
+    # Price/volume thresholds are screening hypotheses, not proven strategies.
+    if len(candles) >= 30 and relative_volume is not None:
+        prior_six = candles[-7:-1]
+        high_six = max(b["high"] for b in prior_six)
+        low_six = min(b["low"] for b in prior_six)
+        candle_body = abs(latest["close"]-latest["open"]) / width
+        # Two consecutive directional closes reduce single-wick fakeouts.
+        bullish_follow = bullish_candle and previous["close"] > previous["open"]
+        bearish_follow = bearish_candle and previous["close"] < previous["open"]
+        if (bullish_follow and price > high_six and candle_body >= .55
+                and relative_volume >= 1.2):
+            add("bullish_volume_breakout", "BUY", high_six,
+                "Two closed rising 2m bodies with volume confirmation broke the prior six-bar high",
+                low_six)
+        if (bearish_follow and price < low_six and candle_body >= .55
+                and relative_volume >= 1.2):
+            add("bearish_volume_breakdown", "SELL", low_six,
+                "Two closed falling 2m bodies with volume confirmation broke the prior six-bar low",
+                high_six)
+        # Recovery from a recent 20-bar extreme; no need for an EMA crossover
+        # when prior downtrend is still in effect. Require closing above/below
+        # previous bar and a meaningful body rather than an unfinished spike.
+        past = candles[-21:-1]
+        prior_three = candles[-4:-1]
+        if (bullish_follow and min(b["low"] for b in prior_three)
+                <= min(b["low"] for b in past) * 1.001
+                and price > previous["high"] and candle_body >= .5
+                and relative_volume >= 1.2):
+            add("bullish_capitulation_reversal", "BUY", previous["high"],
+                "Closed two-candle bullish rebound after recent low with significant volume",
+                min(b["low"] for b in prior_three))
+        if (bearish_follow and max(b["high"] for b in prior_three)
+                >= max(b["high"] for b in past) * .999
+                and price < previous["low"] and candle_body >= .5
+                and relative_volume >= 1.2):
+            add("bearish_exhaustion_reversal", "SELL", previous["low"],
+                "Closed two-candle bearish rejection from recent high on significant volume",
+                max(b["high"] for b in prior_three))
+
     return {
         "timeframe": "2m", "last_closed_candle": latest["time"],
         "ema9": round(ema9, 4), "ema21": round(ema21, 4),
@@ -125,6 +166,6 @@ def analyze_setups(minutes, bars_2m):
         "relative_volume": round(relative_volume, 3) if relative_volume is not None else None,
         "structure": "lower_highs_lower_lows" if lower_structure else
                      "higher_highs_higher_lows" if higher_structure else "unconfirmed",
-        "candidates": candidates[:5],
+        "candidates": candidates[:8],
         "note": "Candidates for AI review only; no guaranteed entry or automatic execution"
     }
