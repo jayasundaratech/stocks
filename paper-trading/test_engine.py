@@ -43,6 +43,17 @@ class EngineTests(unittest.TestCase):
             p.publish_agent_progress(s,"completed",messages,"HOLD")
             self.assertEqual(s["agent_progress"]["stage"],"completed")
 
+    def test_paid_model_retry_circuit_breaker(self):
+        import datetime as dt
+        now=dt.datetime(2026,11,30,17,0,tzinfo=dt.timezone.utc)
+        state={"consecutive_ai_errors":3,
+               "last_ai_error_at":(now-dt.timedelta(minutes=10)).isoformat()}
+        self.assertEqual(p.ai_cooldown_remaining(state,now),1200)
+        state["consecutive_ai_errors"]=2
+        self.assertEqual(p.ai_cooldown_remaining(state,now),0)
+        state["consecutive_ai_errors"]=3
+        self.assertEqual(p.ai_cooldown_remaining(state,now+dt.timedelta(minutes=31)),0)
+
     def test_two_minute_complete_only(self):
         start = 120000 * 100
         candles = [
