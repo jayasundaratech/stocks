@@ -54,7 +54,15 @@ The engine calls four separate Azure-hosted GPT-6.2 Sol agent roles sequentially
 
 This is conversational reasoning using model API calls; it is **not model weight training**. Historical reports and trades are passed into later cycles as lightweight feedback. Opening a trade also requires at least two of the three preceding agents to endorse the action with at least 60% stated confidence, plus the Trader's confidence of at least 70%.
 
-The deterministic execution layer alone sizes simulated trades, records fees, calculates stop/target prices, enforces the leverage cap and halts on the daily loss limit. An AI cannot override it. At most one position is open at a time. A new position is only opened when no position exists.
+The deterministic execution layer sizes simulated trades, records estimated fees, calculates protective stops and profit-review levels, enforces the leverage cap and halts on the daily loss limit. It never automatically closes merely because the position crossed +0.60%. An AI cannot override the protective risk controls. At most one position is open at a time. A new position is only opened when no position exists.
+
+## Dynamic profit management
+
+The simulator **does not close automatically at +0.60%**. That percentage triggers a profit review and arms a protective trailing stop. The Trader agent sees the current unrealized return, recent price action, RSI/EMA readings, and the protective stop and may select **HOLD** to let a strong winner continue well beyond +0.60%, or **CLOSE** if the technical evidence turns negative.
+
+The trailing distance adapts to recent one-minute true range (1.8× average true range as a percentage of price), bounded between 0.20% and 0.45%. A cost-adjusted break-even floor is enforced when trailing activates; gaps and scheduled checks can still realize worse prices. Stop changes are applied **after checking the current candle**, so a bar's high cannot retroactively trigger a stop on that same bar. Existing paper positions with the old `target` field are treated as review-only and are not force-closed at that price.
+
+**Important limitation:** GitHub Actions decision cycles are roughly five minutes apart and may be delayed. An AI cannot review every price movement in real time; the separate trailing risk rules manage the position between cycles. Do not interpret this as guaranteed profits or real brokerage execution.
 
 ## RAG, embeddings, and token-cost controls
 
@@ -74,8 +82,8 @@ Embedding API calls themselves consume billed tokens. The hard cap is on **embed
 ## Risk and limitations
 
 - Entries are modeled with adverse 0.02% slippage; exits are also modeled with adverse 0.02% slippage, plus 0.04% estimated taker fee per side. Actual instrument fees, contract rules, margin, liquidations and funding can differ.
-- Typical simulated stop: 0.3% price away, target: 0.6% price away. Position size uses the lesser of 1% stop-risk sizing or 5× notional cap. This does not guarantee a maximum realized loss in a gap.
-- A stop is evaluated before a target if both would have been touched in the same minute, a conservative assumption. Actual tick-by-tick execution, slippage and missed fills are **not** represented.
+- Typical entry stop: approximately 0.3% price away. The +0.60% favorable movement level is a **profit-review trigger only, not a take-profit order**. Position size uses the lesser of 1% stop-risk sizing or 5× notional cap. This does not guarantee a maximum realized loss in a gap.
+- Completed 1-minute candles are examined for the protective stop first. Once favorable price movement reaches +0.60%, a volatility-responsive trailing stop (roughly 0.20%-0.45% behind the best recorded price) is armed. It only becomes effective from the next completed 1-minute candle, avoiding false assumptions about whether the candle's high or low occurred first. It can ratchet toward profitability but never loosen. The Trader can also recommend CLOSE based on the latest market trend, volume, indicator agreement and reversal evidence. Actual tick-by-tick execution, slippage and missed fills are **not** represented.
 - 3% daily loss ceiling means trades stop **after** threshold detection. Realized losses can exceed this ceiling because of price gaps or latency; it is not a guaranteed loss limit.
 - The model can decline or provide invalid output. The system fails closed and places no new trade unless all required calls complete.
 - No news feed is comprehensive; headlines are not independently verified forecasts. The agent must not invent sources.
