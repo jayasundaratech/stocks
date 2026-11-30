@@ -24,7 +24,7 @@ button{background:#22344b;border:1px solid #415675;color:#e9f2fd;border-radius:7
 footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px}header{padding:14px}.chart-wrap{height:65vh}}
 </style>
-<link rel="stylesheet" href="./paper-trading/agents-panel.css?v=4">
+<link rel="stylesheet" href="./paper-trading/agents-panel.css?v=5">
 </head>
 <body>
 <header>
@@ -360,6 +360,7 @@ async function start(){
  },20000);
  state.health=setInterval(()=>{
   if(state.stopped)return;
+  scanClosedCandle();
   if(feedMessageAge()>75){
    status('⚠ Price feed stale · reconnecting');
    error('Last successful market update was '+(Number.isFinite(feedMessageAge())?feedMessageAge()+' seconds ago':'never')+'. Live prices are not available; do not use this as a current quote.');
@@ -369,7 +370,10 @@ async function start(){
 }
 start();
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&!state.stopped)syncHistory().catch(()=>{});
+ if(!document.hidden&&!state.stopped){
+  syncHistory().catch(()=>{});
+  scanClosedCandle();
+ }
 });
 window.addEventListener('pagehide',()=>{
  state.stopped=true;clearTimeout(state.retry);clearInterval(state.poll);
