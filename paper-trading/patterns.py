@@ -169,3 +169,37 @@ def analyze_setups(minutes, bars_2m):
         "candidates": candidates[:8],
         "note": "Candidates for AI review only; no guaranteed entry or automatic execution"
     }
+
+
+def audit_unreviewed_closed_candles(minutes, bars_2m, last_reviewed_candle, max_audit=230):
+    """Audit past candidates the AI did not evaluate on time; NEVER enter retroactively.
+
+    Historical status only: every signal uses its own already-closed candle
+    prefix, and the last current candle is excluded because it is reviewed now.
+    """
+    if not last_reviewed_candle or len(bars_2m)<25:
+        return {"status":"no_prior_cycle","count":0,"candidates":[]}
+    old=[(i,b) for i,b in enumerate(bars_2m[:-1])
+         if b["time"]>last_reviewed_candle]
+    coverage_partial=len(old)>max_audit or (
+        bars_2m[0]["time"]>last_reviewed_candle+120000
+    )
+    old=old[-max_audit:]
+    findings=[]
+    for idx,bar in old:
+        if idx<24:
+            continue
+        # 2m bar spans [time, time+120000). Any future 1m bars are excluded.
+        available_minutes=[x for x in minutes if x["time"]<bar["time"]+120000]
+        review=analyze_setups(available_minutes,bars_2m[:idx+1])
+        for match in review.get("candidates",[]):
+            findings.append({
+                "time":bar["time"],"pattern":match["pattern"],"side":match["side"],
+                "price":match["price"],"source":"historical_closed_candle",
+                "reason":"No AI entry review was recorded for this candle; not an executed trade"
+            })
+    return {"status":"partial_history" if coverage_partial else "ok",
+            "reviewed_since_candle":last_reviewed_candle,
+            "audited_candles":len(old),"count":len(findings),
+            "candidates":findings[-12:],
+            "note":"Retrospective screening only. Historic orders are prohibited."}
