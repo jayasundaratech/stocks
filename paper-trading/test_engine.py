@@ -31,6 +31,18 @@ class EngineTests(unittest.TestCase):
             self.assertEqual(state["agent_progress"]["decision"], "HOLD")
             self.assertEqual(state["agent_progress"]["stage"], "completed")
 
+    def test_incomplete_cycle_never_publishes_false_completed_state(self):
+        import os
+        from unittest.mock import patch
+        s=p.fresh_state()
+        messages=[{"agent":"Trader","stance":"HOLD","confidence":0.83,
+                   "reason":"No edge"}]
+        with patch.dict(os.environ, {"PAPER_PROGRESS_PUBLISH":"1"}), \
+             patch.object(p,"save",side_effect=AssertionError("should not save completed progress")), \
+             patch.object(p.subprocess,"run",side_effect=AssertionError("should not push completed progress")):
+            p.publish_agent_progress(s,"completed",messages,"HOLD")
+            self.assertEqual(s["agent_progress"]["stage"],"completed")
+
     def test_two_minute_complete_only(self):
         start = 120000 * 100
         candles = [
