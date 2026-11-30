@@ -100,6 +100,27 @@ def _followers(lead,side,history):
     return matches[:2]
 
 
+def _follow_trajectory(lead_time, history, observed_until):
+    """What 2m/3m RSI, %K and %D did AFTER the 5m leading event.
+
+    For active events, never substitute a future bar that has not closed.
+    """
+    start=_before(history,lead_time)
+    horizon=min(observed_until,lead_time+FOLLOW_MINUTES*60000)
+    end=_before(history,horizon)
+    if start is None or end is None or end["time"]<start["time"]:
+        return {"status":"unavailable"}
+    return {"status":"observed",
+            "start_at":start["time"],"end_at":end["time"],
+            "rsi_start":start["rsi"],"rsi_end":end["rsi"],
+            "k_start":start["k"],"k_end":end["k"],
+            "d_start":start["d"],"d_end":end["d"],
+            "rsi_delta":round(end["rsi"]-start["rsi"],2),
+            "k_delta":round(end["k"]-start["k"],2),
+            "d_delta":round(end["d"]-start["d"],2),
+            "fully_observed":observed_until>=lead_time+FOLLOW_MINUTES*60000}
+
+
 def _trend_context(at,history):
     sample=_before(history,at)
     if not sample:
@@ -168,6 +189,8 @@ def study_historical_sequences(minutes,now_ms,native_frames=None,source="verifie
         at_lead={}
         for frame in (2,3,15,30):
             at_lead[str(frame)+"m"]=_trend_context(lead["time"],frames[frame])
+        follow_changes={tf:_follow_trajectory(lead["time"],frames[int(tf[0])],observed_until)
+                        for tf in ("3m","2m")}
         aligned=sum(bool(full_followers[f]) for f in ("3m","2m"))
         event={"time":lead["time"],"direction":direction,"side":side,
                "family":family,
@@ -179,6 +202,7 @@ def study_historical_sequences(minutes,now_ms,native_frames=None,source="verifie
                        "bearish_candle":lead["bearish_candle"]},
                "context_at_lead":at_lead,
                "followers_after_lead":full_followers,
+               "follower_momentum_change":follow_changes,
                "confirmation_count":aligned,
                "follow_window_completed":observed_until>=lead["time"]+FOLLOW_MINUTES*60000}
         event["historical_outcome"]=_outcomes(event,minute_by_end,observed_until)
