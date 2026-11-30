@@ -1597,14 +1597,51 @@
       "decision": "HOLD",
       "result": "hold_or_consensus_rejected",
       "news_status": "cached"
+    },
+    {
+      "time": "2026-11-30T18:00:26.431875+00:00",
+      "candle_time": 1796061480000,
+      "agents": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.82,
+          "reason": "Price > EMA9 > EMA21 favors longs, but RSI 72.74 and no confirmed breakout or retest make this a chase. With 0.42% stop risk including costs, upside is unproven. Macro context is unverified.",
+          "question_to_team": "Can you confirm the 2m candle closed and share recent swing highs and lows to locate invalidation and assess upside after costs?"
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.88,
+          "reason": "Bullish HH/HL; 1.59x volume confirms the 3629.99 break, but close is below 3635.46. Neither long level was retested; 3634.13 invalidation is above both. No capitulation wick; 5m lead stale. Upside to 3636.49 is 0.034%, below 0.12% costs.",
+          "question_to_team": "Given stretched 2m/3m momentum and mixed historical follow-through, can the next closed 2m candle confirm a retest with a valid stop and enough upside after costs?"
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.87,
+          "reason": "Bullish 1.59× volume breakout, but the 2m close failed to clear 3635.46. Both pullback entries sit below their 3634.13 invalidation. The 3636.49 wick offers only 0.034% upside vs 0.12% costs; the 5m lead is stale and historical follow-through is mixed.",
+          "question_to_team": "Does the next closed 2m candle hold above 3635.46 on a retest, with a stop below entry and enough room for at least 1:1 reward to risk after costs?"
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.9,
+          "reason": "1.59× volume cleared 3629.99, but the 2m close fell short of 3635.46. The 3636.49 wick offers 0.034% upside vs 0.12% costs. Both pullback stops sit above entry. RSI 72.74 raises chase risk, not a sell signal. Matched 15m cases: 8 up, 12 down; limited evidence.",
+          "question_to_team": "Can the next closed 2m candle confirm a volume-backed break or retest of 3635.46, with a stop below entry and enough room to the next resistance after 0.12% costs?"
+        }
+      ],
+      "decision": "HOLD",
+      "result": "hold_or_consensus_rejected",
+      "news_status": "cached"
     }
   ],
-  "last_cycle_candle": 1796061360000,
+  "last_cycle_candle": 1796061480000,
   "last_processed_minute": 1796061540000,
-  "cycles_today": 44,
+  "cycles_today": 45,
   "day": "2026-11-30",
   "day_start_equity": 1000.0,
-  "status": "analysis_in_progress",
+  "status": "hold_or_consensus_rejected",
   "last_run": "2026-11-30T18:00:26.431875+00:00",
   "last_price": 3635.24,
   "error": null,
@@ -1617,11 +1654,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 488557,
-    "output_tokens": 40051,
+    "input_tokens": 490804,
+    "output_tokens": 40218,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 179,
+    "calls": 180,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1433,
@@ -1636,6 +1673,11 @@
       "Technical Reader": {
         "input_tokens": 4378,
         "output_tokens": 230,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 2247,
+        "output_tokens": 167,
         "cached_input_tokens": 0
       }
     },
@@ -1659,10 +1701,10 @@
         "calls": 42
       },
       "Trader": {
-        "input_tokens": 85736,
-        "output_tokens": 8845,
+        "input_tokens": 87983,
+        "output_tokens": 9012,
         "cached_input_tokens": 0,
-        "calls": 41
+        "calls": 42
       }
     }
   },
@@ -1673,7 +1715,7 @@
     "max_embed_batches_per_day": 8,
     "embedding_tokens": 0,
     "embedding_requests": 0,
-    "retrievals": 176,
+    "retrievals": 180,
     "embedding_errors": 0
   },
   "market_source": {
@@ -1696,8 +1738,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T18:00:39.608629+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T18:00:43.109675+00:00",
+    "stage": "completed",
     "completed": [
       {
         "agent": "Analyst",
@@ -1716,9 +1758,15 @@
         "stance": "HOLD",
         "confidence": 0.87,
         "reason": "Bullish 1.59× volume breakout, but the 2m close failed to clear 3635.46. Both pullback entries sit below their 3634.13 invalidation. The 3636.49 wick offers only 0.034% upside vs 0.12% costs; the 5m lead is stale and historical follow-through is mixed."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.9,
+        "reason": "1.59× volume cleared 3629.99, but the 2m close fell short of 3635.46. The 3636.49 wick offers 0.034% upside vs 0.12% costs. Both pullback stops sit above entry. RSI 72.74 raises chase risk, not a sell signal. Matched 15m cases: 8 up, 12 down; limited evidence."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
@@ -10486,8 +10534,31 @@
         "relative_volume": 1.593
       }
     ],
-    "review": "pending_agent_consensus",
-    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+    "review": "hold_or_consensus_rejected",
+    "reason": "Trader chose HOLD after reviewing closed-candle candidates.",
+    "agent_votes": [
+      {
+        "agent": "Analyst",
+        "stance": "HOLD",
+        "confidence": 0.82
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.88
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.87
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.9
+      }
+    ],
+    "technical_supporters": []
   },
   "entry_audit_history": [
     {
@@ -11454,6 +11525,53 @@
       "decision": "HOLD",
       "outcome": "hold_or_consensus_rejected",
       "reason": "Trader chose HOLD after reviewing closed-candle candidates."
+    },
+    {
+      "signal_candle": 1796061480000,
+      "signal_closed_at": 1796061600000,
+      "entries": [
+        {
+          "pattern": "bullish_ema_pullback",
+          "side": "BUY",
+          "reference_price": 3635.24,
+          "relative_volume": 1.593,
+          "invalidation": 3634.13,
+          "future_observations": {}
+        },
+        {
+          "pattern": "bullish_higher_low_continuation",
+          "side": "BUY",
+          "reference_price": 3635.24,
+          "relative_volume": 1.593,
+          "invalidation": 3634.13,
+          "future_observations": {}
+        }
+      ],
+      "agent_votes": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.82
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.88
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.87
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.9
+        }
+      ],
+      "decision": "HOLD",
+      "outcome": "hold_or_consensus_rejected",
+      "reason": "Trader chose HOLD after reviewing closed-candle candidates."
     }
   ],
   "last_scan_candle": 1796061480000,
@@ -11777,6 +11895,6 @@
       ]
     }
   ],
-  "last_ai_review_at": "2026-11-30T17:58:23.684554+00:00",
+  "last_ai_review_at": "2026-11-30T18:00:26.431875+00:00",
   "consecutive_ai_errors": 0
 }
