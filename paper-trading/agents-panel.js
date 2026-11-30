@@ -140,7 +140,7 @@ async function fetchState(){
     if(!res.ok)throw new Error('GitHub API HTTP '+res.status);
     const blob=await res.json();
     if(blob.encoding!=='base64'||typeof blob.content!=='string')throw new Error('Unexpected GitHub API payload');
-    const decoded=atob(blob.content.replace(/\\s/g,''));
+    const decoded=atob(blob.content.replace(/\s/g,''));
     const bytes=Uint8Array.from(decoded,char=>char.charCodeAt(0));
     return {state:JSON.parse(new TextDecoder().decode(bytes)),source:'GitHub API'};
   }catch(primaryError){
