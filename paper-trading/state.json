@@ -1810,15 +1810,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 777931,
-    "output_tokens": 62203,
+    "input_tokens": 785865,
+    "output_tokens": 62702,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 273,
+    "calls": 275,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1506,
         "output_tokens": 165,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3795,
+        "output_tokens": 281,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4139,
+        "output_tokens": 218,
         "cached_input_tokens": 0
       }
     },
@@ -1830,16 +1840,16 @@
         "calls": 66
       },
       "Market Finder": {
-        "input_tokens": 254937,
-        "output_tokens": 17367,
+        "input_tokens": 258732,
+        "output_tokens": 17648,
         "cached_input_tokens": 0,
-        "calls": 65
+        "calls": 66
       },
       "Technical Reader": {
-        "input_tokens": 272040,
-        "output_tokens": 18331,
+        "input_tokens": 276179,
+        "output_tokens": 18549,
         "cached_input_tokens": 0,
-        "calls": 65
+        "calls": 66
       },
       "Trader": {
         "input_tokens": 145106,
@@ -1879,14 +1889,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:44:29.073013+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:44:36.466066+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.83,
         "reason": "Keep the paper short and its stop unchanged. Price is below EMA9 and EMA21, but the 0.027% gross gain is below the 0.12% cost hurdle. Candle completion is unconfirmed, so don't add."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.89,
+        "reason": "Hold short; no add. Below EMAs/VWAP despite HH/HL. SELL invalidation 3624.33 is valid, but net to 3621.50 is -0.0946%. Breakdown volume is weak (0.49x); wick rebound didn't hold. The 5m lead is stale; the 3m bullish cross lacks 2m confirmation."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.84,
+        "reason": "Keep short and stop; no add. At 1796082120, close below EMAs/VWAP favors shorts, but 0.8x volume and -0.0946% net to 3621.50 reject a fresh sell. The 3m bull cross at 1796081940 warns of a bounce but doesn't confirm reversal."
       }
     ],
     "decision": null
