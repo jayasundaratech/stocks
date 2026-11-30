@@ -137,11 +137,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 20130,
-    "output_tokens": 2489,
+    "input_tokens": 21202,
+    "output_tokens": 2624,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 15,
+    "calls": 16,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1266,
@@ -156,6 +156,11 @@
       "Technical Reader": {
         "input_tokens": 1723,
         "output_tokens": 255,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 1072,
+        "output_tokens": 135,
         "cached_input_tokens": 0
       }
     },
@@ -175,6 +180,12 @@
       "Technical Reader": {
         "input_tokens": 1723,
         "output_tokens": 255,
+        "cached_input_tokens": 0,
+        "calls": 1
+      },
+      "Trader": {
+        "input_tokens": 1072,
+        "output_tokens": 135,
         "cached_input_tokens": 0,
         "calls": 1
       }
@@ -210,8 +221,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T08:01:02.763609+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T08:01:06.289285+00:00",
+    "stage": "risk_engine_running",
     "completed": [
       {
         "agent": "Analyst",
@@ -230,9 +241,15 @@
         "stance": "HOLD",
         "confidence": 0.91,
         "reason": "Below both EMAs and VWAP, but 2/3/5/30m StochRSI is oversold; the 15m bearish cross is midrange, with no confirmed divergence. The last 2m wick missed EMA9 on 0.64x relative volume. Both short invalidation levels sit below entry; fees are unknown."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.93,
+        "reason": "Trend is bearish, but the team has no confirmed retest. StochRSI is oversold on 2/3/5/30m and volume is only 0.64x. The listed invalidation is below both short setup levels, and net reward after fees is unverified."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
