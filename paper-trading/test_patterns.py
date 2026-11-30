@@ -58,6 +58,32 @@ class PatternTests(unittest.TestCase):
         patterns={x["pattern"] for x in p.analyze_setups(minutes_from(b),b)["candidates"]}
         self.assertIn("bearish_lower_high_continuation",patterns)
 
+    def test_large_volume_confirmed_bullish_breakout(self):
+        b=candles(35)
+        # The prior six candles form an identifiable resistance ceiling.
+        b[-2].update(open=99.96,high=100.35,low=99.95,close=100.30,volume=40)
+        b[-1].update(open=100.25,high=101.2,low=100.24,close=101.1,volume=120)
+        result=p.analyze_setups(minutes_from(b),b)
+        self.assertIn("bullish_volume_breakout",
+                      {x["pattern"] for x in result["candidates"]})
+        self.assertTrue(all(x["status"]=="review_only" for x in result["candidates"]))
+
+    def test_mirror_bearish_volume_breakdown(self):
+        b=candles(35)
+        b[-2].update(open=100.04,high=100.05,low=99.65,close=99.70,volume=40)
+        b[-1].update(open=99.75,high=99.76,low=98.8,close=98.9,volume=120)
+        result=p.analyze_setups(minutes_from(b),b)
+        self.assertIn("bearish_volume_breakdown",
+                      {x["pattern"] for x in result["candidates"]})
+
+    def test_reversal_will_not_fire_on_small_body_or_low_volume(self):
+        b=candles(35)
+        b[-2].update(open=99.96,high=100.35,low=99.95,close=100.30,volume=20)
+        b[-1].update(open=100.35,high=101.2,low=100.3,close=100.4,volume=1)
+        signals={x["pattern"] for x in p.analyze_setups(minutes_from(b),b)["candidates"]}
+        self.assertNotIn("bullish_volume_breakout",signals)
+        self.assertNotIn("bullish_capitulation_reversal",signals)
+
     def test_empty_history_and_zero_volume(self):
         self.assertEqual(p.analyze_setups([],[])["candidates"],[])
         b=candles()
