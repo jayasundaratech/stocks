@@ -24,6 +24,14 @@ class CandidateGeometryTests(unittest.TestCase):
         }]}
         self.assertTrue(compact_setup_context(setup)["candidates"][0]["invalidation_correct_side"])
 
+    def test_missing_price_does_not_crash(self):
+        setup = {"candidates": [{
+            "pattern": "historical_sell", "side": "SELL",
+            "invalidation_level": 3640.0,
+        }]}
+        item = compact_setup_context(setup)["candidates"][0]
+        self.assertFalse(item["invalidation_correct_side"])
+
     def test_reject_reversed_invalidation(self):
         setup = {"candidates": [{
             "pattern": "bad", "side": "BUY", "price": 3620.86,
