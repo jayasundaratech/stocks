@@ -1,0 +1,53 @@
+name: XAUTUSDT Four-Agent Paper Trader
+
+on:
+  schedule:
+    # GitHub's minimum scheduled interval is 5 minutes, with possible delays.
+    - cron: "2/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xaut-paper-trader-state
+  cancel-in-progress: false
+
+jobs:
+  paper-cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout trading engine
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          path: code
+
+      - name: Checkout persistent paper account
+        uses: actions/checkout@v4
+        with:
+          ref: paper-state
+          path: paper-state
+          fetch-depth: 1
+
+      - name: Run OpenAI agent discussion and simulated execution
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4.1-mini' }}
+          MAX_AGENT_CYCLES_PER_DAY: ${{ vars.MAX_AGENT_CYCLES_PER_DAY || '48' }}
+          PAPER_STATE_PATH: paper-state/paper-trading/state.json
+        run: |
+          python3 code/paper-trading/run.py
+
+      - name: Save simulated account and public agent reports
+        working-directory: paper-state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add paper-trading/state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "paper: update XAUTUSDT account and agent discussion"
+            git push origin HEAD:paper-state
+          fi
