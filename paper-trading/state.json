@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 716225,
-    "output_tokens": 58026,
+    "input_tokens": 724870,
+    "output_tokens": 58378,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 253,
+    "calls": 255,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1428,
         "output_tokens": 220,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4191,
+        "output_tokens": 208,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4454,
+        "output_tokens": 144,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 61
       },
       "Market Finder": {
-        "input_tokens": 234729,
-        "output_tokens": 16181,
+        "input_tokens": 238920,
+        "output_tokens": 16389,
         "cached_input_tokens": 0,
-        "calls": 60
+        "calls": 61
       },
       "Technical Reader": {
-        "input_tokens": 250538,
-        "output_tokens": 17291,
+        "input_tokens": 254992,
+        "output_tokens": 17435,
         "cached_input_tokens": 0,
-        "calls": 60
+        "calls": 61
       },
       "Trader": {
         "input_tokens": 132422,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:32:33.670352+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:32:39.085097+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.83,
         "reason": "Price is ~0.05% below nearly flat-spread EMAs and RSI is 43.63, a weak short bias. The snapshot does not confirm a completed 2m breakdown or show downside room beyond 0.12% costs. Macro release timing is unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "The 2m candle closed with lower highs/lows, but both shorts (EMA pullback and lower-high continuation) net -0.1175% to support despite valid 3624.60 invalidation. Volume is 0.55×, price is inside the prior range, and no capitulation reversal is confirmed."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.96,
+        "reason": "Both shorts have valid 3624.60 invalidation, but 3623.64 support leaves -0.1175% net versus a 0.30% protective stop. The 5m bearish divergence and 3m cross add bias, not trade room: 2m volume is 0.55× and price remains inside the prior range."
       }
     ],
     "decision": null
