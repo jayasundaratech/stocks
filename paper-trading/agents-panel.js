@@ -126,6 +126,26 @@ function render(s, sourceLabel='GitHub API'){
     if(marketType==='spot_proxy')box.append(element('p','agent-error','Spot data is research-only; leveraged paper entries are disabled until an exact XAUTUSDT perpetual feed is available.'));
     root.append(box);
   }
+  const review=s.latest_setup_review;
+  if(review){
+    const section=element('section','agent-panel');
+    section.append(element('h3','','Technical Reader · Reviewed Entry Setups'));
+    const details='Closed 2m candle: '+(Number.isFinite(Number(review.last_closed_candle))?new Date(Number(review.last_closed_candle)).toISOString():'—')+
+      ' · VWAP: '+fmt(review.utc_day_vwap)+' · EMA9: '+fmt(review.ema9)+' · EMA21: '+fmt(review.ema21)+
+      ' · Structure: '+String(review.structure||'unconfirmed');
+    section.append(element('p','agent-meta',details));
+    const candidates=review.candidates||[];
+    if(candidates.length){
+      for(const c of candidates){
+        const item=element('div','agent-message');
+        item.append(element('strong','',String(c.pattern||'').replace(/_/g,' ')+' · '+String(c.side||'—')));
+        item.append(element('p','',String(c.evidence||'')+' · Invalidation: '+fmt(c.invalidation_level)));
+        item.append(element('small','','Review only · Not an executed trade · Volume ratio: '+fmt(c.relative_volume)));
+        section.append(item);
+      }
+    }else section.append(element('p','agent-meta','No verified rejection or pullback candidate on the latest completed 2-minute candle.'));
+    root.append(section);
+  }
   const usage=s.token_usage||{};
   const rag=s.rag||{};
   const budget=element('section','agent-panel');
