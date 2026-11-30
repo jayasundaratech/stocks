@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 741116,
-    "output_tokens": 59498,
+    "input_tokens": 749352,
+    "output_tokens": 60067,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 261,
+    "calls": 263,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1428,
         "output_tokens": 200,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3987,
+        "output_tokens": 282,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4249,
+        "output_tokens": 287,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 63
       },
       "Market Finder": {
-        "input_tokens": 242963,
-        "output_tokens": 16535,
+        "input_tokens": 246950,
+        "output_tokens": 16817,
         "cached_input_tokens": 0,
-        "calls": 62
+        "calls": 63
       },
       "Technical Reader": {
-        "input_tokens": 259299,
-        "output_tokens": 17582,
+        "input_tokens": 263548,
+        "output_tokens": 17869,
         "cached_input_tokens": 0,
-        "calls": 62
+        "calls": 63
       },
       "Trader": {
         "input_tokens": 137462,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:36:29.545692+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:36:36.997303+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.82,
         "reason": "Price is below both EMAs and EMA9 is below EMA21, but the snapshot does not confirm a closed-candle breakdown or clear downside room. A short needs about 0.54% downside to match its 0.42% stop risk after costs."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "The 2m close confirmed a bearish break on 1.46x volume with valid SELL invalidation at 3621.70. The 3619.60 low is only 0.03% below entry vs 0.12% costs; no deeper target is verified. The 5m lead is stale and historical outcomes are mixed."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.88,
+        "reason": "2m close at 1796081640000 broke 3620.94 on 1.46x volume; 3621.70 is valid short invalidation. The 3619.60 low offers only 0.03% vs 0.12% costs. The 2m is oversold, and the stale 5m lead and mixed historical outcomes do not establish downside room."
       }
     ],
     "decision": null
