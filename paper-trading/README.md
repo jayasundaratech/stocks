@@ -49,6 +49,20 @@ The XAUTUSDT chart now includes a **synchronized four-agent flow above the candl
 
 The public chart polls approximately every **75 seconds** and has a manual **Sync agents** button. This is **near-live workflow-state synchronization, not token-by-token streaming**. Because GitHub Actions, GitHub Pages, and public GitHub APIs have latency and rate limits, quick agent stages may finish between polls. The workflow must be running for a card to appear active; after it completes the chart displays **recorded results**. GitHub API rate limits or git push failures can delay stage visibility; the final paper-state write remains separate. Milestone commits contain only public paper-trading data, never secrets.
 
+## Historical RSI/StochRSI sequence research
+
+The engine no longer reviews only current oscillator readings. It performs a **causal chronological study of completed historical XAUTUSDT candles from the same verified exchange**:
+
+- Identify a completed **5-minute leading pattern**: Stoch RSI K/D crossover, departure from 80/20 extremes or RSI-50 transition, alongside candle wicks and relative volume
+- Examine how **3-minute and 2-minute RSI and Stoch RSI** subsequently change, including K/D crosses, momentum acceleration or weakness
+- Compare **15-minute and 30-minute** oscillator context available at the exact 5-minute event close
+- Measure subsequent **5-, 15- and 30-minute price changes** only for historical events whose future candles have closed
+- Compare up to a few previously completed similar examples, track sample size, note failures and distinguish old events from actionable new ones
+
+The dashboard now displays **Historical Pattern Study · 5m → 3m → 2m** with timestamps, 3m/2m oscillator progression, subsequent price changes and small-sample outcome summaries. Market Finder and Technical Reader receive compact history, while Trader receives the latest historical examples and sample caveats. There are no extra AI model calls per cycle.
+
+**Limits:** This is bounded statistical pattern research, not an exhaustive study of every technical configuration, not self-training model weights, and not a verified profitable strategy. Observations after a 5-minute event are explicitly labelled as later; the system must never use them as if they were known at an earlier entry. OANDA XAU/USD in your screenshots is not the XAUTUSDT perpetual instrument used for this paper simulation, so signal values may differ. GitHub scheduling delays can still miss time-sensitive entries.
+
 ## Multi-timeframe RSI and Stochastic RSI reviews
 
 Market Finder (Agent 2), Technical Reader (Agent 3) and Trader (Agent 4) receive **RSI(14) with Wilder smoothing and Stochastic RSI (14,14,3,3)** on closed **2m, 3m, 5m, 15m, and 30m XAUTUSDT** candles. The scanner reports RSI 70/30 and Stoch RSI 80/20 conditions, K/D crossover (including crosses near extremes), momentum non-confirmation, and price-vs-RSI pivot divergences when sufficiently confirmed. Technical Reader must compare conflicting timeframes and combine anomalies with market structure, VWAP/EMA rejection, closed-candle confirmation, and volume. None of these triggers a trade directly.
