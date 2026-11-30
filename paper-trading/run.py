@@ -279,6 +279,7 @@ def llm(role, rules, context, usage=None):
         usage["input_tokens"] = usage.get("input_tokens", 0) + inp
         usage["output_tokens"] = usage.get("output_tokens", 0) + out
         usage["cached_input_tokens"] = usage.get("cached_input_tokens", 0) + cached
+        usage.setdefault("cache_creation_input_tokens", 0)
         usage["calls"] = usage.get("calls", 0) + 1
         # Historical totals are unchanged. From this deployment onward, every
         # completed model response is attributed to its actual named role.
