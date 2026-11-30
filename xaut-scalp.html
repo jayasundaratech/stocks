@@ -24,6 +24,7 @@ button{background:#22344b;border:1px solid #415675;color:#e9f2fd;border-radius:7
 footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px}header{padding:14px}.chart-wrap{height:65vh}}
 </style>
+<link rel="stylesheet" href="./paper-trading/agents-panel.css?v=1">
 </head>
 <body>
 <header>
@@ -43,6 +44,7 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
    <span style="--dot:#f0bb5e">EMA 9</span><span style="--dot:#79b3ff">EMA 21</span><span style="--dot:#bc91ed">VWAP</span><span style="--dot:#3bcfa7">Volume</span>
   </div><button id="fit" type="button">Fit chart</button><span id="updated">Waiting for candles…</span></div>
  <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart"><div id="chart"></div></section>
+ <section id="agents-dashboard" aria-label="Four AI agent collaboration and paper trading account">Loading agent state…</section>
  <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is Binance Futures base-asset volume. The VWAP resets at 00:00 UTC. Data and indicator values are informational, not trade recommendations. If Binance Futures is restricted in your region, the live feed may be unavailable.</footer>
 </main>
 <script type="module">
@@ -65,6 +67,7 @@ const chart=createChart(el('chart'),{
  localization:{timeFormatter:sec=>timeFormatter.format(new Date(sec*1000))},
 });
 const candles=chart.addCandlestickSeries({upColor:'#23be98',downColor:'#ed6a78',borderVisible:false,wickUpColor:'#23be98',wickDownColor:'#ed6a78',priceFormat:{type:'price',precision:2,minMove:.01}});
+window.__xautScalpCandles=candles;
 const makeLine=(color,width=2)=>chart.addLineSeries({color,lineWidth:width,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false});
 const ema9Line=makeLine('#f0bb5e'),ema21Line=makeLine('#79b3ff'),vwapLine=makeLine('#bc91ed');
 const volume=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',priceLineVisible:false,lastValueVisible:false});
@@ -120,6 +123,7 @@ function vwapSeries(rows){
 }
 function draw(){
  const rows=aggregate();if(!rows.length)return;
+ window.__xautScalpTimes=rows.map(x=>x.time);
  candles.setData(rows.map(({time,open,high,low,close})=>({time,open,high,low,close})));
  volume.setData(rows.map(x=>({time:x.time,value:x.volume,color:x.close>=x.open?'#1d826c80':'#a9445680'})));
  const e9=emaSeries(rows,9),e21=emaSeries(rows,21),vw=vwapSeries(rows);
@@ -172,5 +176,6 @@ function connect(){
 (async()=>{try{await loadHistory();connect();}catch(e){status('Market data unavailable');error(e.message);connect();}})();
 window.addEventListener('pagehide',()=>{state.stopped=true;clearTimeout(state.retry);state.socket?.close();resizeObserver.disconnect();});
 </script>
+<script type="module" src="./paper-trading/agents-panel.js?v=1"></script>
 </body>
 </html>
