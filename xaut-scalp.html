@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
+<title>XAUTUSDT · 2m Scalping Chart</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#0b111c;color:#e7edf7}
+*{box-sizing:border-box}body{margin:0}a{color:#9dbdff;text-decoration:none}a:hover{text-decoration:underline}
+header{padding:18px 24px;border-bottom:1px solid #283345;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#101928}
+h1{font-size:22px;margin:0 0 5px}.sub{font-size:13px;color:#9daec3;margin:0}
+nav{display:flex;align-items:center;gap:14px;font-size:14px}.pill{border:1px solid #41506a;border-radius:18px;padding:6px 10px;font-size:12px;color:#bcd1ea}
+main{padding:16px 24px 24px;max-width:1800px;margin:auto}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.stat{border:1px solid #26364b;background:#111e2d;border-radius:10px;padding:13px 16px;min-width:0}
+.stat small{color:#9aadc6;display:block;margin-bottom:5px;font-size:12px}.stat strong{font-size:19px;font-variant-numeric:tabular-nums}
+.pos{color:#3acc9a}.neg{color:#f1717b}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px;color:#b6c5d8;font-size:13px}
+.legend{display:flex;gap:12px;flex-wrap:wrap}.legend span::before{content:"";display:inline-block;width:9px;height:9px;background:var(--dot);border-radius:50%;margin-right:6px}
+button{background:#22344b;border:1px solid #415675;color:#e9f2fd;border-radius:7px;padding:7px 12px;cursor:pointer}
+.chart-wrap{height:min(72vh,780px);min-height:420px;border:1px solid #26364b;background:#0f1826;border-radius:12px;overflow:hidden;position:relative}
+#chart{width:100%;height:100%}.error{display:none;padding:12px;border:1px solid #94454d;border-radius:8px;color:#ffbfc4;background:#351f29;margin-bottom:12px}
+footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px}header{padding:14px}.chart-wrap{height:65vh}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>XAUTUSDT <span style="color:#e7bf67">Gold</span> · 2-Minute Scalp</h1><p class="sub">Binance USDⓈ-M Futures · 2-minute candles aggregated from live 1-minute exchange data</p></div>
+ <nav><a href="./index.html">← Main dashboard</a><span class="pill" id="status" role="status">Connecting…</span></nav>
+</header>
+<main>
+ <section class="stats" aria-label="Market indicators">
+  <div class="stat"><small>Last price (USDT)</small><strong id="price">—</strong></div>
+  <div class="stat"><small>2m price change</small><strong id="change">—</strong></div>
+  <div class="stat"><small>EMA 9</small><strong id="ema9">—</strong></div>
+  <div class="stat"><small>EMA 21</small><strong id="ema21">—</strong></div>
+  <div class="stat"><small>Daily VWAP (UTC)</small><strong id="vwap">—</strong></div>
+ </section>
+ <div id="error" class="error" role="alert"></div>
+ <div class="toolbar"><div class="legend">
+   <span style="--dot:#f0bb5e">EMA 9</span><span style="--dot:#79b3ff">EMA 21</span><span style="--dot:#bc91ed">VWAP</span><span style="--dot:#3bcfa7">Volume</span>
+  </div><button id="fit" type="button">Fit chart</button><span id="updated">Waiting for candles…</span></div>
+ <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart"><div id="chart"></div></section>
+ <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is Binance Futures base-asset volume. The VWAP resets at 00:00 UTC. Data and indicator values are informational, not trade recommendations. If Binance Futures is restricted in your region, the live feed may be unavailable.</footer>
+</main>
+<script type="module">
+import { createChart, CrosshairMode } from 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/+esm';
+
+const SYMBOL='XAUTUSDT';
+const REST='https://fapi.binance.com/fapi/v1/klines';
+const WS='wss://fstream.binance.com/ws/xautusdt@kline_1m';
+const state={minutes:new Map(),socket:null,retry:null,stopped:false};
+const el=id=>document.getElementById(id);
+const timeFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const fmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const chart=createChart(el('chart'),{
+ layout:{background:{type:'solid',color:'#0f1826'},textColor:'#b4c3d7',fontFamily:'Inter,system-ui,sans-serif'},
+ width:el('chart').clientWidth,height:el('chart').clientHeight,
+ grid:{vertLines:{color:'#1a293a'},horzLines:{color:'#1a293a'}},
+ crosshair:{mode:CrosshairMode.Normal},
+ rightPriceScale:{borderColor:'#344257'},
+ timeScale:{borderColor:'#344257',timeVisible:true,secondsVisible:false,rightOffset:10,barSpacing:9},
+ localization:{timeFormatter:sec=>timeFormatter.format(new Date(sec*1000))},
+});
+const candles=chart.addCandlestickSeries({upColor:'#23be98',downColor:'#ed6a78',borderVisible:false,wickUpColor:'#23be98',wickDownColor:'#ed6a78',priceFormat:{type:'price',precision:2,minMove:.01}});
+const makeLine=(color,width=2)=>chart.addLineSeries({color,lineWidth:width,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false});
+const ema9Line=makeLine('#f0bb5e'),ema21Line=makeLine('#79b3ff'),vwapLine=makeLine('#bc91ed');
+const volume=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',priceLineVisible:false,lastValueVisible:false});
+volume.priceScale().applyOptions({scaleMargins:{top:.82,bottom:0}});
+const resizeObserver=new ResizeObserver(entries=>{const r=entries[0].contentRect;chart.applyOptions({width:Math.max(1,r.width),height:Math.max(1,r.height)});});
+resizeObserver.observe(el('chart'));
+el('fit').onclick=()=>chart.timeScale().fitContent();
+
+function parseRow(row){
+ const [t,o,h,l,c,v]=row;
+ const x={time:+t,open:+o,high:+h,low:+l,close:+c,volume:+v};
+ return Object.values(x).every(Number.isFinite)?x:null;
+}
+function upsertMinute(m){
+ if(!m||m.time<=0)return;
+ state.minutes.set(m.time,m);
+ // Keep recent history bounded while retaining enough bars for stable EMAs.
+ if(state.minutes.size>1500){const sorted=[...state.minutes.keys()].sort((a,b)=>a-b);for(const key of sorted.slice(0,sorted.length-1200))state.minutes.delete(key);}
+}
+function aggregate(){
+ const sorted=[...state.minutes.values()].sort((a,b)=>a.time-b.time);
+ const groups=new Map();
+ for(const m of sorted){
+  const t=Math.floor(m.time/120000)*120000;
+  let g=groups.get(t);
+  if(!g){g={time:t,open:m.open,high:m.high,low:m.low,close:m.close,volume:0,first:m.time};groups.set(t,g);}
+  if(m.time<g.first){g.open=m.open;g.first=m.time;}
+  g.high=Math.max(g.high,m.high);g.low=Math.min(g.low,m.low);
+  if(m.time>=g.timeLast || g.timeLast===undefined){g.close=m.close;g.timeLast=m.time;}
+  g.volume+=m.volume;
+ }
+ return [...groups.values()].map(({first,timeLast,...g})=>({...g,time:g.time/1000}));
+}
+function emaSeries(rows,period){
+ const k=2/(period+1),out=[];let value=null;
+ for(let i=0;i<rows.length;i++){
+  if(i===period-1)value=rows.slice(0,period).reduce((s,x)=>s+x.close,0)/period;
+  else if(i>=period)value=rows[i].close*k+value*(1-k);
+  if(value!==null)out.push({time:rows[i].time,value});
+ }
+ return out;
+}
+function vwapSeries(rows){
+ const out=[];let day=-1,pv=0,vol=0;
+ for(const x of rows){
+  const d=Math.floor(x.time/86400);
+  if(d!==day){day=d;pv=0;vol=0;}
+  const typical=(x.high+x.low+x.close)/3;
+  pv+=typical*x.volume;vol+=x.volume;
+  if(vol>0)out.push({time:x.time,value:pv/vol});
+ }
+ return out;
+}
+function draw(){
+ const rows=aggregate();if(!rows.length)return;
+ candles.setData(rows.map(({time,open,high,low,close})=>({time,open,high,low,close})));
+ volume.setData(rows.map(x=>({time:x.time,value:x.volume,color:x.close>=x.open?'#1d826c80':'#a9445680'})));
+ const e9=emaSeries(rows,9),e21=emaSeries(rows,21),vw=vwapSeries(rows);
+ ema9Line.setData(e9);ema21Line.setData(e21);vwapLine.setData(vw);
+ const latest=rows.at(-1),prior=rows.at(-2);
+ el('price').textContent=fmt(latest.close);
+ const pc=prior?(latest.close/prior.close-1)*100:null;
+ el('change').textContent=pc===null?'—':(pc>=0?'+':'')+fmt(pc)+'%';
+ el('change').className=pc===null?'':pc>=0?'pos':'neg';
+ el('ema9').textContent=e9.length?fmt(e9.at(-1).value):'—';
+ el('ema21').textContent=e21.length?fmt(e21.at(-1).value):'—';
+ el('vwap').textContent=vw.length?fmt(vw.at(-1).value):'—';
+ el('updated').textContent='Latest candle: '+timeFormatter.format(new Date(latest.time*1000))+' (Vancouver)';
+}
+function status(s){el('status').textContent=s;}
+function error(msg){el('error').textContent=msg;el('error').style.display='block';}
+function clearError(){el('error').style.display='none';}
+async function loadHistory(){
+ status('Loading history…');
+ const url=new URL(REST);url.searchParams.set('symbol',SYMBOL);url.searchParams.set('interval','1m');url.searchParams.set('limit','1000');
+ const response=await fetch(url,{cache:'no-store'});
+ if(!response.ok)throw Error('Binance Futures historical request failed (HTTP '+response.status+').');
+ const json=await response.json();
+ if(!Array.isArray(json))throw Error('Binance returned an unexpected response: '+(json.msg||'no candle array'));
+ for(const row of json)upsertMinute(parseRow(row));
+ if(!state.minutes.size)throw Error('No XAUTUSDT candles were returned by Binance Futures.');
+ draw();chart.timeScale().fitContent();clearError();
+}
+function connect(){
+ if(state.stopped)return;
+ status('Connecting live feed…');
+ const ws=new WebSocket(WS);state.socket=ws;
+ ws.onopen=()=>{status('● Live 1m → 2m');clearError();};
+ ws.onmessage=evt=>{
+  try{
+   const data=JSON.parse(evt.data),k=data.k;
+   if(!k||k.s!==SYMBOL)return;
+   upsertMinute(parseRow([k.t,k.o,k.h,k.l,k.c,k.v]));
+   draw();
+  }catch(e){console.warn('Candle update ignored',e);}
+ };
+ ws.onerror=()=>{status('Feed connection error');};
+ ws.onclose=()=>{
+  if(state.stopped)return;
+  status('Reconnecting…');
+  clearTimeout(state.retry);
+  state.retry=setTimeout(async()=>{try{await loadHistory();}catch(e){error(e.message);}connect();},3000);
+ };
+}
+(async()=>{try{await loadHistory();connect();}catch(e){status('Market data unavailable');error(e.message);connect();}})();
+window.addEventListener('pagehide',()=>{state.stopped=true;clearTimeout(state.retry);state.socket?.close();resizeObserver.disconnect();});
+</script>
+</body>
+</html>
