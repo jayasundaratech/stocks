@@ -540,11 +540,21 @@ def main():
         if len(two) < 30:
             raise RuntimeError("Not enough completed 2-minute candles")
         candle_time = two[-1]["time"]
-        s["unreviewed_2m_signal_audit"] = audit_unreviewed_closed_candles(
-            minutes, two, s.get("last_cycle_candle"))
         if s.get("last_cycle_candle") == candle_time:
             s["status"] = "waiting_for_new_candle"
             return
+        unreviewed_audit = audit_unreviewed_closed_candles(
+            minutes, two, s.get("last_cycle_candle"))
+        if unreviewed_audit["status"] != "no_prior_cycle":
+            s["unreviewed_2m_signal_audit"] = unreviewed_audit
+            history = s.setdefault("unreviewed_2m_audit_history", [])
+            history.append({
+                "run_at": now, "status": unreviewed_audit["status"],
+                "audited_candles": unreviewed_audit.get("audited_candles", 0),
+                "candidate_count": unreviewed_audit["count"],
+                "sample": unreviewed_audit.get("candidates", [])[-4:]
+            })
+            s["unreviewed_2m_audit_history"] = history[-20:]
         if s["cycles_today"] >= MAX_AGENT_CYCLES_PER_DAY:
             s["status"] = "daily_ai_budget_reached"
             return
