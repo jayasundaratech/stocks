@@ -146,6 +146,30 @@ function render(s, sourceLabel='GitHub API'){
     }else section.append(element('p','agent-meta','No verified rejection or pullback candidate on the latest completed 2-minute candle.'));
     root.append(section);
   }
+  const oscillatorFrames=s.latest_oscillators;
+  if(oscillatorFrames){
+    const section=element('section','agent-panel');
+    section.append(element('h3','','Multi-timeframe RSI & Stochastic RSI · Technical Reader'));
+    section.append(element('p','agent-meta','Closed candles only · Wilder RSI 14 · Stoch RSI 14/14 with K3/D3 · Reading abnormality and divergence, not automatic trade entries.'));
+    const scroller=element('div','agent-table-wrap');
+    const table=element('table','agent-table');
+    const headings=element('tr');
+    ['Timeframe','RSI 14','Stoch K','Stoch D','Signals','Candle status'].forEach(x=>headings.append(element('th','',x)));
+    table.append(headings);
+    for(const frame of ['2m','3m','5m','15m','30m']){
+      const entry=oscillatorFrames[frame]||{};
+      const ok=entry.status==='ok';
+      const row=element('tr','');
+      [frame,ok?fmt(entry.rsi14,1):'—',ok?fmt(entry.stoch_k,1):'—',
+       ok?fmt(entry.stoch_d,1):'—',
+       ok?(entry.signals||[]).join(', ').replace(/_/g,' ')||'No current abnormalities':'Unavailable',
+       ok?'Closed · '+(entry.source||''):(entry.status||'unavailable')].forEach(v=>row.append(element('td','',v)));
+      table.append(row);
+    }
+    scroller.append(table);section.append(scroller);
+    section.append(element('p','agent-meta','A cross or overbought/oversold reading is not a trade by itself. Higher timeframes use native XAUT data from the verified exchange when available.'));
+    root.append(section);
+  }
   const usage=s.token_usage||{};
   const rag=s.rag||{};
   const budget=element('section','agent-panel');
