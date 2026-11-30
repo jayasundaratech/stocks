@@ -49,6 +49,14 @@ The XAUTUSDT chart now includes a **synchronized four-agent flow above the candl
 
 The public chart polls approximately every **75 seconds** and has a manual **Sync agents** button. This is **near-live workflow-state synchronization, not token-by-token streaming**. Because GitHub Actions, GitHub Pages, and public GitHub APIs have latency and rate limits, quick agent stages may finish between polls. The workflow must be running for a card to appear active; after it completes the chart displays **recorded results**. GitHub API rate limits or git push failures can delay stage visibility; the final paper-state write remains separate. Milestone commits contain only public paper-trading data, never secrets.
 
+## Multi-timeframe RSI and Stochastic RSI reviews
+
+Market Finder (Agent 2), Technical Reader (Agent 3) and Trader (Agent 4) receive **RSI(14) with Wilder smoothing and Stochastic RSI (14,14,3,3)** on closed **2m, 3m, 5m, 15m, and 30m XAUTUSDT** candles. The scanner reports RSI 70/30 and Stoch RSI 80/20 conditions, K/D crossover (including crosses near extremes), momentum non-confirmation, and price-vs-RSI pivot divergences when sufficiently confirmed. Technical Reader must compare conflicting timeframes and combine anomalies with market structure, VWAP/EMA rejection, closed-candle confirmation, and volume. None of these triggers a trade directly.
+
+The scanner aggregates **2m, 3m, and 5m** from exact-venue validated 1m candles. To avoid pretending that 500 one-minute candles are enough for 30-minute Stoch RSI warm-up, it separately requests **native 15m and 30m candles from the same verified exchange/instrument** (Gate Futures, Bybit Futures, Binance Futures, or Gate Spot research-only). Failed queries or insufficient/gapped/stale candles are displayed as unavailable; there is no cross-exchange candle substitution. The chart section **Multi-timeframe RSI & Stochastic RSI · Technical Reader** displays actual readings and status from the last backend cycle.
+
+Pivot divergences are historical observations only after right-side closed-candle confirmation; they are neither predictive certainties nor immediate entry alerts. A candidate must still pass the four-agent consensus and the preexisting paper-trading risk controls. The chart screenshot you supplied was OANDA spot XAUUSD, while this simulator trades only **XAUTUSDT** paper positions: prices and indicator signals may legitimately differ.
+
 ## Rejection/pullback setup reviews (Agents 2 and 3)
 
 `patterns.py` analyzes **completed two-minute exchange candles** and produces review-only candidates for bearish/bullish **UTC-day VWAP rejection**, **EMA9/EMA21 pullback rejection**, and confirmed **lower-high/lower-low or higher-high/higher-low** continuation. Wick direction, candle body and relative volume are included. The reference level and an invalidation price are recorded with each candidate, so the AI can assess evidence instead of guessing from the chart.
