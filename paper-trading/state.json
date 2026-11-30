@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 613758,
-    "output_tokens": 49910,
+    "input_tokens": 621794,
+    "output_tokens": 50462,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 221,
+    "calls": 223,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1428,
         "output_tokens": 213,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3889,
+        "output_tokens": 273,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4147,
+        "output_tokens": 279,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 53
       },
       "Market Finder": {
-        "input_tokens": 200161,
-        "output_tokens": 13714,
+        "input_tokens": 204050,
+        "output_tokens": 13987,
         "cached_input_tokens": 0,
-        "calls": 52
+        "calls": 53
       },
       "Technical Reader": {
-        "input_tokens": 213840,
-        "output_tokens": 15035,
+        "input_tokens": 217987,
+        "output_tokens": 15314,
         "cached_input_tokens": 0,
-        "calls": 52
+        "calls": 53
       },
       "Trader": {
         "input_tokens": 112643,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:08:29.178620+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:08:37.460590+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.84,
         "reason": "Price is above both EMAs, but their spread is only 0.01% and RSI is 79.27. No confirmed close or price structure supports a long entry or a short reversal, so reward after 0.12% costs is unclear. Macro context is unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.87,
+        "reason": "The closed 2m candle did break 3625.31 on high volume, but follow-through is unconfirmed. The 3620.94 wick bounce conflicts with the bearish 5m lead. Neither setup has a verified invalidation or a plausible target after 0.12% costs."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.89,
+        "reason": "2m close 1796079960000 broke 3625.31 on 7.69x volume, but RSI hit 79.27 with no confirmed retest, verified invalidation, or reward estimate after 0.12% costs. The bearish 5m lead lacks 2m/3m confirmation; archived outcomes were mixed."
       }
     ],
     "decision": null
