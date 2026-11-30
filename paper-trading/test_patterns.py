@@ -84,6 +84,35 @@ class PatternTests(unittest.TestCase):
         self.assertNotIn("bullish_volume_breakout",signals)
         self.assertNotIn("bullish_capitulation_reversal",signals)
 
+    def test_backfill_records_past_candidates_without_opening_orders(self):
+        b=candles(38)
+        b[-4].update(open=99.96,high=100.35,low=99.95,close=100.30,volume=40)
+        b[-3].update(open=100.25,high=101.2,low=100.24,close=101.1,volume=120)
+        mins=minutes_from(b)
+        result=p.audit_unreviewed_closed_candles(mins,b,b[-5]["time"])
+        self.assertGreater(result["count"],0)
+        self.assertIn("bullish_volume_breakout",
+                      {x["pattern"] for x in result["candidates"]})
+        self.assertTrue(all(x["time"]<=b[-2]["time"] for x in result["candidates"]))
+        self.assertTrue(all(x["source"]=="historical_closed_candle" for x in result["candidates"]))
+
+    def test_audit_is_invariant_to_future_candles(self):
+        b=candles(38)
+        b[-4].update(open=99.96,high=100.35,low=99.95,close=100.30,volume=40)
+        b[-3].update(open=100.25,high=101.2,low=100.24,close=101.1,volume=120)
+        past=p.audit_unreviewed_closed_candles(minutes_from(b),b,b[-5]["time"])
+        # Moving only the most recent (currently reviewed) candle must never
+        # change historical skipped-candle signal measurements.
+        b[-1].update(open=1000,high=1200,low=900,close=1100,volume=10000)
+        future=p.audit_unreviewed_closed_candles(minutes_from(b),b,b[-5]["time"])
+        self.assertEqual(past,future)
+
+    def test_initial_cycle_does_not_claim_unreviewed_trades(self):
+        b=candles(35)
+        audit=p.audit_unreviewed_closed_candles(minutes_from(b),b,None)
+        self.assertEqual(audit["status"],"no_prior_cycle")
+        self.assertEqual(audit["count"],0)
+
     def test_empty_history_and_zero_volume(self):
         self.assertEqual(p.analyze_setups([],[])["candidates"],[])
         b=candles()
