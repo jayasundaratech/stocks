@@ -24,7 +24,7 @@ button{background:#22344b;border:1px solid #415675;color:#e9f2fd;border-radius:7
 footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px}header{padding:14px}.chart-wrap{height:65vh}}
 </style>
-<link rel="stylesheet" href="./paper-trading/agents-panel.css?v=2">
+<link rel="stylesheet" href="./paper-trading/agents-panel.css?v=4">
 </head>
 <body>
 <header>
@@ -43,6 +43,7 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
  <div class="toolbar"><div class="legend">
    <span style="--dot:#f0bb5e">EMA 9</span><span style="--dot:#79b3ff">EMA 21</span><span style="--dot:#bc91ed">VWAP</span><span style="--dot:#3bcfa7">Volume</span>
   </div><button id="fit" type="button">Fit chart</button><span id="updated">Waiting for candles…</span></div>
+ <section id="agent-live-flow" aria-label="Live synchronized four-agent workflow" aria-live="polite">Connecting to agent workflow…</section>
  <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart"><div id="chart"></div></section>
  <section id="agents-dashboard" aria-label="Four AI agent collaboration and paper trading account">Loading agent state…</section>
  <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is derived from Gate Futures quote turnover and the corresponding trade price; values are approximate. The VWAP resets at 00:00 UTC. Data and indicator values are informational, not trade recommendations. Gate Futures is the preferred market feed; Binance Futures is the fallback. The chart indicates connection failures and stale quotes.</footer>
@@ -297,6 +298,6 @@ window.addEventListener('pagehide',()=>{
  clearInterval(state.health);closeSocket();resizeObserver.disconnect();
 });
 </script>
-<script type="module" src="./paper-trading/agents-panel.js?v=3"></script>
+<script type="module" src="./paper-trading/agents-panel.js?v=4"></script>
 </body>
 </html>
