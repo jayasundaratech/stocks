@@ -4,6 +4,7 @@ const API_SOURCE='https://api.github.com/repos/jayasundaratech/stocks/contents/p
 const RAW_SOURCE='https://raw.githubusercontent.com/jayasundaratech/stocks/paper-state/paper-trading/state.json';
 const POLL_MS=75000; // Branch-aware polling: ~48 GitHub API reads/hour per open page.
 let latestRun=0;
+let latestProgress=0;
 let lastFetchedAt=null;
 let isRefreshing=false;
 const root=document.getElementById('agents-dashboard');
@@ -235,7 +236,10 @@ async function refresh(manual=false){
     const seen=Date.parse(s.last_run||'')||0;
     // A delayed GitHub CDN response must never overwrite a newer visible state.
     if(seen<latestRun && latestRun!==0)return;
+    const seenProgress=Date.parse(s.agent_progress?.updated_at||'')||0;
+    if(seen===latestRun && latestProgress&&seenProgress<latestProgress)return;
     latestRun=Math.max(latestRun,seen);
+    latestProgress=seenProgress;
     lastFetchedAt=new Date().toLocaleTimeString();
     render(s,result.source);
   }catch(error){
