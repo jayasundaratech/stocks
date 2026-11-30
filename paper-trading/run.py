@@ -9,6 +9,7 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+import urllib.error
 import xml.etree.ElementTree as ET
 from rag import Memory
 from market_data import get_verified_minutes, summarize_market
@@ -30,11 +31,39 @@ def utcnow():
     return dt.datetime.now(dt.timezone.utc)
 
 
+def safe_provider_error(http_error):
+    """Expose only a bounded service error type/code/message, never credentials."""
+    try:
+        body = json.loads(http_error.read(2048).decode("utf-8", "replace"))
+        error = body.get("error", {})
+        if isinstance(error, str):
+            error = {"message": error}
+        if not isinstance(error, dict):
+            error = {}
+        code = str(error.get("code", error.get("type", "unknown")))[:70]
+        message = str(error.get("message", body.get("message", "No error detail")))[:280]
+        # API responses are untrusted. Avoid writing credentials to public state.
+        for env_name in ("AZURE_AI_API_KEY", "ANTHROPIC_API_KEY", "CLAUDE_API_KEY"):
+            secret = os.environ.get(env_name)
+            if secret and len(secret) >= 6:
+                message = message.replace(secret, "[REDACTED]")
+        message = re.sub(r"(?i)(?:bearer|x-api-key|api-key)\\s*[:= ]\\s*[^\\s,;]+", "[REDACTED]", message)
+        message = re.sub(r"(?i)sk-[A-Za-z0-9_-]{12,}", "[REDACTED]", message)
+        # Safeguard public trading state against opaque server payloads.
+        message = re.sub(r"[\\x00-\\x1f]", " ", message)
+        return f"HTTP {http_error.code} [{code}]: {message}"
+    except Exception:
+        return f"HTTP {http_error.code}: service returned an unreadable error body"
+
+
 def request_json(url, headers=None, payload=None, timeout=25):
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(url, data=data, headers=headers or {})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(safe_provider_error(error)) from None
 
 
 def fresh_state():
