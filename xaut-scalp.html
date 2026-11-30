@@ -28,7 +28,7 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
 </head>
 <body>
 <header>
- <div><h1>XAUTUSDT <span style="color:#e7bf67">Gold</span> · 2-Minute Scalp</h1><p class="sub">Binance USDⓈ-M Futures · 2-minute candles aggregated from live 1-minute exchange data</p></div>
+ <div><h1>XAUTUSDT <span style="color:#e7bf67">Gold</span> · 2-Minute Scalp</h1><p class="sub">Gate Futures XAUT_USDT · Real-time 1-minute data aggregated into 2-minute candles</p></div>
  <nav><a href="./index.html">← Main dashboard</a><span class="pill" id="status" role="status">Connecting…</span></nav>
 </header>
 <main>
@@ -45,15 +45,19 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
   </div><button id="fit" type="button">Fit chart</button><span id="updated">Waiting for candles…</span></div>
  <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart"><div id="chart"></div></section>
  <section id="agents-dashboard" aria-label="Four AI agent collaboration and paper trading account">Loading agent state…</section>
- <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is Binance Futures base-asset volume. The VWAP resets at 00:00 UTC. Data and indicator values are informational, not trade recommendations. If Binance Futures is restricted in your region, the live feed may be unavailable.</footer>
+ <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is derived from Gate Futures quote turnover and the corresponding trade price; values are approximate. The VWAP resets at 00:00 UTC. Data and indicator values are informational, not trade recommendations. Gate Futures is the preferred market feed; Binance Futures is the fallback. The chart indicates connection failures and stale quotes.</footer>
 </main>
 <script type="module">
 import { createChart, CrosshairMode } from 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/+esm';
 
 const SYMBOL='XAUTUSDT';
-const REST='https://fapi.binance.com/fapi/v1/klines';
-const WS='wss://fstream.binance.com/ws/xautusdt@kline_1m';
-const state={minutes:new Map(),socket:null,retry:null,stopped:false};
+const CONTRACT='XAUT_USDT';
+const FEEDS={
+ gate:{name:'Gate Futures',rest:'https://api.gateio.ws/api/v4/futures/usdt/candlesticks',ws:'wss://fx-ws.gateio.ws/v4/ws/usdt'},
+ binance:{name:'Binance Futures (fallback)',rest:'https://fapi.binance.com/fapi/v1/klines',ws:'wss://fstream.binance.com/ws/xautusdt@kline_1m'}
+};
+const state={minutes:new Map(),socket:null,retry:null,poll:null,health:null,stopped:false,
+ provider:'gate',lastDataAt:0,lastSocketAt:0,reconnectCount:0,connecting:false,historyLoaded:false};
 const el=id=>document.getElementById(id);
 const timeFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const fmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
@@ -141,40 +145,152 @@ function draw(){
 function status(s){el('status').textContent=s;}
 function error(msg){el('error').textContent=msg;el('error').style.display='block';}
 function clearError(){el('error').style.display='none';}
-async function loadHistory(){
- status('Loading history…');
- const url=new URL(REST);url.searchParams.set('symbol',SYMBOL);url.searchParams.set('interval','1m');url.searchParams.set('limit','1000');
+function parseGateRow(row){
+ // Gate Futures REST: t (epoch seconds), o/h/l/c, sum (quote turnover).
+ // Gate Futures websocket uses t/o/h/l/c/a and n=1m_XAUT_USDT.
+ const close=+row.c;
+ const quote=Number(row.sum??row.a??0);
+ const volume=Number.isFinite(quote)&&quote>=0&&close>0?quote/close:0;
+ return parseRow([Number(row.t)*1000,row.o,row.h,row.l,row.c,volume]);
+}
+function feedMessageAge(){
+ return state.lastDataAt?Math.round((Date.now()-state.lastDataAt)/1000):Infinity;
+}
+function noteData(){
+ state.lastDataAt=Date.now();
+ status('● '+FEEDS[state.provider].name+' live · 1m → 2m');
+}
+async function getHistory(provider=state.provider,limit=500){
+ const url=new URL(FEEDS[provider].rest);
+ if(provider==='gate'){
+  url.searchParams.set('contract',CONTRACT);
+  url.searchParams.set('interval','1m');
+  url.searchParams.set('limit',String(limit));
+ }else{
+  url.searchParams.set('symbol',SYMBOL);
+  url.searchParams.set('interval','1m');
+  url.searchParams.set('limit',String(limit));
+ }
  const response=await fetch(url,{cache:'no-store'});
- if(!response.ok)throw Error('Binance Futures historical request failed (HTTP '+response.status+').');
+ if(!response.ok)throw Error(FEEDS[provider].name+' HTTP '+response.status);
  const json=await response.json();
- if(!Array.isArray(json))throw Error('Binance returned an unexpected response: '+(json.msg||'no candle array'));
- for(const row of json)upsertMinute(parseRow(row));
- if(!state.minutes.size)throw Error('No XAUTUSDT candles were returned by Binance Futures.');
- draw();chart.timeScale().fitContent();clearError();
+ if(!Array.isArray(json)||!json.length)throw Error(FEEDS[provider].name+' returned no candles');
+ const parsed=json.map(row=>provider==='gate'?parseGateRow(row):parseRow(row)).filter(Boolean);
+ if(!parsed.length)throw Error('No valid 1-minute candles from '+FEEDS[provider].name);
+ return parsed;
+}
+let syncing=false;
+async function syncHistory(initial=false){
+ if(state.stopped||syncing)return;
+ syncing=true;
+ try{
+  if(initial)status('Loading '+FEEDS[state.provider].name+' history…');
+  const bars=await getHistory(state.provider,initial?500:120);
+  for(const bar of bars)upsertMinute(bar);
+  state.historyLoaded=true;
+  noteData();
+  draw();
+  if(initial)chart.timeScale().fitContent();
+  clearError();
+ }finally{syncing=false;}
+}
+function closeSocket(){
+ if(!state.socket)return;
+ const old=state.socket;state.socket=null;
+ old.onopen=old.onmessage=old.onclose=old.onerror=null;
+ old.close();
 }
 function connect(){
- if(state.stopped)return;
- status('Connecting live feed…');
- const ws=new WebSocket(WS);state.socket=ws;
- ws.onopen=()=>{status('● Live 1m → 2m');clearError();};
- ws.onmessage=evt=>{
-  try{
-   const data=JSON.parse(evt.data),k=data.k;
-   if(!k||k.s!==SYMBOL)return;
-   upsertMinute(parseRow([k.t,k.o,k.h,k.l,k.c,k.v]));
-   draw();
-  }catch(e){console.warn('Candle update ignored',e);}
+ if(state.stopped||state.connecting)return;
+ state.connecting=true;
+ closeSocket();
+ status('Connecting '+FEEDS[state.provider].name+' stream…');
+ const ws=new WebSocket(FEEDS[state.provider].ws);
+ state.socket=ws;
+ ws.onopen=()=>{
+  state.connecting=false;state.reconnectCount=0;
+  if(state.provider==='gate'){
+   ws.send(JSON.stringify({time:Math.floor(Date.now()/1000),
+    channel:'futures.candlesticks',event:'subscribe',payload:['1m',CONTRACT]}));
+  }
+  status('● '+FEEDS[state.provider].name+' connected');
  };
- ws.onerror=()=>{status('Feed connection error');};
+ ws.onmessage=event=>{
+  try{
+   const data=JSON.parse(event.data);
+   if(state.provider==='gate'){
+    if(data.event==='subscribe'&&data.error)throw Error('Gate subscription rejected');
+    if(data.channel!=='futures.candlesticks'||data.event!=='update')return;
+    let updated=false;
+    for(const row of (Array.isArray(data.result)?data.result:[])){
+     if(row.n!=='1m_'+CONTRACT)continue;
+     const m=parseGateRow(row);
+     if(m){upsertMinute(m);updated=true;}
+    }
+    if(!updated)return;
+   }else{
+    const k=data.k;
+    if(!k||k.s!==SYMBOL)return;
+    const m=parseRow([k.t,k.o,k.h,k.l,k.c,k.v]);
+    if(!m)return;
+    upsertMinute(m);
+   }
+   state.lastSocketAt=Date.now();
+   noteData();
+   clearError();draw();
+  }catch(e){console.warn('Live candle ignored',e);}
+ };
+ ws.onerror=()=>{status('WebSocket error · REST synchronization active');};
  ws.onclose=()=>{
-  if(state.stopped)return;
-  status('Reconnecting…');
+  state.connecting=false;
+  if(state.stopped||state.socket!==ws)return;
+  state.socket=null;
+  status('Reconnecting live candles…');
   clearTimeout(state.retry);
-  state.retry=setTimeout(async()=>{try{await loadHistory();}catch(e){error(e.message);}connect();},3000);
+  const delay=Math.min(30000,2000*Math.pow(2,Math.min(state.reconnectCount++,4)));
+  state.retry=setTimeout(()=>{if(!state.stopped){syncHistory().catch(()=>{});connect();}},delay);
  };
 }
-(async()=>{try{await loadHistory();connect();}catch(e){status('Market data unavailable');error(e.message);connect();}})();
-window.addEventListener('pagehide',()=>{state.stopped=true;clearTimeout(state.retry);state.socket?.close();resizeObserver.disconnect();});
+async function start(){
+ try{
+  await syncHistory(true);
+ }catch(gateError){
+  console.warn('Primary Gate Futures REST failed',gateError);
+  // Do not blend contracts from different venues within the same chart.
+  state.provider='binance';state.minutes.clear();state.historyLoaded=false;
+  try{await syncHistory(true);}
+  catch(binanceError){
+   // Binance is often geo-blocked. A Gate WebSocket may still be available
+   // when both REST endpoints fail; start it and build candles as messages arrive.
+   console.warn('Binance fallback REST failed',binanceError);
+   state.provider='gate';state.minutes.clear();
+   error('History unavailable from Gate ('+gateError.message+') or Binance ('+binanceError.message+'). Trying Gate live WebSocket directly.');
+  }
+ }
+ connect();
+ state.poll=setInterval(()=>{
+  if(state.stopped)return;
+  syncHistory().catch(e=>{
+   if(feedMessageAge()>75)error('Cannot refresh '+FEEDS[state.provider].name+' candles: '+e.message);
+  });
+ },20000);
+ state.health=setInterval(()=>{
+  if(state.stopped)return;
+  if(feedMessageAge()>75){
+   status('⚠ Price feed stale · reconnecting');
+   error('Last successful market update was '+(Number.isFinite(feedMessageAge())?feedMessageAge()+' seconds ago':'never')+'. Live prices are not available; do not use this as a current quote.');
+   if(!state.socket||state.socket.readyState===WebSocket.CLOSED)connect();
+  }
+ },10000);
+}
+start();
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&!state.stopped)syncHistory().catch(()=>{});
+});
+window.addEventListener('pagehide',()=>{
+ state.stopped=true;clearTimeout(state.retry);clearInterval(state.poll);
+ clearInterval(state.health);closeSocket();resizeObserver.disconnect();
+});
 </script>
 <script type="module" src="./paper-trading/agents-panel.js?v=3"></script>
 </body>
