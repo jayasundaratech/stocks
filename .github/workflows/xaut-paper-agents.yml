@@ -34,8 +34,10 @@ jobs:
 
       - name: Run OpenAI agent discussion and simulated execution
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4.1-mini' }}
+          AZURE_AI_API_KEY: ${{ secrets.AZURE_AI_API_KEY || secrets.ANTHROPIC_API_KEY || secrets.CLAUDE_API_KEY }}
+          AZURE_CLAUDE_ENDPOINT: https://rajaiagents.services.ai.azure.com/anthropic/v1/messages
+          AZURE_CLAUDE_MODEL: ${{ vars.AZURE_CLAUDE_MODEL || 'claude-fable-5-2' }}
+          OPENAI_EMBEDDING_API_KEY: ${{ secrets.OPENAI_EMBEDDING_API_KEY }}
           MAX_AGENT_CYCLES_PER_DAY: ${{ vars.MAX_AGENT_CYCLES_PER_DAY || '48' }}
           PAPER_STATE_PATH: paper-state/paper-trading/state.json
           PAPER_MEMORY_PATH: paper-state/paper-trading/memory.json
