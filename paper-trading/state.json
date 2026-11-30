@@ -1247,15 +1247,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 361816,
-    "output_tokens": 29672,
+    "input_tokens": 369762,
+    "output_tokens": 30225,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 137,
+    "calls": 139,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1438,
         "output_tokens": 190,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3840,
+        "output_tokens": 263,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4106,
+        "output_tokens": 290,
         "cached_input_tokens": 0
       }
     },
@@ -1267,16 +1277,16 @@
         "calls": 32
       },
       "Market Finder": {
-        "input_tokens": 116812,
-        "output_tokens": 7570,
+        "input_tokens": 120652,
+        "output_tokens": 7833,
         "cached_input_tokens": 0,
-        "calls": 31
+        "calls": 32
       },
       "Technical Reader": {
-        "input_tokens": 124934,
-        "output_tokens": 9082,
+        "input_tokens": 129040,
+        "output_tokens": 9372,
         "cached_input_tokens": 0,
-        "calls": 31
+        "calls": 32
       },
       "Trader": {
         "input_tokens": 63059,
@@ -1316,14 +1326,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T17:10:31.538621+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T17:10:39.606601+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.74,
         "reason": "Price is above both EMAs, but EMA9 leads EMA21 by just 0.54 USDT. The snapshot does not confirm a completed 2m close or show enough upside to justify a 0.30% stop after 0.12% costs. Macro headlines are cached and unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.82,
+        "reason": "2m close confirms a local break, but only $0.32 above 3627.69 despite 2.63x candle volume. No EMA9 retest or fresh capitulation wick. Structure is unconfirmed; buying at 3628.01 leaves ~0.12% to VWAP, barely covering costs."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.85,
+        "reason": "2m close 1796058600 cleared 3627.69 by $0.32 on 2.63x volume; VWAP is only 0.118% away vs 0.12% costs. No EMA retest or capitulation wick. 2m StochRSI is maxed; 3m/5m RSI >50, 15m/30m <50. The lone mature lead gained 0.089%; 28 archives averaged negative."
       }
     ],
     "decision": null
