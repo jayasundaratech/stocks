@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 638423,
-    "output_tokens": 51999,
+    "input_tokens": 647710,
+    "output_tokens": 52556,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 229,
+    "calls": 231,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1427,
         "output_tokens": 187,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4512,
+        "output_tokens": 326,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4775,
+        "output_tokens": 231,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 55
       },
       "Market Finder": {
-        "input_tokens": 208418,
-        "output_tokens": 14364,
+        "input_tokens": 212930,
+        "output_tokens": 14690,
         "cached_input_tokens": 0,
-        "calls": 54
+        "calls": 55
       },
       "Technical Reader": {
-        "input_tokens": 222624,
-        "output_tokens": 15665,
+        "input_tokens": 227399,
+        "output_tokens": 15896,
         "cached_input_tokens": 0,
-        "calls": 54
+        "calls": 55
       },
       "Trader": {
         "input_tokens": 117412,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:12:28.663252+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:12:35.559918+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.83,
         "reason": "Price > EMA9 > EMA21 and RSI 64.44 favor a long, but the snapshot does not confirm a completed 2m close or show enough price structure to judge reward against ~0.42% stop risk after costs. Fresh, verified macro context is missing."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.92,
+        "reason": "Both shorts have valid invalidations but net -0.0541% to 3625.30 against bullish structure. The volume breakout and wick rebound offer only 0.070% to 3630.24 vs 0.12% costs. The fresh 5m bull cross lacks confirmed 3m/2m follow-through; analogues are mixed."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "2m close 1796080200: both shorts have valid invalidations but net -0.0541% to 3625.30. The high-volume breakout and 5m bullish cross favor longs despite a 15m bearish cross, but the move to 3630.24 is only 0.070% vs 0.12% costs. Prior analogues were mixed."
       }
     ],
     "decision": null
