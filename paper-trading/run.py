@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 from rag import Memory
 from market_data import get_verified_minutes, summarize_market, get_native_timeframe
 from oscillators import analyze_multi_timeframe
-from patterns import analyze_setups
+from patterns import analyze_setups, audit_unreviewed_closed_candles
 from historical_patterns import study_historical_sequences
 from history_review import analyze_history
 
@@ -297,7 +297,7 @@ def compact_setup_context(review):
             {"kind": x.get("pattern"), "side": x.get("side"),
              "level": x.get("reference_level"), "invalid": x.get("invalidation_level"),
              "time": x.get("time")}
-            for x in review.get("candidates", [])[:5]
+            for x in review.get("candidates", [])[:8]
         ],
     }
 
@@ -540,6 +540,8 @@ def main():
         if len(two) < 30:
             raise RuntimeError("Not enough completed 2-minute candles")
         candle_time = two[-1]["time"]
+        s["unreviewed_2m_signal_audit"] = audit_unreviewed_closed_candles(
+            minutes, two, s.get("last_cycle_candle"))
         if s.get("last_cycle_candle") == candle_time:
             s["status"] = "waiting_for_new_candle"
             return
