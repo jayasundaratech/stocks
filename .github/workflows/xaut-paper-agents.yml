@@ -15,9 +15,16 @@ on:
       - 'paper-trading/oscillators.py'
       - 'paper-trading/rag.py'
   workflow_dispatch:
+    inputs:
+      auto_continue:
+        description: "Automatically queue another two-minute paper cycle after a successful run"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: xaut-paper-trader-state
@@ -27,7 +34,7 @@ jobs:
   paper-cycle:
     runs-on: ubuntu-latest
     environment: API
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - name: Checkout trading engine
         uses: actions/checkout@v4
@@ -75,3 +82,10 @@ jobs:
             git commit -m "paper: update XAUTUSDT account and agent discussion"
             git push origin HEAD:paper-state
           fi
+
+      - name: Queue next two-minute candle analysis using GitHub token
+        if: ${{ success() && vars.XAUT_SELF_CHAIN != 'false' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 code/paper-trading/chain_scheduler.py
