@@ -3,6 +3,8 @@ import importlib.util
 import os
 import pathlib
 import unittest
+import io
+import urllib.error
 from unittest.mock import patch
 
 path = pathlib.Path(__file__).with_name("run.py")
@@ -34,6 +36,23 @@ class AzureClaudeTests(unittest.TestCase):
         self.assertEqual(payload["model"], "claude-fable-5-2")
         self.assertEqual(payload["messages"][0]["role"], "user")
         self.assertNotIn("instructions", payload)
+
+    def test_http_400_error_exposes_code_without_leaking_secret(self):
+        secret = "sensitive-secret-key-123456789"
+        response = b'{"error":{"type":"invalid_request_error","message":"Invalid model deployment: sensitive-secret-key-123456789"}}'
+        http_error = urllib.error.HTTPError("https://example.com", 400, "Bad Request", {}, io.BytesIO(response))
+        with patch.dict(os.environ, {"AZURE_AI_API_KEY": secret}):
+            detail = trader.safe_provider_error(http_error)
+        self.assertIn("HTTP 400", detail)
+        self.assertIn("invalid_request_error", detail)
+        self.assertNotIn(secret, detail)
+        self.assertIn("[REDACTED]", detail)
+
+    def test_http_error_without_body(self):
+        http_error = urllib.error.HTTPError("https://example.com", 400, "Bad Request", {}, io.BytesIO(b"not-json"))
+        detail = trader.safe_provider_error(http_error)
+        self.assertIn("HTTP 400", detail)
+        self.assertIn("unreadable", detail)
 
     def test_missing_key_fails_closed(self):
         env = {"AZURE_AI_API_KEY": "", "ANTHROPIC_API_KEY": "", "CLAUDE_API_KEY": ""}
