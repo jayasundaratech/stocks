@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {nextAttemptMs,startLocalScheduler,INTERVAL_MS,OFFSET_MS} from './start-scheduler.mjs';
+import {nextAttemptMs,startLocalScheduler,resolveSchedulerCredentials,INTERVAL_MS,OFFSET_MS} from './start-scheduler.mjs';
 const epoch=Date.UTC(2026,10,30,15,20,0);
 assert.equal(INTERVAL_MS,120000);
 assert.equal(OFFSET_MS,12000);
@@ -7,6 +7,11 @@ assert.equal(nextAttemptMs(epoch),epoch+12000);
 assert.equal(nextAttemptMs(epoch+12000),epoch+132000);
 assert.equal(nextAttemptMs(epoch+130000),epoch+132000);
 assert.throws(()=>startLocalScheduler({}),/GITHUB_WORKFLOW_TOKEN/);
+assert.equal(resolveSchedulerCredentials({GITHUB_WORKFLOW_TOKEN:'local-secret-token'},
+  ()=>{throw Error('Should never invoke gh when env token exists');}).GITHUB_WORKFLOW_TOKEN,'local-secret-token');
+assert.equal(resolveSchedulerCredentials({},()=> 'gh-test-token-secure-12345').GITHUB_WORKFLOW_TOKEN,
+  'gh-test-token-secure-12345');
+assert.throws(()=>resolveSchedulerCredentials({},()=>{throw Error('Not logged in');}),/Sign in/);
 const calls=[],messages=[];
 const schedule=startLocalScheduler({GITHUB_WORKFLOW_TOKEN:'test-token-private'},{
   clock:()=>epoch+12000,
