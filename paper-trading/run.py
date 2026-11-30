@@ -210,6 +210,50 @@ def read_news():
     return items
 
 
+def compact_oscillator_context(frames):
+    """Preserve every timeframe's signal and freshness while omitting duplicate prose."""
+    output = {}
+    for timeframe in ("2m", "3m", "5m", "15m", "30m"):
+        f = frames.get(timeframe, {})
+        if f.get("status") != "ok":
+            output[timeframe] = {"status": f.get("status", "unavailable")}
+            continue
+        output[timeframe] = {
+            "rsi": f.get("rsi14"), "k": f.get("stoch_k"), "d": f.get("stoch_d"),
+            "prior_rsi": f.get("rsi_previous"),
+            "prior_k": f.get("stoch_k_previous"), "prior_d": f.get("stoch_d_previous"),
+            "signals": f.get("signals", []),
+            "candle": f.get("last_closed_candle"),
+        }
+    return output
+
+
+def compact_setup_context(review):
+    """Keep verifiable setup levels, directions and invalidation, not repetitive narratives."""
+    return {
+        "time": review.get("last_closed_candle"),
+        "vwap": review.get("utc_day_vwap"),
+        "structure": review.get("structure"),
+        "relative_volume": review.get("relative_volume"),
+        "candidates": [
+            {"kind": x.get("pattern"), "side": x.get("side"),
+             "level": x.get("reference_level"), "invalid": x.get("invalidation_level"),
+             "time": x.get("time")}
+            for x in review.get("candidates", [])[:5]
+        ],
+    }
+
+
+def compact_previous_agent(agent):
+    """Retain each agent's stance, confidence, concern and reason; drop transport metadata."""
+    return {
+        "agent": agent.get("agent"), "stance": agent.get("stance"),
+        "confidence": agent.get("confidence"),
+        "reason": str(agent.get("reason", ""))[:180],
+        "question": str(agent.get("question_to_team", ""))[:95],
+    }
+
+
 def llm(role, rules, context, usage=None):
     key = os.environ.get("AZURE_OPENAI_API_KEY")
     if not key:
@@ -225,15 +269,29 @@ def llm(role, rules, context, usage=None):
     response = request_json(OPENAI_ENDPOINT, headers={
         "api-key": key, "Content-Type": "application/json"},
         payload={"model": MODEL, "instructions": prompt,
-                 "input": json.dumps(context, ensure_ascii=False),
-                 "max_output_tokens": 1200, "store": False}, timeout=75)
+                 "input": json.dumps(context, ensure_ascii=False, separators=(",", ":")),
+                 "max_output_tokens": 900, "store": False}, timeout=75)
     if usage is not None:
-        stats = response.get("usage", {})
-        usage["input_tokens"] = usage.get("input_tokens", 0) + int(stats.get("input_tokens", 0))
-        usage["output_tokens"] = usage.get("output_tokens", 0) + int(stats.get("output_tokens", 0))
-        usage["cached_input_tokens"] = usage.get("cached_input_tokens", 0) + int(stats.get("input_tokens_details", {}).get("cached_tokens", 0))
-        usage["cache_creation_input_tokens"] = usage.get("cache_creation_input_tokens", 0) + 0
+        stats = response.get("usage") or {}
+        inp = int(stats.get("input_tokens") or 0)
+        out = int(stats.get("output_tokens") or 0)
+        cached = int((stats.get("input_tokens_details") or {}).get("cached_tokens") or 0)
+        usage["input_tokens"] = usage.get("input_tokens", 0) + inp
+        usage["output_tokens"] = usage.get("output_tokens", 0) + out
+        usage["cached_input_tokens"] = usage.get("cached_input_tokens", 0) + cached
         usage["calls"] = usage.get("calls", 0) + 1
+        # Historical totals are unchanged. From this deployment onward, every
+        # completed model response is attributed to its actual named role.
+        by_agent = usage.setdefault("by_agent", {})
+        record = by_agent.setdefault(role, {"input_tokens": 0, "output_tokens": 0,
+                                            "cached_input_tokens": 0, "calls": 0})
+        record["input_tokens"] += inp
+        record["output_tokens"] += out
+        record["cached_input_tokens"] += cached
+        record["calls"] += 1
+        last_cycle = usage.setdefault("last_cycle_by_agent", {})
+        last_cycle[role] = {"input_tokens": inp, "output_tokens": out,
+                            "cached_input_tokens": cached}
     pieces = []
     for item in response.get("output", []):
         for part in item.get("content", []):
@@ -469,11 +527,15 @@ def main():
                                   "unrealized_price_pct": round(100 * ((mark/current_position["entry"] - 1) * (1 if current_position["side"] == "LONG" else -1)), 3)}
                                   if current_position else None)}
         context_base = {"symbol": "XAUTUSDT", "timeframe": "2m",
-                        "market_data_provenance": {k:v for k,v in provenance.items() if k not in ("fallback_errors",)},
+                        "market_source": provenance["provider"],
+                        "market_type": provenance["market_type"],
                         "market": market, "portfolio": portfolio}
         # Role-specific retrieval augmentation: do not send all news or 35 candles
         # to every agent. In particular the Trader only receives compact votes.
         usage = s["token_usage"]
+        usage["last_cycle_by_agent"] = {}
+        compact_oscillators = compact_oscillator_context(oscillators)
+        compact_setups = compact_setup_context(setup_review)
         messages = []
         publish_agent_progress(s, "analyst_running")
         analyst_context = {**context_base, "news_status": news_status,
@@ -486,31 +548,31 @@ def main():
                             analyst_context, usage))
         publish_agent_progress(s, "market_finder_running", messages)
         finder_context = {**context_base, "verified_market_analytics": summarize_market(minutes),
-                          "closed_candle_setup_review": setup_review,
-                          "multi_timeframe_oscillators": oscillators,
-                          "candles_2m": compact_bars(two, 10),
+                          "closed_candle_setup_review": compact_setups,
+                          "multi_timeframe_oscillators": compact_oscillators,
+                          "candles_2m": compact_bars(two, 8),
                           "candles_columns": "epoch_s,open,high,low,close,volume",
-                          "previous_agent": messages[-1],
-                          "relevant_memory": memory.retrieve("Market Finder")}
+                          "previous_agent": compact_previous_agent(messages[-1]),
+                          "relevant_memory": memory.retrieve("Market Finder", top_k=1, max_chars=180)}
         messages.append(llm("Market Finder",
                             "Classify regime with actual candles, support/resistance and lower highs/lows. Check 2m/3m/5m/15m/30m RSI14 and StochRSI14,14,3,3, especially opposing timeframe momentum, confirmed divergence and K/D crosses. Oscillator extremes alone are never entries. Independently examine the supplied closed-candle VWAP rejections, EMA pullbacks and market-structure candidates. A candidate is not proof of an entry. Reply to Analyst and flag contradictory evidence.",
                             finder_context, usage))
         publish_agent_progress(s, "technical_reader_running", messages)
         technician_context = {**context_base, "verified_market_analytics": summarize_market(minutes),
-                              "closed_candle_setup_review": setup_review,
-                              "multi_timeframe_oscillators": oscillators,
-                              "candles_2m": compact_bars(two, 16),
+                              "closed_candle_setup_review": compact_setups,
+                              "multi_timeframe_oscillators": compact_oscillators,
+                              "candles_2m": compact_bars(two, 8),
                               "candles_columns": "epoch_s,open,high,low,close,volume",
-                              "previous_agents": messages[-2:],
-                              "relevant_memory": memory.retrieve("Technical Reader")}
+                              "previous_agents": [compact_previous_agent(x) for x in messages[-2:]],
+                              "relevant_memory": memory.retrieve("Technical Reader", top_k=1, max_chars=180)}
         messages.append(llm("Technical Reader",
                             "Analyze RSI14 and StochRSI (14 RSI, 14 stochastic, 3 K, 3 D) on closed 2, 3, 5, 15 and 30-minute candles: RSI 70/30 extremes, Stoch 80/20 zones, K/D crossover and confirmed price-vs-RSI pivot divergence. Compare multiple timeframes for continuation vs reversal. Do not invent insufficient/stale readings; combine anomalies with candle, VWAP and trend evidence. Explicitly review each supplied closed 2m candle candidate: VWAP rejection, EMA9/21 pullback rejection, wick/body confirmation and lower-high/lower-low market structure. Assess volume confirmation, trend alignment, invalidation price, possible reward relative to 0.3% protective stop and fees. Highlight uncertain or stale setups; no forced BUY/SELL. If a position is open, evaluate continuation versus reversal. Challenge other agents.",
                             technician_context, usage))
         publish_agent_progress(s, "trader_running", messages)
-        trader_context = {**context_base, "previous_agents": messages,
-                          "closed_candle_setup_review": setup_review,
-                          "multi_timeframe_oscillators": oscillators,
-                          "relevant_memory": memory.retrieve("Trader"),
+        trader_context = {**context_base, "previous_agents": [compact_previous_agent(x) for x in messages],
+                          "closed_candle_setup_review": compact_setups,
+                          "multi_timeframe_oscillators": compact_oscillators,
+                          "relevant_memory": memory.retrieve("Trader", top_k=1, max_chars=180),
                           "recent_closed_results": [{"side": x["side"],
                                                       "net": round(x["net_after_exit_fee"], 3),
                                                       "reason": x["reason"]}
