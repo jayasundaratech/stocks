@@ -316,7 +316,12 @@ def compact_setup_context(review):
         "candidates": [
             {"kind": x.get("pattern"), "side": x.get("side"),
              "entry": x.get("price"), "level": x.get("reference_level"), "invalid": x.get("invalidation_level"),
-             "invalidation_correct_side": ((x.get("invalidation_level") < x.get("price")) if x.get("side") == "BUY" else (x.get("invalidation_level") > x.get("price")) if x.get("side") == "SELL" else False),
+             "invalidation_correct_side": (
+                 isinstance(x.get("invalidation_level"), (int, float)) and
+                 isinstance(x.get("price"), (int, float)) and
+                 (x["invalidation_level"] < x["price"] if x.get("side") == "BUY" else
+                  x["invalidation_level"] > x["price"] if x.get("side") == "SELL" else False)
+             ),
              "volume_ratio": x.get("relative_volume"),
              "time": x.get("time")}
             for x in review.get("candidates", [])[:8]
