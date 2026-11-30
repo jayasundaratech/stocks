@@ -160,6 +160,19 @@ def publish_agent_progress(s, stage, completed=None, decision=None):
         print("Progress publication unavailable: " + type(exc).__name__, file=sys.stderr)
 
 
+def ai_cooldown_remaining(state, now_dt):
+    """Bound paid retries after three consecutive failed AI discussions."""
+    if int(state.get("consecutive_ai_errors") or 0) < 3:
+        return 0
+    try:
+        at = dt.datetime.fromisoformat(state["last_ai_error_at"])
+        if at.tzinfo is None:
+            return 0
+        return max(0, round(1800 - (now_dt - at).total_seconds()))
+    except (ValueError, KeyError, TypeError):
+        return 0
+
+
 def get_minutes():
     """Return exchange-validated market bars and provenance for all agents."""
     return get_verified_minutes()
@@ -531,6 +544,7 @@ def main():
     s["last_trigger_event"] = os.environ.get("PAPER_TRIGGER_EVENT", "local")
     s.setdefault("token_usage", {"input_tokens": 0, "output_tokens": 0,
                                  "cached_input_tokens": 0, "cache_creation_input_tokens": 0, "calls": 0})
+    ai_phase_started = False
     try:
         minutes, provenance = get_minutes()
         s["market_source"] = provenance
@@ -638,6 +652,20 @@ def main():
                           selection_reason)
             return
 
+        cooldown_seconds = ai_cooldown_remaining(s, utcnow())
+        if cooldown_seconds:
+            s["status"] = "ai_provider_cooldown"
+            s["last_scanner_decision"]["agents_called"] = False
+            s["last_scanner_decision"]["reason"] = "ai_provider_cooldown"
+            s["entry_signal_audit"]["review"] = "ai_provider_cooldown"
+            s["entry_signal_audit"]["reason"] = (
+                "Three consecutive AI-cycle failures; pausing paid retries for " +
+                str(cooldown_seconds) + " more seconds."
+            )
+            record_review(s, setup_review, [], "NOT_CALLED", s["status"],
+                          s["entry_signal_audit"]["reason"])
+            return
+
         news, news_status = memory.cached_news(read_news)
         memory.add([{"kind": "news", "text": h["title"] + " (" + h["published"] + ")",
                      "url": h["url"]} for h in news if h.get("title")])
@@ -687,6 +715,7 @@ def main():
         }
         compact_setups = compact_setup_context(setup_review)
         messages = []
+        ai_phase_started = True
         publish_agent_progress(s, "analyst_running")
         analyst_context = {**context_base, "news_status": news_status,
                            "headlines": [{"title": h["title"][:145],
@@ -789,6 +818,7 @@ def main():
                       s["entry_signal_audit"]["reason"])
         s["last_cycle_candle"] = candle_time
         s["last_ai_review_at"] = now
+        s["consecutive_ai_errors"] = 0
         s["cycles_today"] += 1
         s["status"] = outcome
         publish_agent_progress(s, "completed", messages, action)
@@ -805,6 +835,9 @@ def main():
                          + " regime: " + messages[1]["reason"][:110]
                          + " technical: " + messages[2]["reason"][:110]}])
     except Exception as e:
+        if ai_phase_started:
+            s["consecutive_ai_errors"] = int(s.get("consecutive_ai_errors") or 0) + 1
+            s["last_ai_error_at"] = now
         s["last_run"], s["status"], s["error"] = now, "error_no_new_trade", str(e)[:500]
         publish_agent_progress(s, "failed", [], None)
         print("FAIL CLOSED:", str(e), file=sys.stderr)
