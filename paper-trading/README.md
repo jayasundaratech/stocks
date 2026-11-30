@@ -28,6 +28,21 @@ This is a **simulation**. The code has **no exchange trading/order endpoint**, n
 
 Scheduled GitHub workflows are **not guaranteed to run exactly on schedule**. This is not suitable for production or live two-minute execution. Its 5-minute cadence creates gaps between observed price ticks; stops are evaluated on completed 1-minute candles fetched since the prior run. If the gap exceeds the retained 500 candles, older unobserved fills are unknown. Do not interpret simulated fills as exchange execution.
 
+## Verified market data / analytics failover
+
+The AI agents no longer depend on Binance alone. `market_data.py` requests **actual XAUTUSDT or XAUT_USDT exchange candles**, in this priority order:
+
+1. **Bybit USDT-margined XAUTUSDT perpetual**, public V5 `/v5/market/kline` (category `linear`).
+2. **Gate XAUT_USDT USDT perpetual**, public `/api/v4/futures/usdt/candlesticks`.
+3. **Binance USDⓈ-M XAUTUSDT**, public `/fapi/v1/klines` (optional).
+4. **Gate XAUT_USDT spot**, public `/api/v4/spot/candlesticks`, for **AI analysis only**. No leveraged paper entries are placed with a spot-only source.
+
+The market source is always recorded in `state.json` as `market_source` and displayed on the chart. The adapter rejects missing/invalid symbols, non-finite values, stale price series, and candle gaps. It does not substitute gold XAU/USD or PAXG when XAUT is requested. When multiple accepted markets are reachable it compares recent prices and fails closed on materially inconsistent or misaligned feeds (1.5% price tolerance, 3-minute timestamp tolerance). A single valid futures feed can be used without corroboration, but the dashboard labels that fact.
+
+The Market Finder is provided **deterministically calculated analytics** based on validated exchange candles: 5/15/30-minute returns, 14-bar true range, 20-minute breakout band, relative-volume ratio, and a preliminary trend classification. Technical Reader sees these metrics and a compact candle history. AI narratives are not treated as market prices or source of OHLCV.
+
+**Safety:** If market data fails, no AI-generated trading action is executed. A position's original exchange source is retained to avoid silently simulating stops against a different venue. The job now exits nonzero on market-data/AI error, while still persisting the error state to the `paper-state` branch. Public exchange data may remain blocked from GitHub-hosted runners due to network restrictions and provider changes. A published API route does not guarantee a market remains listed or available in every jurisdiction.
+
 ## Collaboration
 
 The engine calls four separate Azure-hosted Claude roles sequentially. Their discussion transcript is exposed in the chart read-only:
