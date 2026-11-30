@@ -248,11 +248,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 47558,
-    "output_tokens": 5012,
+    "input_tokens": 49559,
+    "output_tokens": 5187,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 27,
+    "calls": 28,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1254,
@@ -267,6 +267,11 @@
       "Technical Reader": {
         "input_tokens": 3804,
         "output_tokens": 313,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 2001,
+        "output_tokens": 175,
         "cached_input_tokens": 0
       }
     },
@@ -290,10 +295,10 @@
         "calls": 4
       },
       "Trader": {
-        "input_tokens": 4322,
-        "output_tokens": 442,
+        "input_tokens": 6323,
+        "output_tokens": 617,
         "cached_input_tokens": 0,
-        "calls": 3
+        "calls": 4
       }
     }
   },
@@ -327,8 +332,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T15:16:30.086532+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T15:16:33.986639+00:00",
+    "stage": "risk_engine_running",
     "completed": [
       {
         "agent": "Analyst",
@@ -347,9 +352,15 @@
         "stance": "HOLD",
         "confidence": 0.88,
         "reason": "Below VWAP/EMA9 but above EMA21 on weak 2m volume. 2m StochRSI oversold; 3m bearish divergence. 5m bearish exit at 1796051700 lacks follow-through; 15m RSI <50, 30m bullish cross. Early 2m/3m analogues: 20/32 down at 15m; only 1 mature lead match."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.89,
+        "reason": "Flat. Price is inside the EMA band on 0.20x volume. The 5m bearish lead lacks confirmed 3m/2m follow-through; 30m momentum turned up. At 15m, 20/32 archived matches fell, but 12 rose; one rose 0.181% by 30m."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
