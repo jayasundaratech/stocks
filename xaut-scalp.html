@@ -177,6 +177,8 @@ async function getHistory(provider=state.provider,limit=500){
  if(!Array.isArray(json)||!json.length)throw Error(FEEDS[provider].name+' returned no candles');
  const parsed=json.map(row=>provider==='gate'?parseGateRow(row):parseRow(row)).filter(Boolean);
  if(!parsed.length)throw Error('No valid 1-minute candles from '+FEEDS[provider].name);
+ const newest=Math.max(...parsed.map(x=>x.time));
+ if(Date.now()-newest>180000)throw Error(FEEDS[provider].name+' price data is stale ('+Math.round((Date.now()-newest)/1000)+' sec old)');
  return parsed;
 }
 let syncing=false;
@@ -207,7 +209,9 @@ function connect(){
  status('Connecting '+FEEDS[state.provider].name+' stream…');
  const ws=new WebSocket(FEEDS[state.provider].ws);
  state.socket=ws;
+ const connectionTimeout=setTimeout(()=>{if(ws.readyState===WebSocket.CONNECTING)ws.close();},15000);
  ws.onopen=()=>{
+  clearTimeout(connectionTimeout);
   state.connecting=false;state.reconnectCount=0;
   if(state.provider==='gate'){
    ws.send(JSON.stringify({time:Math.floor(Date.now()/1000),
@@ -242,6 +246,7 @@ function connect(){
  };
  ws.onerror=()=>{status('WebSocket error · REST synchronization active');};
  ws.onclose=()=>{
+  clearTimeout(connectionTimeout);
   state.connecting=false;
   if(state.stopped||state.socket!==ws)return;
   state.socket=null;
