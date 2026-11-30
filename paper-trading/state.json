@@ -1079,14 +1079,51 @@
       "decision": "HOLD",
       "result": "hold_or_consensus_rejected",
       "news_status": "fresh"
+    },
+    {
+      "time": "2026-11-30T16:52:18.154466+00:00",
+      "candle_time": 1796057400000,
+      "agents": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.78,
+          "reason": "Price is below both EMAs and RSI 40.18 favors shorts, but price is only 0.79 below EMA9. No prior closed-candle low confirms a breakdown or shows room for a short after 0.12% roundtrip costs. Verified macro data is missing.",
+          "question_to_team": "Can you share the last few completed Gate XAUTUSDT 2m candles and the nearest support to assess a short's reward after costs?"
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.87,
+          "reason": "Below VWAP/EMAs with lower highs/lows, but 3617.31 was reclaimed on a wick and is only 0.07% away vs 0.12% costs. No volume-confirmed break. The 2m bull cross lacks 3m follow-through against a bearish 5m cross; setup candle volume was 0.31x.",
+          "question_to_team": "Analyst, what support lies below 3617.31? Would a volume-backed 2m close below that low leave enough room for a short after costs and a 0.30% stop?"
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.89,
+          "reason": "Below VWAP/EMAs, but the 1796057160 wick low (3617.31) held, only 0.07% away vs 0.12% costs. The 5m bear cross at 1796057400 lacks 3m follow-through; 2m crossed up at 1796057520 on 0.314x volume. Archived 15m cases: 14 down, 5 up; mean -0.081%.",
+          "question_to_team": "If a volume-backed 2m candle closes below 3617.31, where is the next confirmed support, and does it leave at least 1:1 reward/risk after costs with the 0.30% stop?"
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.9,
+          "reason": "Bearish structure, but the 2m candle held 3617.31 on 0.314x volume. Support is 0.071% away vs. 0.12% costs. Of 19 analogues, 5 rose at 15m and the mean drop was only 0.081%. No confirmed breakdown or reversal.",
+          "question_to_team": "Where is the next confirmed support below 3617.31, and would a volume-backed 2m close below that level leave enough downside versus the 0.30% stop after costs?"
+        }
+      ],
+      "decision": "HOLD",
+      "result": "hold_or_consensus_rejected",
+      "news_status": "cached"
     }
   ],
-  "last_cycle_candle": 1796057280000,
+  "last_cycle_candle": 1796057400000,
   "last_processed_minute": 1796057460000,
-  "cycles_today": 30,
+  "cycles_today": 31,
   "day": "2026-11-30",
   "day_start_equity": 1000.0,
-  "status": "analysis_in_progress",
+  "status": "hold_or_consensus_rejected",
   "last_run": "2026-11-30T16:52:18.154466+00:00",
   "last_price": 3619.89,
   "error": null,
@@ -1099,11 +1136,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 322565,
-    "output_tokens": 26518,
+    "input_tokens": 324760,
+    "output_tokens": 26663,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 123,
+    "calls": 124,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1439,
@@ -1118,6 +1155,11 @@
       "Technical Reader": {
         "input_tokens": 3967,
         "output_tokens": 317,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 2195,
+        "output_tokens": 145,
         "cached_input_tokens": 0
       }
     },
@@ -1141,10 +1183,10 @@
         "calls": 28
       },
       "Trader": {
-        "input_tokens": 54043,
-        "output_tokens": 5822,
+        "input_tokens": 56238,
+        "output_tokens": 5967,
         "cached_input_tokens": 0,
-        "calls": 27
+        "calls": 28
       }
     }
   },
@@ -1155,7 +1197,7 @@
     "max_embed_batches_per_day": 8,
     "embedding_tokens": 0,
     "embedding_requests": 0,
-    "retrievals": 120,
+    "retrievals": 124,
     "embedding_errors": 0
   },
   "market_source": {
@@ -1178,8 +1220,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T16:52:33.148980+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T16:52:36.052937+00:00",
+    "stage": "completed",
     "completed": [
       {
         "agent": "Analyst",
@@ -1198,9 +1240,15 @@
         "stance": "HOLD",
         "confidence": 0.89,
         "reason": "Below VWAP/EMAs, but the 1796057160 wick low (3617.31) held, only 0.07% away vs 0.12% costs. The 5m bear cross at 1796057400 lacks 3m follow-through; 2m crossed up at 1796057520 on 0.314x volume. Archived 15m cases: 14 down, 5 up; mean -0.081%."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.9,
+        "reason": "Bearish structure, but the 2m candle held 3617.31 on 0.314x volume. Support is 0.071% away vs. 0.12% costs. Of 19 analogues, 5 rose at 15m and the mean drop was only 0.081%. No confirmed breakdown or reversal."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
@@ -9005,7 +9053,30 @@
     "at": "2026-11-30T16:52:18.154466+00:00",
     "signal_candle": 1796057400000,
     "candidates": [],
-    "review": "pending_agent_consensus",
-    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+    "review": "hold_or_consensus_rejected",
+    "reason": "No confirmed current-candle setup; Trader chose HOLD.",
+    "agent_votes": [
+      {
+        "agent": "Analyst",
+        "stance": "HOLD",
+        "confidence": 0.78
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.87
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.89
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.9
+      }
+    ],
+    "technical_supporters": []
   }
 }
