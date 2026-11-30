@@ -191,12 +191,18 @@ function render(s, sourceLabel='GitHub API'){
       const wrap=element('div','agent-table-wrap');
       const table=element('table','agent-table');
       const headings=element('tr');
-      ['5m event (UTC)','Lead pattern','5m RSI / K / D','3m afterward','2m afterward','15m directional move','Follow-up'].forEach(x=>headings.append(element('th','',x)));
+      ['5m event (UTC)','Lead pattern','5m RSI / K / D','3m RSI / K changes','2m RSI / K changes','15m directional move','Follow-up'].forEach(x=>headings.append(element('th','',x)));
       table.append(headings);
       for(const record of examples.slice(-6).reverse()){
         const lead=record.lead||{};
         const follow=record.followers_after_lead||{};
-        const getFollower=tf=>(follow[tf]||[]).map(x=>x.signal+' · '+new Date(x.at).toISOString().slice(11,16)).join(', ')||'No matching cross';
+        const getFollower=tf=>{
+          const trajectory=record.follower_momentum_change?.[tf];
+          const changes=trajectory?.status==='observed'?
+            'Δ RSI '+fmt(trajectory.rsi_delta,1)+' · Δ K '+fmt(trajectory.k_delta,1):'Not available';
+          const crosses=(follow[tf]||[]).map(x=>x.signal.replace(/_/g,' ')).join(', ');
+          return changes+(crosses?' · '+crosses:'');
+        };
         const outcome=record.historical_outcome?.horizons?.['15m']?.directional_return_pct;
         const row=element('tr','');
         [new Date(record.time).toISOString().replace('T',' ').slice(0,16),
