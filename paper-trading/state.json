@@ -1153,14 +1153,51 @@
       "decision": "HOLD",
       "result": "hold_or_consensus_rejected",
       "news_status": "cached"
+    },
+    {
+      "time": "2026-11-30T16:56:30.405294+00:00",
+      "candle_time": 1796057640000,
+      "agents": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.81,
+          "reason": "Price is $0.30 above EMA21, leaving a short unconfirmed despite EMA9 below EMA21. That narrow reclaim doesn't establish a long with room beyond 0.12% roundtrip costs. Current macro context is unverified.",
+          "question_to_team": "Can you confirm a completed 2m close and identify nearby support or resistance that leaves room for a favorable trade after costs?"
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.85,
+          "reason": "Closed 2m barely reclaimed EMA21; range intact and setup volume 0.49x. The 3m bull cross preceded the 5m lead, so it isn't follow-through. No confirmed wick reversal. After costs, room to VWAP is ~0.14% long and to range support ~0.03% short.",
+          "question_to_team": "Analyst, the 2m close is confirmed. Even without an EMA crossover, can the next closed candle clear 3624.43 on stronger volume and give us a tighter, defensible invalidation?"
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.87,
+          "reason": "3m bull cross/divergence (1796057640000) preceded the 5m cross (1796057700000). 2m barely reclaimed EMA21 on 0.49x volume; $3624.43 resistance is +0.03% vs 0.12% costs. Below VWAP, 15m RSI 43, 30m bearish cross. 15m analogues: 9 up/6 down.",
+          "question_to_team": "Does the next closed 2m candle clear $3624.43 on stronger volume or reject EMA21, with a clear invalidation and enough room after costs in either direction?"
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.88,
+          "reason": "2m barely reclaimed EMA21 on 0.49x volume, leaving no confirmed short. Long resistance is 0.03% away vs 0.12% costs. 3m crossed before 5m, with no confirmed follow-through. Matched cases averaged +0.018% at 15m; a recent match fell 0.31%.",
+          "question_to_team": "Does the next closed 2m candle break $3624.43 on stronger volume or reject EMA21? What target and invalidation leave favorable reward/risk after 0.12% costs?"
+        }
+      ],
+      "decision": "HOLD",
+      "result": "hold_or_consensus_rejected",
+      "news_status": "cached"
     }
   ],
-  "last_cycle_candle": 1796057520000,
+  "last_cycle_candle": 1796057640000,
   "last_processed_minute": 1796057700000,
-  "cycles_today": 32,
+  "cycles_today": 33,
   "day": "2026-11-30",
   "day_start_equity": 1000.0,
-  "status": "analysis_in_progress",
+  "status": "hold_or_consensus_rejected",
   "last_run": "2026-11-30T16:56:30.405294+00:00",
   "last_price": 3623.36,
   "error": null,
@@ -1173,11 +1210,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 346326,
-    "output_tokens": 28400,
+    "input_tokens": 348541,
+    "output_tokens": 28550,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 131,
+    "calls": 132,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1439,
@@ -1192,6 +1229,11 @@
       "Technical Reader": {
         "input_tokens": 4412,
         "output_tokens": 376,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 2215,
+        "output_tokens": 150,
         "cached_input_tokens": 0
       }
     },
@@ -1215,10 +1257,10 @@
         "calls": 30
       },
       "Trader": {
-        "input_tokens": 58513,
-        "output_tokens": 6112,
+        "input_tokens": 60728,
+        "output_tokens": 6262,
         "cached_input_tokens": 0,
-        "calls": 29
+        "calls": 30
       }
     }
   },
@@ -1229,7 +1271,7 @@
     "max_embed_batches_per_day": 8,
     "embedding_tokens": 0,
     "embedding_requests": 0,
-    "retrievals": 128,
+    "retrievals": 132,
     "embedding_errors": 0
   },
   "market_source": {
@@ -1252,8 +1294,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T16:56:43.820207+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T16:56:47.573904+00:00",
+    "stage": "completed",
     "completed": [
       {
         "agent": "Analyst",
@@ -1272,9 +1314,15 @@
         "stance": "HOLD",
         "confidence": 0.87,
         "reason": "3m bull cross/divergence (1796057640000) preceded the 5m cross (1796057700000). 2m barely reclaimed EMA21 on 0.49x volume; $3624.43 resistance is +0.03% vs 0.12% costs. Below VWAP, 15m RSI 43, 30m bearish cross. 15m analogues: 9 up/6 down."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.88,
+        "reason": "2m barely reclaimed EMA21 on 0.49x volume, leaving no confirmed short. Long resistance is 0.03% away vs 0.12% costs. 3m crossed before 5m, with no confirmed follow-through. Matched cases averaged +0.018% at 15m; a recent match fell 0.31%."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
@@ -9267,8 +9315,31 @@
     "at": "2026-11-30T16:56:30.405294+00:00",
     "signal_candle": 1796057640000,
     "candidates": [],
-    "review": "pending_agent_consensus",
-    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+    "review": "hold_or_consensus_rejected",
+    "reason": "No confirmed current-candle setup; Trader chose HOLD.",
+    "agent_votes": [
+      {
+        "agent": "Analyst",
+        "stance": "HOLD",
+        "confidence": 0.81
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.85
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.87
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.88
+      }
+    ],
+    "technical_supporters": []
   },
   "entry_audit_history": [
     {
@@ -9300,6 +9371,36 @@
       "decision": "HOLD",
       "outcome": "hold_or_consensus_rejected",
       "reason": "No confirmed current-candle setup; Trader chose HOLD."
+    },
+    {
+      "signal_candle": 1796057640000,
+      "signal_closed_at": 1796057760000,
+      "entries": [],
+      "agent_votes": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.81
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.85
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.87
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.88
+        }
+      ],
+      "decision": "HOLD",
+      "outcome": "hold_or_consensus_rejected",
+      "reason": "No confirmed current-candle setup; Trader chose HOLD."
     }
   ],
   "last_scan_candle": 1796057640000,
@@ -9319,5 +9420,6 @@
       "reason": "first_ai_review",
       "patterns": []
     }
-  ]
+  ],
+  "last_ai_review_at": "2026-11-30T16:56:30.405294+00:00"
 }
