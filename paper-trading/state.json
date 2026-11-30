@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 504326,
-    "output_tokens": 41398,
+    "input_tokens": 512057,
+    "output_tokens": 42133,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 185,
+    "calls": 187,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1433,
         "output_tokens": 157,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3738,
+        "output_tokens": 316,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3993,
+        "output_tokens": 419,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 44
       },
       "Market Finder": {
-        "input_tokens": 164290,
-        "output_tokens": 11192,
+        "input_tokens": 168028,
+        "output_tokens": 11508,
         "cached_input_tokens": 0,
-        "calls": 43
+        "calls": 44
       },
       "Technical Reader": {
-        "input_tokens": 175602,
-        "output_tokens": 12393,
+        "input_tokens": 179595,
+        "output_tokens": 12812,
         "cached_input_tokens": 0,
-        "calls": 43
+        "calls": 44
       },
       "Trader": {
         "input_tokens": 90207,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T18:10:30.790435+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T18:10:41.038937+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.84,
         "reason": "Price is below both EMAs, but EMA9 remains above EMA21 and RSI is near neutral at 48.1. The snapshot shows neither a confirmed breakdown nor a reclaim. No verified macro update is supplied."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.88,
+        "reason": "The closed 2m candle rejected EMA21 and extended lower lows, but did not retest VWAP. No range break or capitulation wick. The bearish 5m lead lacks follow-through; 2m is oversold. The range floor offers 0.15% gross, just 0.03% after costs."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.89,
+        "reason": "2m 1796062080000 rejected EMA21 at 1.46x volume but did not test VWAP or break the range. The bearish 5m lead lacks confirmed follow-through; 2m is oversold and 30m Stoch crossed bullish. Short to 3622.96 nets ~0.034% vs ~0.42% risk at the protective stop."
       }
     ],
     "decision": null
