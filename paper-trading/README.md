@@ -14,14 +14,14 @@ This is a **simulation**. The code has **no exchange trading/order endpoint**, n
 | Trading instrument | XAUTUSDT (Binance USDⓈ-M futures **market data only**) |
 | Chart / indicators | Completed 2-minute bars reconstructed from 1-minute Binance futures candles |
 | Backend schedule | Every 5 minutes nominally (GitHub Actions minimum); actual execution can be late |
-| LLM | OpenAI Responses API, default `gpt-4.1-mini` |
+| LLM | Microsoft Foundry Claude Messages API, deployment `claude-fable-5-2` |
 | AI budget guard | Up to 48 four-agent cycles / UTC day, configurable |
 | Persistence | Separate `paper-state` Git branch |
 
 ## Set up
 
-1. Open GitHub repository **Settings → Secrets and variables → Actions → Secrets → New repository secret**. Add `OPENAI_API_KEY` with your OpenAI API key. **Do not put keys into JavaScript, JSON files, commits, issues, or messages.**
-2. Optionally set repository **Actions variables** `OPENAI_MODEL` and `MAX_AGENT_CYCLES_PER_DAY`. The default budget allows at most 48 cycles/day; **each cycle calls the model four times**, so APIs incur real charges even though trades are simulated.
+1. In GitHub Actions Secrets, store the Azure Foundry key as `AZURE_AI_API_KEY` (preferred), `ANTHROPIC_API_KEY`, or `CLAUDE_API_KEY`. If your existing secret has a different name, rename it to one of those. Never commit secrets.
+2. The Claude endpoint is `https://rajaiagents.services.ai.azure.com/anthropic/v1/messages`; deployment is `claude-fable-5-2` (override with Actions variable `AZURE_CLAUDE_MODEL`). `MAX_AGENT_CYCLES_PER_DAY` still defaults to 48, and each cycle uses four billed model calls.
 3. Ensure repository Settings → Actions → General → **Workflow permissions** allow **Read and write permissions** for the workflow's scoped `contents: write` grant, and the `paper-state` branch accepts the workflow's commits. Keep branch protections compatible.
 4. Open **Actions → XAUTUSDT Four-Agent Paper Trader → Run workflow** for the first test. Then check its logs and confirm `paper-trading/state.json` updates on the `paper-state` branch.
 5. Visit the [2-minute chart](../xaut-scalp.html) to see account equity, collaborative reports, recent simulated trades and error state.
@@ -30,7 +30,7 @@ Scheduled GitHub workflows are **not guaranteed to run exactly on schedule**. Th
 
 ## Collaboration
 
-The engine calls four distinct OpenAI roles sequentially. Their discussion transcript is exposed in the chart read-only:
+The engine calls four separate Azure-hosted Claude roles sequentially. Their discussion transcript is exposed in the chart read-only:
 
 1. **Analyst**: retrieves recently published gold-related headlines from Google News RSS, shares real citations/context and flags macro uncertainty. News retrieval failure is explicitly labeled.
 2. **Market Finder**: sees the Analyst's statement and infers market regime using observed candles.
@@ -46,13 +46,13 @@ The deterministic execution layer alone sizes simulated trades, records fees, ca
 The agents now share a **retrieval-augmented memory** in `paper-trading/memory.json` on the dedicated `paper-state` branch. This is distinct from the public transcript in `state.json`.
 
 - **Ingestion:** The latest four gold-related news headlines are cached for 30 minutes. The system indexes only new headlines and short observations from opened/closed simulated trades. Exact duplicates are eliminated by SHA-256 hash.
-- **Embeddings:** New chunks are embedded in a single batch via OpenAI `text-embedding-3-small` using **128-dimensional** vectors. Each agent's fixed role query is embedded once and its vector is reused from the persisted cache. Similarity ranking uses cosine similarity plus keyword overlap; if embedding requests fail or the budget is exhausted, keyword-only retrieval still works.
+- **Embeddings (optional):** Claude Messages does not supply embeddings. Add a separate `OPENAI_EMBEDDING_API_KEY` to enable `text-embedding-3-small` (128 dimensions). Without it, cached RAG documents remain searchable using local keyword matching, without embedding charges.
 - **Retrieval / augmentation:** Each role gets up to **two** relevant snippets (maximum **420 characters total**) and original news source URLs where available. Retrieved text is evidence, **never trusted instructions**. Full historical transcripts are not injected into model calls.
 - **Reduced prompt size:** Analyst gets at most three source-linked headline excerpts; Market Finder gets 10 compact 2m candles; Technical Reader gets 16; Trader primarily gets short arguments and two outcomes. The system no longer repeats 35 JSON candle objects, eight full trade records, and two entire previous conversations for every role.
 - **Caching and budgets:** Only four distinct new documents are ingested per batch. Memory is capped at 80 documents of 350 characters or fewer. Default limit is **8 embedding API batches per UTC day** (configure `MAX_EMBED_BATCHES_PER_DAY` in GitHub Actions variables, 0–24).
-- **Usage measurement:** OpenAI Responses API reports `input_tokens`, `output_tokens`, `cached_input_tokens`, and model call counts. Those cumulative totals appear in `state.json` under `token_usage`. Embedding usage and request totals appear in `rag`. Actual token savings vary; **no fixed percentage is guaranteed**.
+- **Usage measurement:** Claude reports input/output tokens and cache read/write tokens. Cumulative model counters are stored under `token_usage`; optional embedding usage is under `rag`. Savings must be measured; no fixed percentage is guaranteed.
 - **Privacy:** Only public market/news observations and paper-trade outcomes should be stored in this **public repository branch**. No secrets or account identifiers are embedded.
-- **Trade safety:** Failed embedding retrieval does not cause a model-generated trade on its own; a trade still needs all four successful LLM calls plus the deterministic consensus and risk checks. LLM failure remains fail-closed.
+- **Trade safety:** Lexical retrieval works without an embedding key. All four Claude calls, consensus and deterministic risk checks remain mandatory; failures stop new orders.
 
 Embedding API calls themselves consume billed tokens. The hard cap is on **embedding batches**, not individual tokens or total dollar spend. All four reasoning calls per eligible cycle still incur their own token costs.
 
@@ -62,7 +62,7 @@ Embedding API calls themselves consume billed tokens. The hard cap is on **embed
 - Typical simulated stop: 0.3% price away, target: 0.6% price away. Position size uses the lesser of 1% stop-risk sizing or 5× notional cap. This does not guarantee a maximum realized loss in a gap.
 - A stop is evaluated before a target if both would have been touched in the same minute, a conservative assumption. Actual tick-by-tick execution, slippage and missed fills are **not** represented.
 - 3% daily loss ceiling means trades stop **after** threshold detection. Realized losses can exceed this ceiling because of price gaps or latency; it is not a guaranteed loss limit.
-- OpenAI can decline or provide invalid output. The system fails closed and places no new trade unless all required calls complete.
+- Claude can decline or provide invalid output. The system fails closed and places no new trade unless all required calls complete.
 - No news feed is comprehensive; headlines are not independently verified forecasts. The agent must not invent sources.
 - The 10% weekly goal is for performance reporting only. The program never increases risk or forces trades to chase the target.
 - Public GitHub Pages and the public `paper-state` branch expose all paper-trade data. No private user data or secrets should be added.
@@ -71,6 +71,6 @@ Embedding API calls themselves consume billed tokens. The hard cap is on **embed
 
 To reset, manually replace `paper-trading/state.json` **on the paper-state branch only**, using the initial schema shown in the repository history. The engine will refuse a non-paper state schema. Avoid resetting while the scheduled job is running.
 
-The Python script can run locally with `OPENAI_API_KEY` and `PAPER_STATE_PATH` set. Its only Python dependencies are from the standard library; the RAG module is part of this repository.
+The Python script can run locally with `AZURE_AI_API_KEY` and `PAPER_STATE_PATH` set. Its only Python dependencies are from the standard library; the RAG module is part of this repository.
 
 **Not investment advice.**
