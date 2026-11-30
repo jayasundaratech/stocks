@@ -154,12 +154,13 @@ def analyze_frame(bars,timeframe,now_ms,source):
             "signals":signals,"divergences":div}
 
 
-def analyze_multi_timeframe(minutes,source,now_ms,higher_30m=None):
+def analyze_multi_timeframe(minutes,source,now_ms,native_frames=None):
+    native_frames=native_frames or {}
     result={}
     for tf in FRAMES:
-        if tf==30 and higher_30m is not None:
-            bars=higher_30m
-            provider=source+" (native 30m)"
+        if tf in native_frames:
+            bars=native_frames[tf]
+            provider=source+" (native "+str(tf)+"m)"
         else:
             bars=aggregate_closed(minutes,tf,now_ms)
             provider=source+" (aggregated 1m)"
