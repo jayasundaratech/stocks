@@ -706,7 +706,7 @@ def main():
             {"agent": a["agent"], "stance": a["stance"], "confidence": a["confidence"]}
             for a in messages
         ]
-        s["entry_signal_audit"]["technical_supporters"] = technical_supporters
+        s["entry_signal_audit"]["technical_supporters"] = technical_supporters if action in ("BUY", "SELL") else []
         if s.get("position") and action == "CLOSE" and messages[-1]["confidence"] >= .65:
             exit_position(s, mark, last["time"], "ai_close")
             outcome = "closed"
@@ -722,7 +722,11 @@ def main():
         s["entry_signal_audit"]["review"] = outcome
         if outcome == "hold_or_consensus_rejected":
             if action == "HOLD":
-                s["entry_signal_audit"]["reason"] = "Trader chose HOLD despite reviewed candidates."
+                s["entry_signal_audit"]["reason"] = (
+                    "Trader chose HOLD after reviewing closed-candle candidates."
+                    if s["entry_signal_audit"]["candidates"] else
+                    "No confirmed current-candle setup; Trader chose HOLD."
+                )
             elif action in ("BUY", "SELL") and supporters < 2:
                 s["entry_signal_audit"]["reason"] = "Fewer than two of the three review agents support this trade."
             elif action in ("BUY", "SELL") and messages[-1]["confidence"] < .7:
