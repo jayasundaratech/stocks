@@ -219,6 +219,40 @@ function render(s, sourceLabel='GitHub API'){
     }
     root.append(panel);
   }
+  const historicalArchive=s.historical_pattern_matches;
+  if(historicalArchive){
+    const panel=element('section','agent-panel');
+    panel.append(element('h3','','Historical Analogues · 2m/3m Lead Into 5m'));
+    panel.append(element('p','agent-meta','Previously completed five-minute setups, including earlier 2m/3m RSI/StochRSI and mature 15m/30m price changes. Archive is bounded to 300 same-market cases; not a backtest or executed returns.'));
+    panel.append(element('p','',String(historicalArchive.historical_samples||0)+' archived setups · '+String(historicalArchive.similar_samples||0)+' similar historical cases'));
+    const outcomes=historicalArchive.outcomes||{};
+    const lines=['15m','30m'].map(tf=>{
+      const x=outcomes[tf];
+      return tf+': '+(x?'mean price move '+fmt(x.average_price_change_pct,3)+'% from '+x.examples+' cases ('+x.positive+' positive / '+x.negative+' negative)':'Insufficient similar cases');
+    });
+    panel.append(element('p','agent-meta',lines.join(' · ')));
+    const matches=historicalArchive.analogues||[];
+    if(matches.length){
+      const table=element('table','agent-table');
+      const h=element('tr');
+      ['Past setup (UTC)','Similarity','5m candle','2m lead','3m lead','15m change','30m change'].forEach(t=>h.append(element('th','',t)));
+      table.append(h);
+      for(const x of matches){
+        const row=element('tr');
+        const values=[new Date(x.at).toISOString().slice(0,16).replace('T',' '),
+          String(x.similarity||'—')+'/15',
+          String(x.five_minute?.bar||'—'),
+          String(x.fast_lead?.['2m']||'none'),
+          String(x.fast_lead?.['3m']||'none'),
+          fmt(x.forward_price_change_pct?.['15m'],3)+'%',
+          fmt(x.forward_price_change_pct?.['30m'],3)+'%'];
+        values.forEach(v=>row.append(element('td','',v)));
+        table.append(row);
+      }
+      const scroll=element('div','agent-table-wrap');scroll.append(table);panel.append(scroll);
+    } else panel.append(element('p','agent-meta','No sufficiently similar mature historical cases yet. The agent will not invent success statistics.'));
+    root.append(panel);
+  }
   const usage=s.token_usage||{};
   const rag=s.rag||{};
   const budget=element('section','agent-panel');
