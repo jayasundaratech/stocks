@@ -677,6 +677,8 @@ def main():
         paper_probe, probe_reason = select_probe(
             s, setup_review, two, mark, provenance,
             int(utcnow().timestamp() * 1000), utcnow().strftime("%Y-%m-%d"))
+        if os.environ.get("PAPER_PROBE_ENABLED", "1") != "1":
+            paper_probe, probe_reason = None, "disabled_by_environment"
         s["paper_probe_screen"] = {
             "at": now, "result": probe_reason, "candidate": paper_probe}
         if s["cycles_today"] >= MAX_AGENT_CYCLES_PER_DAY:
