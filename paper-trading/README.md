@@ -43,6 +43,12 @@ The Market Finder is provided **deterministically calculated analytics** based o
 
 **Safety:** If market data fails, no AI-generated trading action is executed. A position's original exchange source is retained to avoid silently simulating stops against a different venue. The job now exits nonzero on market-data/AI error, while still persisting the error state to the `paper-state` branch. Public exchange data may remain blocked from GitHub-hosted runners due to network restrictions and provider changes. A published API route does not guarantee a market remains listed or available in every jurisdiction.
 
+## Live chart agent synchronization
+
+The XAUTUSDT chart now includes a **synchronized four-agent flow above the candlesticks**, not a standalone animation or a fictional conversation. During an actual GitHub Actions run, the engine publishes state milestones to the `paper-state` branch: `analyst_running`, `market_finder_running`, `technical_reader_running`, `trader_running`, `risk_engine_running`, and `completed` (or `failed`). Each completed agent's real stance, confidence, and concise explanation is published before the next stage begins. The chart reads these facts via the GitHub Contents API and renders the active agent with a subtle animation.
+
+The public chart polls approximately every **75 seconds** and has a manual **Sync agents** button. This is **near-live workflow-state synchronization, not token-by-token streaming**. Because GitHub Actions, GitHub Pages, and public GitHub APIs have latency and rate limits, quick agent stages may finish between polls. The workflow must be running for a card to appear active; after it completes the chart displays **recorded results**. GitHub API rate limits or git push failures can delay stage visibility; the final paper-state write remains separate. Milestone commits contain only public paper-trading data, never secrets.
+
 ## Collaboration
 
 The engine calls four separate Azure-hosted GPT-6.2 Sol agent roles sequentially. Their discussion transcript is exposed in the chart read-only:
