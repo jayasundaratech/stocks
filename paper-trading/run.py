@@ -16,6 +16,7 @@ from rag import Memory
 from market_data import get_verified_minutes, summarize_market, get_native_timeframe
 from oscillators import analyze_multi_timeframe
 from patterns import analyze_setups, audit_unreviewed_closed_candles
+from opportunity_audit import record_review, evaluate_matured_reviews
 from historical_patterns import study_historical_sequences
 from history_review import analyze_history
 
@@ -541,6 +542,7 @@ def main():
         mark = last["close"]
         s["last_price"] = mark
         process_stops(s, minutes)
+        evaluate_matured_reviews(s, minutes)
         start_day(s, mark)
         s["last_run"], s["error"] = now, None
         if loss_lock(s, mark):
@@ -763,6 +765,8 @@ def main():
         if outcome == "opened" and s.get("position"):
             s["position"]["market_source"] = provenance["provider"]
             s["position"]["market_type"] = provenance["market_type"]
+        record_review(s, setup_review, messages, action, outcome,
+                      s["entry_signal_audit"]["reason"])
         s["last_cycle_candle"] = candle_time
         s["cycles_today"] += 1
         s["status"] = outcome
