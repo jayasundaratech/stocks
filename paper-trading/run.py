@@ -17,6 +17,7 @@ from market_data import get_verified_minutes, summarize_market, get_native_timef
 from oscillators import analyze_multi_timeframe
 from patterns import analyze_setups
 from historical_patterns import study_historical_sequences
+from history_review import analyze_history
 
 STATE = pathlib.Path(os.environ.get("PAPER_STATE_PATH", "paper-trading/state.json"))
 BASE = 1000.0
@@ -565,6 +566,14 @@ def main():
             minutes, oscillator_now_ms, native_frames=native_frames,
             source=provenance["provider"])
         s["historical_pattern_study"] = historical_study
+        # Keep a bounded source-specific archive of mature 5m setups and their
+        # later 15/30m price changes, across successive GitHub Action cycles.
+        long_history = analyze_history(
+            minutes, oscillator_now_ms, source=provenance["provider"],
+            archive=s.get("historical_pattern_archive", []),
+            native_frames=native_frames)
+        s["historical_pattern_archive"] = long_history.pop("archive", [])
+        s["historical_pattern_matches"] = long_history
         news, news_status = memory.cached_news(read_news)
         memory.add([{"kind": "news", "text": h["title"] + " (" + h["published"] + ")",
                      "url": h["url"]} for h in news if h.get("title")])
@@ -589,6 +598,18 @@ def main():
         usage["last_cycle_by_agent"] = {}
         compact_oscillators = compact_oscillator_context(oscillators)
         compact_history = compact_historical_context(historical_study)
+        compact_history["archived_analogues"] = {
+            "historical_cases": long_history.get("historical_samples",0),
+            "similar_cases": long_history.get("similar_samples",0),
+            "selection_basis": "Same-venue completed 5m pattern plus earlier 2/3m RSI and Stoch signals",
+            "past_15m_30m_price_change": long_history.get("outcomes",{}),
+            "recent_similar_cases": [
+                {"time":x.get("at"),"score":x.get("similarity"),
+                 "forward_pct":x.get("forward_price_change_pct")}
+                for x in long_history.get("analogues",[])[:2]
+            ],
+            "caution": "Overlapping historical price changes; no predictive proof."
+        }
         compact_setups = compact_setup_context(setup_review)
         messages = []
         publish_agent_progress(s, "analyst_running")
@@ -610,7 +631,7 @@ def main():
                           "previous_agent": compact_previous_agent(messages[-1]),
                           "relevant_memory": memory.retrieve("Market Finder", top_k=1, max_chars=180)}
         messages.append(llm("Market Finder",
-                            "Determine trend/structure. Study actual chronological 5m oscillator leads and subsequent 3m/2m reactions, 15m/30m context as of the lead, plus historical outcomes. Compare with current candles and VWAP/EMA rejections. Past followers/outcomes were NOT known at lead time; do not trade on hindsight. Challenge Analyst.",
+                            "Determine trend/structure. Study both chronological 5m oscillator leads then 3m/2m reactions, and 2m/3m early-warning patterns preceding 5m closes. Compare historical positive and negative 15m/30m moves and context available at each past decision. Compare with current candles and VWAP/EMA rejections. Past followers/outcomes were NOT known at lead time; do not trade on hindsight. Challenge Analyst.",
                             finder_context, usage))
         publish_agent_progress(s, "technical_reader_running", messages)
         technician_context = {**context_base, "verified_market_analytics": summarize_market(minutes),
@@ -622,7 +643,7 @@ def main():
                               "previous_agents": [compact_previous_agent(x) for x in messages[-2:]],
                               "relevant_memory": memory.retrieve("Technical Reader", top_k=1, max_chars=180)}
         messages.append(llm("Technical Reader",
-                            "Study the past chronological 5m RSI/StochRSI lead events, 3m then 2m confirmations, failures and 5/15/30m price outcomes. Compare current closed 2/3/5/15/30m readings, divergence, VWAP/EMA rejection, volume and invalidation. Require event timestamps; future confirmations were unavailable at lead. Explain counterexamples and small samples; no guaranteed pattern. For open trades examine momentum continuation/reversal.",
+                            "Study past 5m RSI/StochRSI leads followed by 3m/2m reactions, AND archived setups where 2m/3m momentum came before 5m signals. Compare multiple prior outcomes, including losing and inconclusive examples; 5/15/30m price changes are retrospective, not trades. Compare current closed 2/3/5/15/30m readings, divergence, VWAP/EMA rejection, volume and invalidation. Require event timestamps; future confirmations were unavailable at lead. Explain counterexamples and small samples; no guaranteed pattern. For open trades examine momentum continuation/reversal.",
                             technician_context, usage))
         publish_agent_progress(s, "trader_running", messages)
         trader_context = {**context_base, "previous_agents": [compact_previous_agent(x) for x in messages],
@@ -637,7 +658,7 @@ def main():
                                                       "reason": x["reason"]}
                                                      for x in s["trades"][-2:]]}
         messages.append(llm("Trader",
-                            "Decide BUY/SELL/HOLD/CLOSE using current 2-30m evidence and 5m-lead/3m-2m historical sequence analysis, including failed past examples and sample limits. Never use post-event outcomes as entry-time knowledge. Require contemporaneous candle/volume confirmation, invalidation and fees. +0.60% profit is review-only; retain independent protective/trailing stops. No forced trades.",
+                            "Decide BUY/SELL/HOLD/CLOSE from current 2-30m evidence, prior 5m-led/3m-2m sequences AND archived matched historical 2m/3m-before-5m setups. Include unsuccessful examples and uncertainty; do not turn observational correlation into automatic entries. Never use post-event outcomes as entry-time knowledge. Require contemporaneous candle/volume confirmation, invalidation and fees. +0.60% profit is review-only; retain independent protective/trailing stops. No forced trades.",
                             trader_context, usage))
         publish_agent_progress(s, "risk_engine_running", messages, messages[-1]["stance"])
         action = messages[-1]["stance"]
