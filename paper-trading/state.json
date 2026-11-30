@@ -1173,15 +1173,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 337756,
-    "output_tokens": 27802,
+    "input_tokens": 346326,
+    "output_tokens": 28400,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 129,
+    "calls": 131,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1439,
         "output_tokens": 187,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4158,
+        "output_tokens": 222,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4412,
+        "output_tokens": 376,
         "cached_input_tokens": 0
       }
     },
@@ -1193,16 +1203,16 @@
         "calls": 30
       },
       "Market Finder": {
-        "input_tokens": 108753,
-        "output_tokens": 7117,
+        "input_tokens": 112911,
+        "output_tokens": 7339,
         "cached_input_tokens": 0,
-        "calls": 29
+        "calls": 30
       },
       "Technical Reader": {
-        "input_tokens": 116356,
-        "output_tokens": 8509,
+        "input_tokens": 120768,
+        "output_tokens": 8885,
         "cached_input_tokens": 0,
-        "calls": 29
+        "calls": 30
       },
       "Trader": {
         "input_tokens": 58513,
@@ -1242,14 +1252,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T16:56:35.238771+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T16:56:43.820207+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.81,
         "reason": "Price is $0.30 above EMA21, leaving a short unconfirmed despite EMA9 below EMA21. That narrow reclaim doesn't establish a long with room beyond 0.12% roundtrip costs. Current macro context is unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.85,
+        "reason": "Closed 2m barely reclaimed EMA21; range intact and setup volume 0.49x. The 3m bull cross preceded the 5m lead, so it isn't follow-through. No confirmed wick reversal. After costs, room to VWAP is ~0.14% long and to range support ~0.03% short."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.87,
+        "reason": "3m bull cross/divergence (1796057640000) preceded the 5m cross (1796057700000). 2m barely reclaimed EMA21 on 0.49x volume; $3624.43 resistance is +0.03% vs 0.12% costs. Below VWAP, 15m RSI 43, 30m bearish cross. 15m analogues: 9 up/6 down."
       }
     ],
     "decision": null
