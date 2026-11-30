@@ -83,12 +83,18 @@ function renderFlow(s){
  flowRoot.append(track);
  const bottom=element('div','flow-result');
  const dec=progress?.decision||(stage==='not_available'?last?.decision:null);
- const result=stage==='completed'?'Latest decision: '+(dec||'—'):
+ const result=stage==='completed'?'Latest AI decision: '+(dec||'—'):
    stage==='risk_engine_running'&&active?'Risk engine evaluating '+(dec||'decision'):
    active?'Collecting real agent responses…':
    stage==='failed'?'Workflow failed — see engine status below':
    'No active agent workflow confirmed';
  bottom.append(element('span','flow-summary',result));
+ const openProbe=s.position?.origin==='quantitative_paper_probe';
+ if(openProbe){
+   bottom.append(element('strong','flow-vote',
+     'Independent quantitative paper '+s.position.side+
+     ' opened · AI HOLD votes remain unchanged'));
+ }
  bottom.append(element('small','flow-disclaimer','Updates appear after GitHub Actions publishes each milestone; this is not a simulated live conversation or an exchange order feed.'));
  flowRoot.append(bottom);
 }
@@ -150,11 +156,26 @@ function render(s, sourceLabel='GitHub API'){
        '. Diagnostic comparisons only, not trades or executable P&L.'));
     root.append(p);
   }
+  const probe=s.last_paper_probe;
+  if(probe){
+    const panel=element('section','agent-panel');
+    panel.append(element('h3','','Quantitative Paper Probe · Independent execution policy'));
+    panel.append(element('p','agent-meta',
+      'Last paper entry: '+probe.side+' · '+String(probe.pattern||'').replace(/_/g,' ')+
+      ' · Entry '+fmt(probe.entry)+' · UTC '+String(probe.at||'unknown')+
+      ' · Volume '+fmt(probe.relative_volume)+'× · '+String(probe.mode)));
+    panel.append(element('p','agent-meta',
+      'Exploratory paper trade only. This is NOT an AI BUY/SELL vote, a guaranteed profitable setup, or an exchange order. Maximum four probes per UTC day with a 20-minute spacing limit.'));
+    const gate=s.paper_probe_screen;
+    if(gate)panel.append(element('p','agent-meta',
+      'Latest probe screen: '+String(gate.result||'unknown').replace(/_/g,' ')));
+    root.append(panel);
+  }
   const entryAudit=s.entry_signal_audit;
   const historyAudit=s.unreviewed_2m_signal_audit;
   if(entryAudit||historyAudit){
     const panel=element('section','agent-panel');
-    panel.append(element('h3','','Entry Decision Audit · Why agents did not trade'));
+    panel.append(element('h3','','Entry Decision Audit · AI and quantitative paper decisions'));
     if(entryAudit){
       panel.append(element('p','agent-meta','Latest evaluated 2m setup: '+String(entryAudit.review||'pending')+
         ' · '+String(entryAudit.reason||'No decision reason recorded')));
