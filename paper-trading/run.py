@@ -21,6 +21,10 @@ SLIPPAGE = 0.0002     # simulated adverse execution slippage per side
 RISK = 0.01           # 1% equity risk per trade, including estimated costs
 DAY_LIMIT = 0.03      # 3% equity loss vs start-of-day
 LEVERAGE = 5.0
+PROFIT_REVIEW_PCT = 0.006  # +0.60% is a review threshold, never a limit take-profit.
+MIN_TRAIL_PCT = 0.002
+MAX_TRAIL_PCT = 0.0045
+TRAIL_ATR_MULTIPLIER = 1.8
 MODEL = os.environ.get("AZURE_OPENAI_MODEL", "gpt-6.2-sol")
 MAX_AGENT_CYCLES_PER_DAY = max(1, int(os.environ.get("MAX_AGENT_CYCLES_PER_DAY", "48")))
 OPENAI_ENDPOINT = os.environ.get("AZURE_OPENAI_ENDPOINT", "https://rajaiagents.services.ai.azure.com/openai/v1/responses")
@@ -75,7 +79,9 @@ def fresh_state():
             "last_price": None, "error": None, "configuration": {
                 "leverage": LEVERAGE, "risk_per_trade": RISK,
                 "daily_loss_limit": DAY_LIMIT, "weekly_goal": 0.10,
-                "fee": FEE, "slippage": SLIPPAGE}}
+                "fee": FEE, "slippage": SLIPPAGE,
+                "profit_review_pct": PROFIT_REVIEW_PCT,
+                "exit_method": "AI market review + protective volatility trailing stop"}}
 
 
 def load_state():
@@ -226,24 +232,69 @@ def exit_position(s, mark, when, reason):
     s["position"] = None
 
 
+def trailing_distance(bars):
+    """Volatility-responsive trailing distance from completed 1-minute bars.
+
+    Capped to avoid making a wildly loose profit stop during a spike.
+    """
+    if len(bars) < 15:
+        return 0.003
+    true_ranges = []
+    for previous, bar in zip(bars[-15:-1], bars[-14:]):
+        true_ranges.append(max(bar["high"] - bar["low"],
+                               abs(bar["high"] - previous["close"]),
+                               abs(bar["low"] - previous["close"])))
+    atr_ratio = (sum(true_ranges) / len(true_ranges)) / bars[-1]["close"]
+    return max(MIN_TRAIL_PCT, min(MAX_TRAIL_PCT, TRAIL_ATR_MULTIPLIER * atr_ratio))
+
+
 def process_stops(s, minutes):
+    """Check an existing stop BEFORE modifying it using this candle's high/low.
+
+    Avoid pretending to know the intrabar order of a high and a low.
+    The 0.60% mark activates a future trailing stop; it never closes a trade.
+    """
     last = int(s.get("last_processed_minute") or 0)
-    for bar in minutes:
+    for i, bar in enumerate(minutes):
         if bar["time"] <= last:
             continue
         pos = s.get("position")
         if pos:
-            # Conservative fill ordering: stop wins when both hit in one minute.
-            if pos["side"] == "LONG":
-                stop_hit = bar["low"] <= pos["stop"]
-                target_hit = bar["high"] >= pos["target"]
-            else:
-                stop_hit = bar["high"] >= pos["stop"]
-                target_hit = bar["low"] <= pos["target"]
+            long = pos["side"] == "LONG"
+            # Legacy positions may have a 'target' from earlier deployments:
+            # it is informational only, NOT a sell/buy-to-cover limit.
+            stop = pos["stop"]
+            stop_hit = bar["low"] <= stop if long else bar["high"] >= stop
             if stop_hit:
-                exit_position(s, pos["stop"], bar["time"], "stop_loss")
-            elif target_hit:
-                exit_position(s, pos["target"], bar["time"], "take_profit")
+                # For price gaps, use the worse open rather than an impossible
+                # fill at the stop price. Slippage is added by exit_position.
+                fill_reference = min(stop, bar["open"]) if long else max(stop, bar["open"])
+                exit_position(s, fill_reference, bar["time"],
+                              "trailing_stop" if pos.get("trailing_active") else "stop_loss")
+            else:
+                # Only after stop checks do we use this candle's favorable extreme
+                # to move a stop for FUTURE candles; never retroactively trigger it.
+                best = bar["high"] if long else bar["low"]
+                peak = pos.get("best_price", pos["entry"])
+                peak = max(peak, best) if long else min(peak, best)
+                pos["best_price"] = peak
+                review = pos.get("profit_review_price", pos.get("target"))
+                if review is None:
+                    review = pos["entry"] * (1 + PROFIT_REVIEW_PCT if long else 1 - PROFIT_REVIEW_PCT)
+                pos["profit_review_price"] = review
+                if (long and peak >= review) or (not long and peak <= review):
+                    pos["trailing_active"] = True
+                    pos.setdefault("profit_review_at", bar["time"])
+                if pos.get("trailing_active"):
+                    distance = trailing_distance(minutes[max(0, i-15):i+1])
+                    # Ratchet behind the best observed price with a small
+                    # fee-and-slippage buffer. Never loosen the protective stop.
+                    proposed = peak * (1 - distance if long else 1 + distance)
+                    buffer = pos["entry"] * (2 * FEE + SLIPPAGE)
+                    break_even = pos["entry"] + buffer if long else pos["entry"] - buffer
+                    proposed = max(proposed, break_even) if long else min(proposed, break_even)
+                    pos["stop"] = max(stop, proposed) if long else min(stop, proposed)
+                    pos["trailing_distance_pct"] = round(distance * 100, 4)
         s["last_processed_minute"] = bar["time"]
 
 
@@ -265,10 +316,11 @@ def enter_position(s, side, price, when):
         return False
     direction = 1 if side == "BUY" else -1
     stop_pct = 0.003
-    target_pct = 0.006
     entry = price * (1 + SLIPPAGE if direction == 1 else 1 - SLIPPAGE)
     stop = price * (1 - stop_pct if direction == 1 else 1 + stop_pct)
-    target = price * (1 + target_pct if direction == 1 else 1 - target_pct)
+    # Profit-review trigger is NOT a limit exit. An open position can
+    # continue past it as long as market analysis and the trailing stop allow.
+    review_price = entry * (1 + PROFIT_REVIEW_PCT if direction == 1 else 1 - PROFIT_REVIEW_PCT)
     one_unit_loss = abs(entry - stop) + price * (2 * FEE + SLIPPAGE)
     qty = min(eq * RISK / one_unit_loss, eq * LEVERAGE / entry)
     if qty <= 0 or not math.isfinite(qty):
@@ -277,8 +329,9 @@ def enter_position(s, side, price, when):
     s["cash"] = round(s["cash"] - cost, 8)
     s["position"] = {"side": "LONG" if direction == 1 else "SHORT",
                      "quantity": round(qty, 7), "entry": entry,
-                     "stop": stop, "target": target, "opened_at": when,
-                     "entry_fee": round(cost, 6)}
+                     "stop": stop, "profit_review_price": review_price,
+                     "trailing_active": False, "best_price": entry,
+                     "opened_at": when, "entry_fee": round(cost, 6)}
     return True
 
 
@@ -339,7 +392,11 @@ def main():
                      "position": ({"side": current_position["side"],
                                   "entry": round(current_position["entry"], 4),
                                   "stop": round(current_position["stop"], 4),
-                                  "target": round(current_position["target"], 4)}
+                                  "profit_review_price": round(current_position.get("profit_review_price", current_position.get("target", current_position["entry"] * (1 + PROFIT_REVIEW_PCT if current_position["side"] == "LONG" else 1 - PROFIT_REVIEW_PCT))), 4),
+                                  "trailing_active": bool(current_position.get("trailing_active")),
+                                  "trailing_distance_pct": current_position.get("trailing_distance_pct"),
+                                  "unrealized_pnl": round(unrealized(current_position, mark), 4),
+                                  "unrealized_price_pct": round(100 * ((mark/current_position["entry"] - 1) * (1 if current_position["side"] == "LONG" else -1)), 3)}
                                   if current_position else None)}
         context_base = {"symbol": "XAUTUSDT", "timeframe": "2m",
                         "market_data_provenance": {k:v for k,v in provenance.items() if k not in ("fallback_errors",)},
@@ -370,7 +427,7 @@ def main():
                               "previous_agents": messages[-2:],
                               "relevant_memory": memory.retrieve("Technical Reader")}
         messages.append(llm("Technical Reader",
-                            "Check indicator agreement, volatility, and whether stop distance is reasonable. Challenge the other two agents.",
+                            "Check indicator agreement, volatility, and whether stop distance is reasonable. If a position is open, evaluate trend continuation versus reversal after the profit-review threshold. Challenge the other two agents.",
                             technician_context, usage))
         trader_context = {**context_base, "previous_agents": messages,
                           "relevant_memory": memory.retrieve("Trader"),
@@ -379,7 +436,7 @@ def main():
                                                       "reason": x["reason"]}
                                                      for x in s["trades"][-2:]]}
         messages.append(llm("Trader",
-                            "Debate the preceding evidence before choosing BUY, SELL, HOLD or CLOSE. No forced trades, even if weekly goal is unmet.",
+                            "Debate the preceding evidence before choosing BUY, SELL, HOLD or CLOSE. For an OPEN position, treat +0.60% as a profit REVIEW threshold, never an automatic take-profit: HOLD when momentum and trend remain favorable beyond this level; CLOSE when concrete evidence indicates reversal, momentum exhaustion, adverse volatility or loss of the setup. Base your assessment on the position and indicators, not a fixed profit percentage. Protective stop and trailing stop may close independently for risk control. No forced trades, even if weekly goal is unmet.",
                             trader_context, usage))
         action = messages[-1]["stance"]
         supporters = sum(a["stance"] == action and a["confidence"] >= .6 for a in messages[:3])
