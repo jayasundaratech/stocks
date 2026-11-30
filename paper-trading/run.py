@@ -170,7 +170,7 @@ def llm(role, rules, context, usage=None):
         "Content-Type": "application/json"},
         payload={"model": MODEL, "system": prompt,
                  "messages": [{"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
-                 "max_tokens": 360, "temperature": 0}, timeout=45)
+                 "max_tokens": 360}, timeout=45)
     if usage is not None:
         stats = response.get("usage", {})
         usage["input_tokens"] = usage.get("input_tokens", 0) + int(stats.get("input_tokens", 0))
