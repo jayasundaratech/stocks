@@ -57,18 +57,25 @@ def _before(history,t):
 
 
 def _events(history):
-    """5m leading crosses and overbought/oversold reversals."""
+    """5m completed-candle leading events, beyond simple overbought readings."""
     out=[]
     for i in range(1,len(history)):
         before,now=history[i-1],history[i]
-        direction=now["cross"]
-        if direction is None:
-            continue
-        extreme=(before["zone"] in ("overbought","oversold") or
-                 now["zone"] in ("overbought","oversold"))
-        # A cross near extremes is significant but not assumed profitable.
-        family=("extreme_cross" if extreme else "midrange_cross")
-        out.append((now,direction,family))
+        event=None
+        if now["cross"]:
+            extreme=(before["zone"] in ("overbought","oversold") or
+                     now["zone"] in ("overbought","oversold"))
+            event=(now["cross"], "extreme_cross" if extreme else "midrange_cross")
+        elif before["zone"]=="oversold" and now["zone"]!="oversold" and now["k"]>before["k"]:
+            event=("bullish","oversold_exit")
+        elif before["zone"]=="overbought" and now["zone"]!="overbought" and now["k"]<before["k"]:
+            event=("bearish","overbought_exit")
+        elif before["rsi"]<50<=now["rsi"]:
+            event=("bullish","rsi50_reclaim")
+        elif before["rsi"]>50>=now["rsi"]:
+            event=("bearish","rsi50_rejection")
+        if event:
+            out.append((now,event[0],event[1]))
     return out
 
 
