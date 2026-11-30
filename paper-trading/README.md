@@ -20,7 +20,7 @@ This is a **simulation**. The code has **no exchange trading/order endpoint**, n
 
 ## Set up
 
-1. In GitHub Actions Secrets, store the Azure Foundry key as `AZURE_AI_API_KEY` (preferred), `ANTHROPIC_API_KEY`, or `CLAUDE_API_KEY`. If your existing secret has a different name, rename it to one of those. Never commit secrets.
+1. The workflow uses the GitHub Actions environment `claude-fable-5-2` and reads its existing environment secret `CLAUDFABLE` as `AZURE_AI_API_KEY` for the Python process. No secret renaming is required. The repository-level `AZURE_AI_API_KEY`, `ANTHROPIC_API_KEY`, and `CLAUDE_API_KEY` names remain fallbacks. Never commit secrets.
 2. The Claude endpoint is `https://rajaiagents.services.ai.azure.com/anthropic/v1/messages`; deployment is `claude-fable-5-2` (override with Actions variable `AZURE_CLAUDE_MODEL`). `MAX_AGENT_CYCLES_PER_DAY` still defaults to 48, and each cycle uses four billed model calls.
 3. Ensure repository Settings → Actions → General → **Workflow permissions** allow **Read and write permissions** for the workflow's scoped `contents: write` grant, and the `paper-state` branch accepts the workflow's commits. Keep branch protections compatible.
 4. Open **Actions → XAUTUSDT Four-Agent Paper Trader → Run workflow** for the first test. Then check its logs and confirm `paper-trading/state.json` updates on the `paper-state` branch.
