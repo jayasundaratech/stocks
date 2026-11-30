@@ -73,6 +73,51 @@ class HistoricalReviewTests(unittest.TestCase):
         self.assertIn(result["status"],("insufficient_history","no_mature_examples"))
         self.assertEqual(result.get("analogues",[]),[])
 
+    def test_archive_survives_later_window_and_no_cross_venue_reuse(self):
+        first=candles()
+        now=first[-1]["time"]+60000
+        a=h.analyze_history(first,now,source="gate_futures")
+        self.assertEqual(a["status"],"ok")
+        self.assertGreater(len(a["archive"]),0)
+        last_time=a["archive"][-1]["at"]
+        # Advance the same market 4 hours without rereading older bars:
+        # previously archived mature setups must still be present.
+        later=[]
+        for i in range(240):
+            prior=first[-1]["close"]
+            price=prior+math.sin(i/8)
+            later.append({"time":now+i*60000,"open":price-.05,
+                          "high":price+.3,"low":price-.3,
+                          "close":price,"volume":10})
+        combined=(first+later)[-500:]
+        b=h.analyze_history(combined,later[-1]["time"]+60000,
+                            source="gate_futures",archive=a["archive"])
+        self.assertTrue(any(x["at"]==last_time for x in b["archive"]))
+        other=h.analyze_history(combined,later[-1]["time"]+60000,
+                                source="bybit",archive=a["archive"])
+        self.assertTrue(all(x["source"]=="bybit" for x in other["archive"]))
+
+    def test_higher_timeframe_context_uses_only_closed_native_candles(self):
+        rows=candles()
+        end=(rows[-1]["time"]+60000)//300000*300000
+        native={}
+        for tf in (15,30):
+            length=tf*60000
+            native[tf]=[]
+            for i in range(110):
+                t=end-(110-i)*length
+                value=100+1.8*math.sin(i/6)
+                native[tf].append({"time":t,"open":value-.1,
+                                  "high":value+.2,"low":value-.3,
+                                  "close":value,"volume":7})
+        before=h._pattern(rows,end,native)
+        self.assertIsNotNone(before)
+        changed={tf:[dict(x) for x in values] for tf,values in native.items()}
+        for tf,values in changed.items():
+            values.append({"time":end,"open":999,"high":1000,
+                           "low":1,"close":999,"volume":100})
+        self.assertEqual(before,h._pattern(rows,end,changed))
+
     def test_similarity_uses_fast_timeframe_and_candle_structure(self):
         rows=candles()
         at=rows[-1]["time"]+60000
