@@ -556,7 +556,7 @@ def main():
                           "previous_agent": compact_previous_agent(messages[-1]),
                           "relevant_memory": memory.retrieve("Market Finder", top_k=1, max_chars=180)}
         messages.append(llm("Market Finder",
-                            "Classify regime with actual candles, support/resistance and lower highs/lows. Check 2m/3m/5m/15m/30m RSI14 and StochRSI14,14,3,3, especially opposing timeframe momentum, confirmed divergence and K/D crosses. Oscillator extremes alone are never entries. Independently examine the supplied closed-candle VWAP rejections, EMA pullbacks and market-structure candidates. A candidate is not proof of an entry. Reply to Analyst and flag contradictory evidence.",
+                            "Determine trend and structure (lower highs/lows, support/resistance). Compare 2/3/5/15/30m RSI+StochRSI crosses/divergences; review closed VWAP/EMA rejection setups. Challenge Analyst; extremes alone are not entries.",
                             finder_context, usage))
         publish_agent_progress(s, "technical_reader_running", messages)
         technician_context = {**context_base, "verified_market_analytics": summarize_market(minutes),
@@ -567,7 +567,7 @@ def main():
                               "previous_agents": [compact_previous_agent(x) for x in messages[-2:]],
                               "relevant_memory": memory.retrieve("Technical Reader", top_k=1, max_chars=180)}
         messages.append(llm("Technical Reader",
-                            "Analyze RSI14 and StochRSI (14 RSI, 14 stochastic, 3 K, 3 D) on closed 2, 3, 5, 15 and 30-minute candles: RSI 70/30 extremes, Stoch 80/20 zones, K/D crossover and confirmed price-vs-RSI pivot divergence. Compare multiple timeframes for continuation vs reversal. Do not invent insufficient/stale readings; combine anomalies with candle, VWAP and trend evidence. Explicitly review each supplied closed 2m candle candidate: VWAP rejection, EMA9/21 pullback rejection, wick/body confirmation and lower-high/lower-low market structure. Assess volume confirmation, trend alignment, invalidation price, possible reward relative to 0.3% protective stop and fees. Highlight uncertain or stale setups; no forced BUY/SELL. If a position is open, evaluate continuation versus reversal. Challenge other agents.",
+                            "Review closed 2/3/5/15/30m RSI14, StochRSI(14,14,3,3) K/D 80/20 crosses and confirmed divergences. Test VWAP/EMA9/21 rejection, wick, volume, market structure, stop invalidation and fees. Flag stale/absent data; challenge weak signals. For open positions assess continuation vs reversal.",
                             technician_context, usage))
         publish_agent_progress(s, "trader_running", messages)
         trader_context = {**context_base, "previous_agents": [compact_previous_agent(x) for x in messages],
@@ -579,7 +579,7 @@ def main():
                                                       "reason": x["reason"]}
                                                      for x in s["trades"][-2:]]}
         messages.append(llm("Trader",
-                            "Debate the preceding evidence, including RSI and StochRSI momentum alignment/disagreement on 2/3/5/15/30m (an extreme or crossover is not sufficient alone), confirmed pivot divergence, and detected VWAP rejections, EMA pullbacks, candle confirmation, lower highs/lows and invalidation levels, before choosing BUY, SELL, HOLD or CLOSE. Treat candidate signals as hypotheses and enforce consensus; never enter merely because a pattern was detected. For an OPEN position, treat +0.60% as a profit REVIEW threshold, never an automatic take-profit: HOLD when momentum and trend remain favorable beyond this level; CLOSE when concrete evidence indicates reversal, momentum exhaustion, adverse volatility or loss of the setup. Base your assessment on the position and indicators, not a fixed profit percentage. Protective stop and trailing stop may close independently for risk control. No forced trades, even if weekly goal is unmet.",
+                            "Decide BUY/SELL/HOLD/CLOSE using team disagreement, 2-30m momentum, validated pattern/retest, volume, invalidation and stop/fee feasibility. Patterns or RSI extremes alone are insufficient. For open trades, +0.60% is review only; HOLD on strong trend, CLOSE on verified reversal. Protective/trailing stops are independent. Never force a trade.",
                             trader_context, usage))
         publish_agent_progress(s, "risk_engine_running", messages, messages[-1]["stance"])
         action = messages[-1]["stance"]
