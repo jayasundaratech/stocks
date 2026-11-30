@@ -601,13 +601,13 @@
     }
   ],
   "last_cycle_candle": 1796053920000,
-  "last_processed_minute": 1796053980000,
+  "last_processed_minute": 1796054100000,
   "cycles_today": 16,
   "day": "2026-11-30",
   "day_start_equity": 1000.0,
-  "status": "hold_or_consensus_rejected",
-  "last_run": "2026-11-30T15:54:28.203784+00:00",
-  "last_price": 3634.35,
+  "status": "analysis_in_progress",
+  "last_run": "2026-11-30T15:56:22.375226+00:00",
+  "last_price": 3638.59,
   "error": null,
   "configuration": {
     "leverage": 5,
@@ -623,28 +623,7 @@
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
     "calls": 64,
-    "last_cycle_by_agent": {
-      "Analyst": {
-        "input_tokens": 1259,
-        "output_tokens": 117,
-        "cached_input_tokens": 0
-      },
-      "Market Finder": {
-        "input_tokens": 4043,
-        "output_tokens": 311,
-        "cached_input_tokens": 0
-      },
-      "Technical Reader": {
-        "input_tokens": 4300,
-        "output_tokens": 287,
-        "cached_input_tokens": 0
-      },
-      "Trader": {
-        "input_tokens": 2149,
-        "output_tokens": 271,
-        "cached_input_tokens": 0
-      }
-    },
+    "last_cycle_by_agent": {},
     "by_agent": {
       "Analyst": {
         "input_tokens": 16369,
@@ -686,14 +665,14 @@
     "provider": "gate_futures",
     "market_type": "linear_perpetual",
     "pair": "XAUTUSDT",
-    "price": 3634.35,
-    "timestamp": 1796053980000,
+    "price": 3638.59,
+    "timestamp": 1796054100000,
     "validated_sources": [
       "gate_futures",
       "gate"
     ],
     "available_sources": 2,
-    "checked_at": 1796054068203,
+    "checked_at": 1796054182375,
     "fallback_errors": {
       "bybit": "HTTP Error 403: Forbidden",
       "binance": "HTTP Error 451: "
@@ -702,55 +681,30 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T15:54:49.575387+00:00",
-    "stage": "completed",
-    "completed": [
-      {
-        "agent": "Analyst",
-        "stance": "HOLD",
-        "confidence": 0.82,
-        "reason": "Price is above both EMAs and RSI is 57.43, but the EMAs are less than $1 apart and a single 2m snapshot gives weak confirmation. Cached headlines are unverified; live USD, Treasury yields, and the macro calendar are missing."
-      },
-      {
-        "agent": "Market Finder",
-        "stance": "HOLD",
-        "confidence": 0.84,
-        "reason": "Higher-low BUY unconfirmed: close above EMAs but below VWAP on 0.47x volume. No confirmed breakout or capitulation reversal. 2m/3m improved without a fresh 5m lead; 15m crossed bearish. Past follow-through and 15m/30m outcomes were mixed."
-      },
-      {
-        "agent": "Technical Reader",
-        "stance": "HOLD",
-        "confidence": 0.86,
-        "reason": "2m close 1796053920: bullish divergence, above EMAs but below VWAP on 0.47x volume. 3m firms; 5m K<D with no fresh lead; 15m bear cross, 30m RSI 45. Prior bullish lead 1796052600 fell 0.165% in 15m; archive 15/26 up, no proven edge."
-      },
-      {
-        "agent": "Trader",
-        "stance": "HOLD",
-        "confidence": 0.87,
-        "reason": "2m bullish divergence, but close below VWAP on 0.47x volume; no fresh 5m bull lead, 15m bear cross, 30m RSI 45. Prior 5m bull lead failed (-0.165%); 15m matched outcomes: 15 up/11 down, +0.055% mean before fees. No proven net edge."
-      }
-    ],
-    "decision": "HOLD"
+    "updated_at": "2026-11-30T15:56:25.622881+00:00",
+    "stage": "analyst_running",
+    "completed": [],
+    "decision": null
   },
   "latest_setup_review": {
     "timeframe": "2m",
-    "last_closed_candle": 1796053920000,
-    "ema9": 3631.404,
-    "ema21": 3630.4585,
-    "utc_day_vwap": 3634.8846,
-    "upper_wick_fraction": 0.101,
+    "last_closed_candle": 1796054040000,
+    "ema9": 3632.8412,
+    "ema21": 3631.1978,
+    "utc_day_vwap": 3634.8644,
+    "upper_wick_fraction": 0.049,
     "lower_wick_fraction": 0.0,
-    "relative_volume": 0.474,
+    "relative_volume": 0.922,
     "structure": "higher_highs_higher_lows",
     "candidates": [
       {
         "pattern": "bullish_higher_low_continuation",
         "side": "BUY",
-        "time": 1796053920000,
-        "price": 3634.35,
+        "time": 1796054040000,
+        "price": 3638.59,
         "reference_level": 3625.38,
-        "invalidation_level": 3630.95,
-        "relative_volume": 0.474,
+        "invalidation_level": 3634.36,
+        "relative_volume": 0.922,
         "evidence": "Prior closed candles have higher swing highs and lows; bullish continuation candle",
         "status": "review_only"
       }
@@ -762,49 +716,23 @@
       "timeframe": "2m",
       "status": "ok",
       "source": "gate_futures (aggregated 1m)",
-      "last_closed_candle": 1796053920000,
+      "last_closed_candle": 1796054040000,
       "candles": 249,
-      "rsi14": 57.43,
-      "rsi_previous": 52.46,
-      "stoch_k": 75.45,
-      "stoch_d": 68.28,
-      "stoch_k_previous": 66.38,
-      "stoch_d_previous": 55.97,
-      "signals": [
-        "bullish_rsi_divergence",
-        "bullish_stoch_rsi_divergence"
-      ],
-      "divergences": [
-        {
-          "type": "bullish_rsi_divergence",
-          "pivot_times": [
-            1796052600000,
-            1796053440000
-          ],
-          "price_a": 3628.48,
-          "price_b": 3625.38,
-          "rsi_a": 51.2,
-          "rsi_b": 52.56
-        },
-        {
-          "type": "bullish_stoch_rsi_divergence",
-          "pivot_times": [
-            1796052600000,
-            1796053440000
-          ],
-          "price_a": 3628.48,
-          "price_b": 3625.38,
-          "rsi_a": 12.9,
-          "rsi_b": 14.25
-        }
-      ]
+      "rsi14": 62.53,
+      "rsi_previous": 57.43,
+      "stoch_k": 84.29,
+      "stoch_d": 75.37,
+      "stoch_k_previous": 75.45,
+      "stoch_d_previous": 68.28,
+      "signals": [],
+      "divergences": []
     },
     "3m": {
       "timeframe": "3m",
       "status": "ok",
       "source": "gate_futures (aggregated 1m)",
       "last_closed_candle": 1796053860000,
-      "candles": 166,
+      "candles": 165,
       "rsi14": 58.24,
       "rsi_previous": 56.84,
       "stoch_k": 69.02,
@@ -818,15 +746,17 @@
       "timeframe": "5m",
       "status": "ok",
       "source": "gate_futures (aggregated 1m)",
-      "last_closed_candle": 1796053500000,
+      "last_closed_candle": 1796053800000,
       "candles": 99,
-      "rsi14": 54.68,
-      "rsi_previous": 50.61,
-      "stoch_k": 50.1,
-      "stoch_d": 54.67,
-      "stoch_k_previous": 52.54,
-      "stoch_d_previous": 61.12,
-      "signals": [],
+      "rsi14": 57.3,
+      "rsi_previous": 54.68,
+      "stoch_k": 51.57,
+      "stoch_d": 51.4,
+      "stoch_k_previous": 50.1,
+      "stoch_d_previous": 54.67,
+      "signals": [
+        "stoch_bullish_cross"
+      ],
       "divergences": []
     },
     "15m": {
@@ -876,129 +806,26 @@
       "15m",
       "30m"
     ],
-    "as_of": 1796054040000,
-    "latest_lead_age_minutes": 19,
-    "latest_lead_actionable_now": false,
+    "as_of": 1796054160000,
+    "latest_lead_age_minutes": 1,
+    "latest_lead_actionable_now": true,
     "history_sizes": {
       "2m": 218,
-      "3m": 135,
+      "3m": 134,
       "5m": 68,
       "15m": 88,
       "30m": 88
     },
     "events": [
       {
-        "time": 1796047500000,
-        "direction": "bearish",
-        "side": "SELL",
-        "family": "midrange_cross",
-        "lead": {
-          "rsi": 23.93,
-          "k": 21.54,
-          "d": 27.84,
-          "zone": "mid",
-          "price": 3611.66,
-          "relative_volume": 2.68,
-          "upper_wick": 0.07,
-          "lower_wick": 0.14,
-          "bearish_candle": true
-        },
-        "context_at_lead": {
-          "2m": {
-            "time": 1796047440000,
-            "rsi": 26.08,
-            "k": 52.61,
-            "d": 58.41,
-            "zone": "mid"
-          },
-          "3m": {
-            "time": 1796047380000,
-            "rsi": 26.13,
-            "k": 29.47,
-            "d": 33.96,
-            "zone": "mid"
-          },
-          "15m": {
-            "time": 1796047200000,
-            "rsi": 28.22,
-            "k": 0.0,
-            "d": 6.17,
-            "zone": "oversold"
-          },
-          "30m": {
-            "time": 1796047200000,
-            "rsi": 28.81,
-            "k": 0.0,
-            "d": 8.47,
-            "zone": "oversold"
-          }
-        },
-        "followers_after_lead": {
-          "3m": [],
-          "2m": []
-        },
-        "follower_momentum_change": {
-          "3m": {
-            "status": "observed",
-            "start_at": 1796047380000,
-            "end_at": 1796048280000,
-            "rsi_start": 26.13,
-            "rsi_end": 18.71,
-            "k_start": 29.47,
-            "k_end": 0.0,
-            "d_start": 33.96,
-            "d_end": 1.78,
-            "rsi_delta": -7.42,
-            "k_delta": -29.47,
-            "d_delta": -32.18,
-            "fully_observed": true
-          },
-          "2m": {
-            "status": "observed",
-            "start_at": 1796047440000,
-            "end_at": 1796048400000,
-            "rsi_start": 26.08,
-            "rsi_end": 17.79,
-            "k_start": 52.61,
-            "k_end": 0.0,
-            "d_start": 58.41,
-            "d_end": 0.0,
-            "rsi_delta": -8.29,
-            "k_delta": -52.61,
-            "d_delta": -58.41,
-            "fully_observed": true
-          }
-        },
-        "confirmation_count": 0,
-        "follow_window_completed": true,
-        "historical_outcome": {
-          "status": "measured",
-          "entry_time": 1796047500000,
-          "horizons": {
-            "5m": {
-              "directional_return_pct": 0.111,
-              "price_return_pct": -0.111
-            },
-            "15m": {
-              "directional_return_pct": 0.311,
-              "price_return_pct": -0.311
-            },
-            "30m": {
-              "directional_return_pct": -0.034,
-              "price_return_pct": 0.034
-            }
-          }
-        }
-      },
-      {
         "time": 1796048700000,
         "direction": "bullish",
         "side": "BUY",
         "family": "extreme_cross",
         "lead": {
-          "rsi": 23.73,
-          "k": 7.79,
-          "d": 3.63,
+          "rsi": 23.74,
+          "k": 7.78,
+          "d": 3.62,
           "zone": "oversold",
           "price": 3603.37,
           "relative_volume": 0.4,
@@ -1107,9 +934,9 @@
         "side": "BUY",
         "family": "oversold_exit",
         "lead": {
-          "rsi": 30.23,
-          "k": 37.38,
-          "d": 15.06,
+          "rsi": 30.24,
+          "k": 37.32,
+          "d": 15.04,
           "zone": "mid",
           "price": 3607.12,
           "relative_volume": 0.57,
@@ -1322,8 +1149,8 @@
         "family": "extreme_cross",
         "lead": {
           "rsi": 57.96,
-          "k": 93.63,
-          "d": 97.88,
+          "k": 93.62,
+          "d": 97.87,
           "zone": "overbought",
           "price": 3634.88,
           "relative_volume": 1.64,
@@ -1373,11 +1200,11 @@
             "rsi_start": 60.48,
             "rsi_end": 59.8,
             "k_start": 91.55,
-            "k_end": 49.89,
+            "k_end": 49.9,
             "d_start": 97.18,
             "d_end": 55.57,
             "rsi_delta": -0.68,
-            "k_delta": -41.66,
+            "k_delta": -41.65,
             "d_delta": -41.61,
             "fully_observed": true
           },
@@ -1425,8 +1252,8 @@
         "family": "overbought_exit",
         "lead": {
           "rsi": 53.15,
-          "k": 76.71,
-          "d": 85.56,
+          "k": 76.7,
+          "d": 85.55,
           "zone": "mid",
           "price": 3628.93,
           "relative_volume": 1.11,
@@ -1490,12 +1317,12 @@
             "start_at": 1796051700000,
             "end_at": 1796052600000,
             "rsi_start": 55.57,
-            "rsi_end": 58.3,
+            "rsi_end": 58.29,
             "k_start": 53.53,
             "k_end": 33.03,
             "d_start": 62.48,
             "d_end": 41.38,
-            "rsi_delta": 2.73,
+            "rsi_delta": 2.72,
             "k_delta": -20.5,
             "d_delta": -21.1,
             "fully_observed": true
@@ -1544,7 +1371,7 @@
         "family": "midrange_cross",
         "lead": {
           "rsi": 55.88,
-          "k": 75.51,
+          "k": 75.5,
           "d": 75.36,
           "zone": "mid",
           "price": 3633.59,
@@ -1563,7 +1390,7 @@
           },
           "3m": {
             "time": 1796052600000,
-            "rsi": 58.3,
+            "rsi": 58.29,
             "k": 33.03,
             "d": 41.38,
             "zone": "mid"
@@ -1607,13 +1434,13 @@
             "status": "observed",
             "start_at": 1796052600000,
             "end_at": 1796053500000,
-            "rsi_start": 58.3,
+            "rsi_start": 58.29,
             "rsi_end": 50.39,
             "k_start": 33.03,
             "k_end": 0.54,
             "d_start": 41.38,
             "d_end": 2.36,
-            "rsi_delta": -7.91,
+            "rsi_delta": -7.9,
             "k_delta": -32.49,
             "d_delta": -39.02,
             "fully_observed": true
@@ -1659,7 +1486,7 @@
         "lead": {
           "rsi": 52.64,
           "k": 69.45,
-          "d": 73.21,
+          "d": 73.2,
           "zone": "mid",
           "price": 3629.88,
           "relative_volume": 0.32,
@@ -1757,44 +1584,134 @@
             }
           }
         }
+      },
+      {
+        "time": 1796054100000,
+        "direction": "bullish",
+        "side": "BUY",
+        "family": "midrange_cross",
+        "lead": {
+          "rsi": 57.3,
+          "k": 51.57,
+          "d": 51.4,
+          "zone": "mid",
+          "price": 3635.67,
+          "relative_volume": 0.3,
+          "upper_wick": 0.07,
+          "lower_wick": 0.31,
+          "bearish_candle": false
+        },
+        "context_at_lead": {
+          "2m": {
+            "time": 1796054040000,
+            "rsi": 57.43,
+            "k": 75.45,
+            "d": 68.28,
+            "zone": "mid"
+          },
+          "3m": {
+            "time": 1796054040000,
+            "rsi": 58.24,
+            "k": 69.02,
+            "d": 43.08,
+            "zone": "mid"
+          },
+          "15m": {
+            "time": 1796053500000,
+            "rsi": 46.06,
+            "k": 75.2,
+            "d": 75.73,
+            "zone": "mid"
+          },
+          "30m": {
+            "time": 1796052600000,
+            "rsi": 45.12,
+            "k": 60.08,
+            "d": 31.14,
+            "zone": "mid"
+          }
+        },
+        "followers_after_lead": {
+          "3m": [],
+          "2m": []
+        },
+        "follower_momentum_change": {
+          "3m": {
+            "status": "observed",
+            "start_at": 1796054040000,
+            "end_at": 1796054040000,
+            "rsi_start": 58.24,
+            "rsi_end": 58.24,
+            "k_start": 69.02,
+            "k_end": 69.02,
+            "d_start": 43.08,
+            "d_end": 43.08,
+            "rsi_delta": 0.0,
+            "k_delta": 0.0,
+            "d_delta": 0.0,
+            "fully_observed": false
+          },
+          "2m": {
+            "status": "observed",
+            "start_at": 1796054040000,
+            "end_at": 1796054160000,
+            "rsi_start": 57.43,
+            "rsi_end": 62.53,
+            "k_start": 75.45,
+            "k_end": 84.29,
+            "d_start": 68.28,
+            "d_end": 75.37,
+            "rsi_delta": 5.1,
+            "k_delta": 8.84,
+            "d_delta": 7.09,
+            "fully_observed": false
+          }
+        },
+        "confirmation_count": 0,
+        "follow_window_completed": false,
+        "historical_outcome": {
+          "status": "not_mature",
+          "entry_time": 1796054100000,
+          "horizons": {}
+        }
       }
     ],
     "latest_event": {
-      "time": 1796052900000,
-      "direction": "bearish",
-      "side": "SELL",
+      "time": 1796054100000,
+      "direction": "bullish",
+      "side": "BUY",
       "family": "midrange_cross",
       "lead": {
-        "rsi": 52.64,
-        "k": 69.45,
-        "d": 73.21,
+        "rsi": 57.3,
+        "k": 51.57,
+        "d": 51.4,
         "zone": "mid",
-        "price": 3629.88,
-        "relative_volume": 0.32,
+        "price": 3635.67,
+        "relative_volume": 0.3,
         "upper_wick": 0.07,
-        "lower_wick": 0.25,
-        "bearish_candle": true
+        "lower_wick": 0.31,
+        "bearish_candle": false
       },
       "context_at_lead": {
         "2m": {
-          "time": 1796052840000,
-          "rsi": 50.15,
-          "k": 12.58,
-          "d": 14.12,
-          "zone": "oversold"
+          "time": 1796054040000,
+          "rsi": 57.43,
+          "k": 75.45,
+          "d": 68.28,
+          "zone": "mid"
         },
         "3m": {
-          "time": 1796052780000,
-          "rsi": 54.34,
-          "k": 17.57,
-          "d": 30.36,
+          "time": 1796054040000,
+          "rsi": 58.24,
+          "k": 69.02,
+          "d": 43.08,
           "zone": "mid"
         },
         "15m": {
-          "time": 1796052600000,
-          "rsi": 49.05,
-          "k": 84.63,
-          "d": 65.81,
+          "time": 1796053500000,
+          "rsi": 46.06,
+          "k": 75.2,
+          "d": 75.73,
           "zone": "mid"
         },
         "30m": {
@@ -1807,95 +1724,78 @@
       },
       "followers_after_lead": {
         "3m": [],
-        "2m": [
-          {
-            "at": 1796053320000,
-            "signal": "bearish_cross",
-            "rsi": 48.16,
-            "k": 5.06,
-            "d": 16.59
-          }
-        ]
+        "2m": []
       },
       "follower_momentum_change": {
         "3m": {
           "status": "observed",
-          "start_at": 1796052780000,
-          "end_at": 1796053680000,
-          "rsi_start": 54.34,
-          "rsi_end": 55.97,
-          "k_start": 17.57,
-          "k_end": 18.59,
-          "d_start": 30.36,
-          "d_end": 7.47,
-          "rsi_delta": 1.63,
-          "k_delta": 1.02,
-          "d_delta": -22.89,
-          "fully_observed": true
+          "start_at": 1796054040000,
+          "end_at": 1796054040000,
+          "rsi_start": 58.24,
+          "rsi_end": 58.24,
+          "k_start": 69.02,
+          "k_end": 69.02,
+          "d_start": 43.08,
+          "d_end": 43.08,
+          "rsi_delta": 0.0,
+          "k_delta": 0.0,
+          "d_delta": 0.0,
+          "fully_observed": false
         },
         "2m": {
           "status": "observed",
-          "start_at": 1796052840000,
-          "end_at": 1796053800000,
-          "rsi_start": 50.15,
-          "rsi_end": 55.05,
-          "k_start": 12.58,
-          "k_end": 63.0,
-          "d_start": 14.12,
-          "d_end": 38.59,
-          "rsi_delta": 4.9,
-          "k_delta": 50.42,
-          "d_delta": 24.47,
-          "fully_observed": true
+          "start_at": 1796054040000,
+          "end_at": 1796054160000,
+          "rsi_start": 57.43,
+          "rsi_end": 62.53,
+          "k_start": 75.45,
+          "k_end": 84.29,
+          "d_start": 68.28,
+          "d_end": 75.37,
+          "rsi_delta": 5.1,
+          "k_delta": 8.84,
+          "d_delta": 7.09,
+          "fully_observed": false
         }
       },
-      "confirmation_count": 1,
-      "follow_window_completed": true,
+      "confirmation_count": 0,
+      "follow_window_completed": false,
       "historical_outcome": {
-        "status": "measured",
-        "entry_time": 1796052900000,
-        "horizons": {
-          "5m": {
-            "directional_return_pct": 0.034,
-            "price_return_pct": -0.034
-          },
-          "15m": {
-            "directional_return_pct": -0.069,
-            "price_return_pct": 0.069
-          }
-        }
+        "status": "not_mature",
+        "entry_time": 1796054100000,
+        "horizons": {}
       }
     },
     "matched_historical_examples": [
       {
-        "time": 1796045100000,
-        "direction": "bearish",
-        "side": "SELL",
+        "time": 1796044800000,
+        "direction": "bullish",
+        "side": "BUY",
         "family": "midrange_cross",
         "lead": {
-          "rsi": 31.76,
-          "k": 52.01,
-          "d": 58.58,
+          "rsi": 42.09,
+          "k": 62.7,
+          "d": 61.85,
           "zone": "mid",
-          "price": 3630.41,
-          "relative_volume": 0.74,
-          "upper_wick": 0.0,
-          "lower_wick": 0.0,
-          "bearish_candle": true
+          "price": 3638.28,
+          "relative_volume": 0.8,
+          "upper_wick": 0.34,
+          "lower_wick": 0.08,
+          "bearish_candle": false
         },
         "context_at_lead": {
           "2m": {
-            "time": 1796045040000,
-            "rsi": 39.68,
-            "k": 42.91,
-            "d": 55.92,
+            "time": 1796044800000,
+            "rsi": 47.38,
+            "k": 67.7,
+            "d": 47.06,
             "zone": "mid"
           },
           "3m": {
-            "time": 1796045040000,
-            "rsi": 39.64,
-            "k": 37.53,
-            "d": 35.37,
+            "time": 1796044680000,
+            "rsi": 46.07,
+            "k": 30.28,
+            "d": 25.63,
             "zone": "mid"
           },
           "15m": {
@@ -1914,149 +1814,38 @@
           }
         },
         "followers_after_lead": {
-          "3m": [
-            {
-              "at": 1796045220000,
-              "signal": "bearish_cross",
-              "rsi": 32.01,
-              "k": 15.98,
-              "d": 30.62
-            }
-          ],
-          "2m": []
-        },
-        "follower_momentum_change": {
-          "3m": {
-            "status": "observed",
-            "start_at": 1796045040000,
-            "end_at": 1796045940000,
-            "rsi_start": 39.64,
-            "rsi_end": 24.21,
-            "k_start": 37.53,
-            "k_end": 0.0,
-            "d_start": 35.37,
-            "d_end": 1.83,
-            "rsi_delta": -15.43,
-            "k_delta": -37.53,
-            "d_delta": -33.54,
-            "fully_observed": true
-          },
-          "2m": {
-            "status": "observed",
-            "start_at": 1796045040000,
-            "end_at": 1796046000000,
-            "rsi_start": 39.68,
-            "rsi_end": 21.32,
-            "k_start": 42.91,
-            "k_end": 0.0,
-            "d_start": 55.92,
-            "d_end": 0.01,
-            "rsi_delta": -18.36,
-            "k_delta": -42.91,
-            "d_delta": -55.91,
-            "fully_observed": true
-          }
-        },
-        "confirmation_count": 1,
-        "follow_window_completed": true,
-        "historical_outcome": {
-          "status": "measured",
-          "entry_time": 1796045100000,
-          "horizons": {
-            "5m": {
-              "directional_return_pct": 0.042,
-              "price_return_pct": -0.042
-            },
-            "15m": {
-              "directional_return_pct": 0.333,
-              "price_return_pct": -0.333
-            },
-            "30m": {
-              "directional_return_pct": 0.341,
-              "price_return_pct": -0.341
-            }
-          }
-        }
-      },
-      {
-        "time": 1796047500000,
-        "direction": "bearish",
-        "side": "SELL",
-        "family": "midrange_cross",
-        "lead": {
-          "rsi": 23.93,
-          "k": 21.54,
-          "d": 27.84,
-          "zone": "mid",
-          "price": 3611.66,
-          "relative_volume": 2.68,
-          "upper_wick": 0.07,
-          "lower_wick": 0.14,
-          "bearish_candle": true
-        },
-        "context_at_lead": {
-          "2m": {
-            "time": 1796047440000,
-            "rsi": 26.08,
-            "k": 52.61,
-            "d": 58.41,
-            "zone": "mid"
-          },
-          "3m": {
-            "time": 1796047380000,
-            "rsi": 26.13,
-            "k": 29.47,
-            "d": 33.96,
-            "zone": "mid"
-          },
-          "15m": {
-            "time": 1796047200000,
-            "rsi": 28.22,
-            "k": 0.0,
-            "d": 6.17,
-            "zone": "oversold"
-          },
-          "30m": {
-            "time": 1796047200000,
-            "rsi": 28.81,
-            "k": 0.0,
-            "d": 8.47,
-            "zone": "oversold"
-          }
-        },
-        "followers_after_lead": {
           "3m": [],
           "2m": []
         },
         "follower_momentum_change": {
           "3m": {
             "status": "observed",
-            "start_at": 1796047380000,
-            "end_at": 1796048280000,
-            "rsi_start": 26.13,
-            "rsi_end": 18.71,
-            "k_start": 29.47,
-            "k_end": 0.0,
-            "d_start": 33.96,
-            "d_end": 1.78,
-            "rsi_delta": -7.42,
-            "k_delta": -29.47,
-            "d_delta": -32.18,
+            "start_at": 1796044680000,
+            "end_at": 1796045580000,
+            "rsi_start": 46.07,
+            "rsi_end": 27.93,
+            "k_start": 30.28,
+            "k_end": 2.75,
+            "d_start": 25.63,
+            "d_end": 9.6,
+            "rsi_delta": -18.14,
+            "k_delta": -27.53,
+            "d_delta": -16.03,
             "fully_observed": true
           },
           "2m": {
             "status": "observed",
-            "start_at": 1796047440000,
-            "end_at": 1796048400000,
-            "rsi_start": 26.08,
-            "rsi_end": 17.79,
-            "k_start": 52.61,
-            "k_end": 0.0,
-            "d_start": 58.41,
-            "d_end": 0.0,
-            "rsi_delta": -8.29,
-            "k_delta": -52.61,
-            "d_delta": -58.41,
+            "start_at": 1796044800000,
+            "end_at": 1796045640000,
+            "rsi_start": 47.38,
+            "rsi_end": 25.31,
+            "k_start": 67.7,
+            "k_end": 5.14,
+            "d_start": 47.06,
+            "d_end": 8.27,
+            "rsi_delta": -22.07,
+            "k_delta": -62.56,
+            "d_delta": -38.79,
             "fully_observed": true
           }
         },
@@ -2064,19 +1853,133 @@
         "follow_window_completed": true,
         "historical_outcome": {
           "status": "measured",
-          "entry_time": 1796047500000,
+          "entry_time": 1796044800000,
           "horizons": {
             "5m": {
-              "directional_return_pct": 0.111,
-              "price_return_pct": -0.111
+              "directional_return_pct": -0.216,
+              "price_return_pct": -0.216
             },
             "15m": {
-              "directional_return_pct": 0.311,
-              "price_return_pct": -0.311
+              "directional_return_pct": -0.492,
+              "price_return_pct": -0.492
             },
             "30m": {
-              "directional_return_pct": -0.034,
-              "price_return_pct": 0.034
+              "directional_return_pct": -0.434,
+              "price_return_pct": -0.434
+            }
+          }
+        }
+      },
+      {
+        "time": 1796052600000,
+        "direction": "bullish",
+        "side": "BUY",
+        "family": "midrange_cross",
+        "lead": {
+          "rsi": 55.88,
+          "k": 75.5,
+          "d": 75.36,
+          "zone": "mid",
+          "price": 3633.59,
+          "relative_volume": 0.32,
+          "upper_wick": 0.08,
+          "lower_wick": 0.42,
+          "bearish_candle": false
+        },
+        "context_at_lead": {
+          "2m": {
+            "time": 1796052600000,
+            "rsi": 56.64,
+            "k": 16.87,
+            "d": 13.27,
+            "zone": "oversold"
+          },
+          "3m": {
+            "time": 1796052600000,
+            "rsi": 58.29,
+            "k": 33.03,
+            "d": 41.38,
+            "zone": "mid"
+          },
+          "15m": {
+            "time": 1796052600000,
+            "rsi": 49.05,
+            "k": 84.63,
+            "d": 65.81,
+            "zone": "mid"
+          },
+          "30m": {
+            "time": 1796052600000,
+            "rsi": 45.12,
+            "k": 60.08,
+            "d": 31.14,
+            "zone": "mid"
+          }
+        },
+        "followers_after_lead": {
+          "3m": [],
+          "2m": [
+            {
+              "at": 1796052600000,
+              "signal": "bullish_cross",
+              "rsi": 56.64,
+              "k": 16.87,
+              "d": 13.27
+            },
+            {
+              "at": 1796052960000,
+              "signal": "bullish_cross",
+              "rsi": 54.73,
+              "k": 17.3,
+              "d": 14.26
+            }
+          ]
+        },
+        "follower_momentum_change": {
+          "3m": {
+            "status": "observed",
+            "start_at": 1796052600000,
+            "end_at": 1796053500000,
+            "rsi_start": 58.29,
+            "rsi_end": 50.39,
+            "k_start": 33.03,
+            "k_end": 0.54,
+            "d_start": 41.38,
+            "d_end": 2.36,
+            "rsi_delta": -7.9,
+            "k_delta": -32.49,
+            "d_delta": -39.02,
+            "fully_observed": true
+          },
+          "2m": {
+            "status": "observed",
+            "start_at": 1796052600000,
+            "end_at": 1796053440000,
+            "rsi_start": 56.64,
+            "rsi_end": 47.78,
+            "k_start": 16.87,
+            "k_end": 0.0,
+            "d_start": 13.27,
+            "d_end": 9.14,
+            "rsi_delta": -8.86,
+            "k_delta": -16.87,
+            "d_delta": -4.13,
+            "fully_observed": true
+          }
+        },
+        "confirmation_count": 1,
+        "follow_window_completed": true,
+        "historical_outcome": {
+          "status": "measured",
+          "entry_time": 1796052600000,
+          "horizons": {
+            "5m": {
+              "directional_return_pct": -0.102,
+              "price_return_pct": -0.102
+            },
+            "15m": {
+              "directional_return_pct": -0.165,
+              "price_return_pct": -0.165
             }
           }
         }
@@ -2084,8 +1987,8 @@
     ],
     "historical_sample": {
       "sample_size": 2,
-      "mean_15m_directional_return_pct": 0.322,
-      "positive_15m_count": 2,
+      "mean_15m_directional_return_pct": -0.329,
+      "positive_15m_count": 0,
       "interpretation": "Small retrospective sample, not validated predictive performance"
     },
     "note": "Follow-up and outcomes are labeled post-event; never enter a past trade with hindsight"
@@ -7725,40 +7628,86 @@
         "15m": -0.1249,
         "30m": -0.0564
       }
+    },
+    {
+      "at": 1796052300000,
+      "source": "gate_futures",
+      "frames": {
+        "2m": {
+          "stoch_zone": "low",
+          "rsi_slope": "rising",
+          "trend": "down"
+        },
+        "3m": {
+          "stoch_zone": "mid",
+          "rsi_slope": "falling",
+          "trend": "up"
+        },
+        "5m": {
+          "stoch_zone": "mid",
+          "rsi_slope": "falling",
+          "trend": "down"
+        }
+      },
+      "five": {
+        "bar": "bearish",
+        "rejection": "none",
+        "rsi_zone": "mid",
+        "cross": "none"
+      },
+      "lead": {
+        "2m": "bullish",
+        "3m": "bullish"
+      },
+      "higher": {
+        "15m": {
+          "rsi": 46.55,
+          "stoch_zone": "mid",
+          "trend": "up",
+          "cross": "none"
+        },
+        "30m": {
+          "rsi": 50.21,
+          "stoch_zone": "mid",
+          "trend": "up",
+          "cross": "bullish"
+        }
+      },
+      "forward_pct": {
+        "15m": -0.0922,
+        "30m": 0.1013
+      }
     }
   ],
   "historical_pattern_matches": {
     "status": "ok",
     "anchor_timeframe": "5m",
     "latest": {
-      "at": 1796053800000,
+      "at": 1796054100000,
       "frames": {
         "2m": {
-          "rsi": 55.05,
-          "k": 63.0,
-          "d": 38.59,
+          "rsi": 57.43,
+          "k": 75.45,
+          "d": 68.28,
           "rsi_zone": "mid",
           "stoch_zone": "mid",
           "cross": "none",
-          "recent_cross": {
-            "side": "bullish",
-            "at": 1796053560000
-          },
+          "recent_cross": null,
           "rsi_slope": "rising",
           "trend": "up",
-          "bar": "bearish",
+          "bar": "bullish",
           "rejection": "none",
-          "rel_volume": 7.48,
-          "price": 3632.37,
-          "closed_at": 1796053800000
+          "rel_volume": 0.47,
+          "price": 3634.35,
+          "closed_at": 1796054040000
         },
         "3m": {
-          "rsi": 55.97,
-          "k": 18.59,
-          "d": 7.47,
+          "rsi": 58.24,
+          "k": 69.02,
+          "d": 43.08,
           "rsi_zone": "mid",
-          "stoch_zone": "low",
-          "cross": "bullish",
+          "stoch_zone": "mid",
+          "cross": "none",
           "recent_cross": {
             "side": "bullish",
             "at": 1796053680000
@@ -7766,33 +7715,33 @@
           "rsi_slope": "rising",
           "trend": "up",
           "bar": "bullish",
-          "rejection": "none",
-          "rel_volume": 0.33,
-          "price": 3632.32,
-          "closed_at": 1796053680000
+          "rejection": "lower_wick",
+          "rel_volume": 0.37,
+          "price": 3634.35,
+          "closed_at": 1796054040000
         },
         "5m": {
-          "rsi": 54.68,
-          "k": 50.1,
-          "d": 54.67,
+          "rsi": 57.3,
+          "k": 51.57,
+          "d": 51.4,
           "rsi_zone": "mid",
           "stoch_zone": "mid",
-          "cross": "none",
+          "cross": "bullish",
           "recent_cross": {
-            "side": "bearish",
-            "at": 1796052900000
+            "side": "bullish",
+            "at": 1796054100000
           },
           "rsi_slope": "rising",
           "trend": "up",
           "bar": "bullish",
           "rejection": "none",
-          "rel_volume": 1.06,
-          "price": 3632.37,
-          "closed_at": 1796053800000
+          "rel_volume": 0.3,
+          "price": 3635.67,
+          "closed_at": 1796054100000
         }
       },
       "lead": {
-        "2m": "bullish",
+        "2m": "none",
         "3m": "bullish"
       },
       "higher": {
@@ -7815,31 +7764,63 @@
         "rejection": "none",
         "rsi_zone": "mid",
         "stoch_zone": "mid",
-        "cross": "none"
+        "cross": "bullish"
       }
     },
-    "historical_samples": 115,
-    "similar_samples": 26,
+    "historical_samples": 116,
+    "similar_samples": 17,
     "similarity_threshold": 11,
     "max_similarity": 15,
     "outcomes": {
       "15m": {
-        "examples": 26,
-        "average_price_change_pct": 0.0549,
-        "positive": 15,
-        "negative": 11
+        "examples": 17,
+        "average_price_change_pct": -0.0231,
+        "positive": 9,
+        "negative": 8
       },
       "30m": {
-        "examples": 26,
-        "average_price_change_pct": 0.0505,
-        "positive": 14,
-        "negative": 12
+        "examples": 17,
+        "average_price_change_pct": -0.0041,
+        "positive": 8,
+        "negative": 9
       }
     },
     "analogues": [
       {
+        "at": 1796021400000,
+        "similarity": 15,
+        "forward_price_change_pct": {
+          "15m": 0.0044,
+          "30m": 0.149
+        },
+        "five_minute": {
+          "bar": "bullish",
+          "rejection": "none",
+          "rsi_zone": "mid",
+          "cross": "bullish"
+        },
+        "fast_lead": {
+          "2m": "none",
+          "3m": "bullish"
+        },
+        "historical_higher_timeframes": {
+          "15m": {
+            "rsi": 43.56,
+            "stoch_zone": "mid",
+            "trend": "down",
+            "cross": "none"
+          },
+          "30m": {
+            "rsi": 44.35,
+            "stoch_zone": "low",
+            "trend": "down",
+            "cross": "none"
+          }
+        }
+      },
+      {
         "at": 1796049000000,
-        "similarity": 13,
+        "similarity": 14,
         "forward_price_change_pct": {
           "15m": 0.1475,
           "30m": 1.0593
@@ -7871,7 +7852,7 @@
       },
       {
         "at": 1796041500000,
-        "similarity": 13,
+        "similarity": 14,
         "forward_price_change_pct": {
           "15m": 0.0165,
           "30m": -0.031
@@ -7900,42 +7881,10 @@
             "cross": "none"
           }
         }
-      },
-      {
-        "at": 1796036700000,
-        "similarity": 13,
-        "forward_price_change_pct": {
-          "15m": -0.0553,
-          "30m": -0.0996
-        },
-        "five_minute": {
-          "bar": "bullish",
-          "rejection": "none",
-          "rsi_zone": "mid",
-          "cross": "none"
-        },
-        "fast_lead": {
-          "2m": "bullish",
-          "3m": "bullish"
-        },
-        "historical_higher_timeframes": {
-          "15m": {
-            "rsi": 52.13,
-            "stoch_zone": "mid",
-            "trend": "up",
-            "cross": "none"
-          },
-          "30m": {
-            "rsi": 48.74,
-            "stoch_zone": "mid",
-            "trend": "up",
-            "cross": "none"
-          }
-        }
       }
     ],
     "historical_5m_cross_counts": {
-      "none": 92,
+      "none": 93,
       "bearish": 13,
       "bullish": 10
     },
@@ -7943,7 +7892,7 @@
   },
   "unreviewed_2m_signal_audit": {
     "status": "ok",
-    "reviewed_since_candle": 1796053800000,
+    "reviewed_since_candle": 1796053920000,
     "audited_candles": 0,
     "count": 0,
     "candidates": [],
@@ -8045,43 +7994,27 @@
       "audited_candles": 0,
       "candidate_count": 0,
       "sample": []
+    },
+    {
+      "run_at": "2026-11-30T15:56:22.375226+00:00",
+      "status": "ok",
+      "audited_candles": 0,
+      "candidate_count": 0,
+      "sample": []
     }
   ],
   "entry_signal_audit": {
-    "at": "2026-11-30T15:54:28.203784+00:00",
-    "signal_candle": 1796053920000,
+    "at": "2026-11-30T15:56:22.375226+00:00",
+    "signal_candle": 1796054040000,
     "candidates": [
       {
         "pattern": "bullish_higher_low_continuation",
         "side": "BUY",
-        "price": 3634.35,
-        "relative_volume": 0.474
+        "price": 3638.59,
+        "relative_volume": 0.922
       }
     ],
-    "review": "hold_or_consensus_rejected",
-    "reason": "Trader chose HOLD after reviewing closed-candle candidates.",
-    "agent_votes": [
-      {
-        "agent": "Analyst",
-        "stance": "HOLD",
-        "confidence": 0.82
-      },
-      {
-        "agent": "Market Finder",
-        "stance": "HOLD",
-        "confidence": 0.84
-      },
-      {
-        "agent": "Technical Reader",
-        "stance": "HOLD",
-        "confidence": 0.86
-      },
-      {
-        "agent": "Trader",
-        "stance": "HOLD",
-        "confidence": 0.87
-      }
-    ],
-    "technical_supporters": []
+    "review": "pending_agent_consensus",
+    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
   }
 }
