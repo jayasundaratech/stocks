@@ -4,6 +4,8 @@
  * Each attempt is aligned to an even UTC minute, after the candle close.
  */
 import {runScheduler} from '../cloudflare/worker.mjs';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
 
 export const INTERVAL_MS=120000;
 export const OFFSET_MS=12000; // 12s after two-minute close for exchange candle finality
@@ -42,7 +44,7 @@ export function startLocalScheduler(env=process.env,{
   return {attempt,loop};
 }
 
-if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1].replaceAll('\\','/')).href){
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
   try{
     console.log('Starting XAUT paper GitHub workflow scheduler (2m UTC slots, +12s).');
     const scheduler=startLocalScheduler();
