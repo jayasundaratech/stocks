@@ -39,6 +39,10 @@ class AzureOpenAITests(unittest.TestCase):
         self.assertEqual(payload["model"], "gpt-6.2-sol")
         self.assertIn("price", payload["input"])
         self.assertIn("instructions", payload)
+        self.assertIn("IDENTIFY qualified paper trades", payload["instructions"])
+        self.assertIn("specific", payload["instructions"].lower())
+        self.assertNotIn("Prefer HOLD when uncertain", payload["instructions"])
+        self.assertIn("paper scalping", payload["instructions"])
         self.assertIs(payload["store"], False)
         self.assertNotIn("temperature", payload)
 
