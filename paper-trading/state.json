@@ -1691,15 +1691,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 651694,
-    "output_tokens": 53089,
+    "input_tokens": 660813,
+    "output_tokens": 53780,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 233,
+    "calls": 235,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1428,
         "output_tokens": 260,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4424,
+        "output_tokens": 343,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4695,
+        "output_tokens": 348,
         "cached_input_tokens": 0
       }
     },
@@ -1711,16 +1721,16 @@
         "calls": 56
       },
       "Market Finder": {
-        "input_tokens": 212930,
-        "output_tokens": 14690,
+        "input_tokens": 217354,
+        "output_tokens": 15033,
         "cached_input_tokens": 0,
-        "calls": 55
+        "calls": 56
       },
       "Technical Reader": {
-        "input_tokens": 227399,
-        "output_tokens": 15896,
+        "input_tokens": 232094,
+        "output_tokens": 16244,
         "cached_input_tokens": 0,
-        "calls": 55
+        "calls": 56
       },
       "Trader": {
         "input_tokens": 119968,
@@ -1760,14 +1770,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:14:30.326964+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:14:39.114518+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.79,
         "reason": "Price is only 0.008% above EMA9. Bullish EMA alignment and RSI 57.06 suggest a long bias, but no completed-candle breakout or upside level is supplied to assess reward after 0.12% costs against a 0.30% stop. Macro context is unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.89,
+        "reason": "The prior-high breakout and 3620.94 wick rebound faded into 3 lower closes. BUY room to 3630.24 is less than 0.12% costs. The volume-backed SELL has valid 3630.24 invalidation but nets -0.0897% to 3625.30; the 5m bullish cross lacks 2m follow-through."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.93,
+        "reason": "2m close 1796080320: three lower closes and a bearish cross on 1.76x volume support SELL, but 3625.30 nets -0.0897% and even 3620.94 nets only 0.031% vs. 0.42% stop plus costs. 3630.24 is valid short invalidation; a BUY to that level wouldn't cover costs."
       }
     ],
     "decision": null
