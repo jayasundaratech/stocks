@@ -8,7 +8,9 @@ const OWNER="jayasundaratech";
 const REPO="stocks";
 const WORKFLOW="xaut-paper-agents.yml";
 const BASE="https://api.github.com/repos/"+OWNER+"/"+REPO;
-const MIN_GAP_MS=4*60*1000;
+// A two-minute closed candle is due every 120 seconds. Avoid duplicate starts
+// in a single minute, but let the next candle trigger its own analysis.
+const MIN_GAP_MS=90*1000;
 
 function headers(token){
   return {Authorization:"Bearer "+token,Accept:"application/vnd.github+json",
@@ -25,17 +27,16 @@ export async function runScheduler(env, now=Date.now(), fetchImpl=fetch){
   const runs=Array.isArray(data.workflow_runs)?data.workflow_runs:[];
   const active=runs.some(x=>x.status==="queued"||x.status==="in_progress"||x.status==="waiting"||x.status==="pending");
   if(active)return {result:"skipped",reason:"an active/queued workflow already exists"};
-  const latest=runs[0];
-  const started=Date.parse(latest?.created_at||"");
+  const started=Math.max(...runs.map(x=>Date.parse(x.created_at||"")).filter(Number.isFinite),-Infinity);
   if(Number.isFinite(started) && now-started<MIN_GAP_MS)
-    return {result:"skipped",reason:"recent workflow start (<4 minutes)"};
+    return {result:"skipped",reason:"recent workflow start (<90 seconds)"};
   const dispatch=await fetchImpl(BASE+"/actions/workflows/"+WORKFLOW+"/dispatches",{
     method:"POST",headers:{...headers(token),"Content-Type":"application/json"},
     body:JSON.stringify({ref:"main"})
   });
   if(dispatch.status!==204)
     throw new Error("Workflow dispatch failed: HTTP "+dispatch.status);
-  return {result:"dispatched",reason:"no fresh workflow run"};
+  return {result:"dispatched",reason:"new 2m slot with no active workflow"};
 }
 
 export default {
