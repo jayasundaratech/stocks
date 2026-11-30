@@ -60,7 +60,9 @@ def github_json(url, token, payload=None, timeout=20):
         method = "POST"
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     with urllib.request.urlopen(req, timeout=timeout) as reply:
-        body = reply.read(512000)
+        body = reply.read(8 * 1024 * 1024 + 1)
+        if len(body) > 8 * 1024 * 1024:
+            raise RuntimeError("GitHub response exceeds safe size limit")
         return reply.status, json.loads(body) if body else None
 
 
