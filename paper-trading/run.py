@@ -236,6 +236,14 @@ def compact_historical_context(study):
                 for tf, v in event.get("context_at_lead", {}).items()
             },
             "later_3m_2m": follower_events,
+            "follow_momentum_change": {
+                tf: {key: data.get(key) for key in ("rsi_delta","k_delta","d_delta","end_at","fully_observed")}
+                for tf,data in event.get("follower_momentum_change", {}).items()
+                if data.get("status")=="observed"
+            },
+            "lead_relative_volume": event["lead"].get("relative_volume"),
+            "lead_upper_wick": event["lead"].get("upper_wick"),
+            "lead_lower_wick": event["lead"].get("lower_wick"),
             "follow_window_completed": event.get("follow_window_completed"),
             "later_15m_return_pct": event.get("historical_outcome", {})
                                          .get("horizons", {}).get("15m", {})
@@ -244,6 +252,8 @@ def compact_historical_context(study):
 
     return {
         "status": "ok", "as_of": study.get("as_of"),
+        "last_lead_age_minutes": study.get("latest_lead_age_minutes"),
+        "last_lead_fresh": study.get("latest_lead_actionable_now"),
         "lead": "5m", "followers": ["3m", "2m"],
         "history_sizes": study.get("history_sizes"),
         "recent_chronological_examples": [one(e) for e in study.get("events", [])[-4:]],
