@@ -1264,14 +1264,51 @@
       "decision": "HOLD",
       "result": "hold_or_consensus_rejected",
       "news_status": "cached"
+    },
+    {
+      "time": "2026-11-30T17:12:34.663692+00:00",
+      "candle_time": 1796058600000,
+      "agents": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.79,
+          "reason": "Price is above both EMAs, but their spread is only 0.02%. The snapshot doesn't confirm a closed 2m candle or show a price level that supports favorable risk/reward after 0.12% costs. No verified macro update was supplied.",
+          "question_to_team": "Can you confirm the 2m candle closed and share recent same-market highs and lows to assess invalidation and upside after costs?"
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.86,
+          "reason": "Closed 2m holds above the prior high in HH/HL structure, but 0.43x volume and a bearish cross weaken the BUY; VWAP offers ~0.03% net. VWAP SELL lacks a structure break and offers <1:1 net to the prior low vs 3628.64. No capitulation wick.",
+          "question_to_team": "Analyst, the 2m close is confirmed. The 5m reclaim has mixed 2m/3m follow-through and flat historical analogues. Does the next close confirm either side on stronger volume?"
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.87,
+          "reason": "1796058600 close: 0.43x volume and a 2m bearish cross weaken the 5m reclaim; VWAP offers BUY only 0.03% net. SELL: the candle never touched VWAP, and 3624.43 is inside 0.12% costs. The 28 archived analogues had mixed, near-flat outcomes.",
+          "question_to_team": "Does the next closed 2m candle confirm a break below 3624.43 or a break above 3628.64 on stronger volume, with a target that pays for costs and stop risk?"
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.89,
+          "reason": "BUY has only ~0.03% net room to VWAP. SELL lacks a VWAP touch or a break of higher-low structure. The 5m reclaim has mixed 2m/3m follow-through; 13 of 28 matched cases fell over 15m, and the mean was near zero.",
+          "question_to_team": "Can the next closed 2m candle confirm a volume-backed break above 3628.64 or below 3624.43, with a clear invalidation and enough room after costs?"
+        }
+      ],
+      "decision": "HOLD",
+      "result": "hold_or_consensus_rejected",
+      "news_status": "cached"
     }
   ],
-  "last_cycle_candle": 1796058480000,
+  "last_cycle_candle": 1796058600000,
   "last_processed_minute": 1796058660000,
-  "cycles_today": 35,
+  "cycles_today": 36,
   "day": "2026-11-30",
   "day_start_equity": 1000.0,
-  "status": "analysis_in_progress",
+  "status": "hold_or_consensus_rejected",
   "last_run": "2026-11-30T17:12:34.663692+00:00",
   "last_price": 3626.75,
   "error": null,
@@ -1284,11 +1321,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 381395,
-    "output_tokens": 31318,
+    "input_tokens": 383656,
+    "output_tokens": 31523,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 143,
+    "calls": 144,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1439,
@@ -1303,6 +1340,11 @@
       "Technical Reader": {
         "input_tokens": 4063,
         "output_tokens": 337,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 2261,
+        "output_tokens": 205,
         "cached_input_tokens": 0
       }
     },
@@ -1326,10 +1368,10 @@
         "calls": 33
       },
       "Trader": {
-        "input_tokens": 65390,
-        "output_tokens": 6831,
+        "input_tokens": 67651,
+        "output_tokens": 7036,
         "cached_input_tokens": 0,
-        "calls": 32
+        "calls": 33
       }
     }
   },
@@ -1340,7 +1382,7 @@
     "max_embed_batches_per_day": 8,
     "embedding_tokens": 0,
     "embedding_requests": 0,
-    "retrievals": 140,
+    "retrievals": 144,
     "embedding_errors": 0
   },
   "market_source": {
@@ -1363,8 +1405,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T17:12:54.993619+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-11-30T17:12:58.794085+00:00",
+    "stage": "completed",
     "completed": [
       {
         "agent": "Analyst",
@@ -1383,9 +1425,15 @@
         "stance": "HOLD",
         "confidence": 0.87,
         "reason": "1796058600 close: 0.43x volume and a 2m bearish cross weaken the 5m reclaim; VWAP offers BUY only 0.03% net. SELL: the candle never touched VWAP, and 3624.43 is inside 0.12% costs. The 28 archived analogues had mixed, near-flat outcomes."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.89,
+        "reason": "BUY has only ~0.03% net room to VWAP. SELL lacks a VWAP touch or a break of higher-low structure. The 5m reclaim has mixed 2m/3m follow-through; 13 of 28 matched cases fell over 15m, and the mean was near zero."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
@@ -9422,8 +9470,31 @@
         "relative_volume": 0.818
       }
     ],
-    "review": "pending_agent_consensus",
-    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+    "review": "hold_or_consensus_rejected",
+    "reason": "Trader chose HOLD after reviewing closed-candle candidates.",
+    "agent_votes": [
+      {
+        "agent": "Analyst",
+        "stance": "HOLD",
+        "confidence": 0.79
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.86
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.87
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.89
+      }
+    ],
+    "technical_supporters": []
   },
   "entry_audit_history": [
     {
@@ -9662,6 +9733,45 @@
       "decision": "HOLD",
       "outcome": "hold_or_consensus_rejected",
       "reason": "Trader chose HOLD after reviewing closed-candle candidates."
+    },
+    {
+      "signal_candle": 1796058600000,
+      "signal_closed_at": 1796058720000,
+      "entries": [
+        {
+          "pattern": "bearish_vwap_rejection",
+          "side": "SELL",
+          "reference_price": 3626.75,
+          "relative_volume": 0.818,
+          "invalidation": 3628.64,
+          "future_observations": {}
+        }
+      ],
+      "agent_votes": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.79
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.86
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.87
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.89
+        }
+      ],
+      "decision": "HOLD",
+      "outcome": "hold_or_consensus_rejected",
+      "reason": "Trader chose HOLD after reviewing closed-candle candidates."
     }
   ],
   "last_scan_candle": 1796058600000,
@@ -9783,6 +9893,6 @@
       ]
     }
   ],
-  "last_ai_review_at": "2026-11-30T17:10:24.952030+00:00",
+  "last_ai_review_at": "2026-11-30T17:12:34.663692+00:00",
   "consecutive_ai_errors": 0
 }
