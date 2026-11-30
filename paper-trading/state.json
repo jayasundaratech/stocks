@@ -1580,15 +1580,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 467791,
-    "output_tokens": 38479,
+    "input_tokens": 476333,
+    "output_tokens": 39047,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 173,
+    "calls": 175,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1433,
         "output_tokens": 176,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4136,
+        "output_tokens": 242,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4406,
+        "output_tokens": 326,
         "cached_input_tokens": 0
       }
     },
@@ -1600,16 +1610,16 @@
         "calls": 41
       },
       "Market Finder": {
-        "input_tokens": 151962,
-        "output_tokens": 10201,
+        "input_tokens": 156098,
+        "output_tokens": 10443,
         "cached_input_tokens": 0,
-        "calls": 40
+        "calls": 41
       },
       "Technical Reader": {
-        "input_tokens": 162465,
-        "output_tokens": 11623,
+        "input_tokens": 166871,
+        "output_tokens": 11949,
         "cached_input_tokens": 0,
-        "calls": 40
+        "calls": 41
       },
       "Trader": {
         "input_tokens": 83436,
@@ -1649,14 +1659,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T17:58:29.564967+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T17:58:37.308572+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.78,
         "reason": "Price > EMA9 > EMA21 favors longs, but RSI 71.93 and no confirmed 2m close or breakout level leave the entry unconfirmed. A 0.30% stop plus 0.12% costs risks ~0.42%; upside room isn't established. Cached headlines are unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.84,
+        "reason": "Confirmed 2m close at 3634.81; higher highs/lows favor longs. No VWAP/EMA9 touch. Higher-low continuation stalls below 3635.46 on 0.85x volume; just 0.018% to that high vs 0.12% costs. No capitulation reversal; 5m lead is stale and analogues are mixed."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "2m close 1796061360: 0.85x volume, RSI 71.93; 3m/5m firm, 15m/30m RSI <50. No VWAP/EMA9 retest; 3635.46 is only 0.018% away vs 0.12% costs. No bearish divergence. Stale 5m lead; mature analogues 0/3 positive, broader archive mixed."
       }
     ],
     "decision": null
