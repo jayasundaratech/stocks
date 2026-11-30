@@ -120,13 +120,13 @@
     }
   ],
   "last_cycle_candle": 1796024400000,
-  "last_processed_minute": 1796024460000,
+  "last_processed_minute": 1796025540000,
   "cycles_today": 3,
   "day": "2026-11-30",
   "day_start_equity": 1000.0,
-  "status": "hold_or_consensus_rejected",
-  "last_run": "2026-11-30T07:42:11.071145+00:00",
-  "last_price": 3650.15,
+  "status": "analysis_in_progress",
+  "last_run": "2026-11-30T08:00:48.821746+00:00",
+  "last_price": 3645.38,
   "error": null,
   "configuration": {
     "leverage": 5,
@@ -141,7 +141,8 @@
     "output_tokens": 1914,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 12
+    "calls": 12,
+    "last_cycle_by_agent": {}
   },
   "rag": {
     "stored_chunks": 5,
@@ -157,14 +158,14 @@
     "provider": "gate_futures",
     "market_type": "linear_perpetual",
     "pair": "XAUTUSDT",
-    "price": 3650.15,
-    "timestamp": 1796024460000,
+    "price": 3645.38,
+    "timestamp": 1796025540000,
     "validated_sources": [
       "gate_futures",
       "gate"
     ],
     "available_sources": 2,
-    "checked_at": 1796024531071,
+    "checked_at": 1796025648821,
     "fallback_errors": {
       "bybit": "HTTP Error 403: Forbidden",
       "binance": "HTTP Error 451: "
@@ -173,34 +174,132 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T07:42:31.524478+00:00",
-    "stage": "completed",
-    "completed": [
+    "updated_at": "2026-11-30T08:00:51.335954+00:00",
+    "stage": "analyst_running",
+    "completed": [],
+    "decision": null
+  },
+  "latest_setup_review": {
+    "timeframe": "2m",
+    "last_closed_candle": 1796025480000,
+    "ema9": 3647.548,
+    "ema21": 3649.5203,
+    "utc_day_vwap": 3664.4513,
+    "upper_wick_fraction": 0.424,
+    "lower_wick_fraction": 0.147,
+    "relative_volume": 0.644,
+    "structure": "lower_highs_lower_lows",
+    "candidates": [
       {
-        "agent": "Analyst",
-        "stance": "HOLD",
-        "confidence": 0.78,
-        "reason": "Price is below both EMAs and RSI is 40.71, suggesting a bearish bias but not a confirmed breakdown of 3650. No open position. Cached headlines are unverified, and current USD, Treasury yields, and Fed repricing data are missing."
+        "pattern": "bearish_ema_pullback",
+        "side": "SELL",
+        "time": 1796025480000,
+        "price": 3645.38,
+        "reference_level": 3647.548,
+        "invalidation_level": 3647.23,
+        "relative_volume": 0.644,
+        "evidence": "Closed bearish 2m candle rejected EMA9/21 area",
+        "status": "review_only"
       },
       {
-        "agent": "Market Finder",
-        "stance": "HOLD",
-        "confidence": 0.88,
-        "reason": "Bearish 2m structure below both EMAs, but no confirmed close below 3650. The 3648.46 wick closed back at 3650.22; the higher-volume 3650.15 print came before candle end. The 30m return is slightly positive. USD/yield confirmation is unavailable."
-      },
-      {
-        "agent": "Technical Reader",
-        "stance": "HOLD",
-        "confidence": 0.89,
-        "reason": "Price below EMA9 < EMA21 and RSI 40.71 favor bears. The 3648.46 wick reclaimed 3650, and the 24.125 volume is from an unfinished bar. At 1.22 1m ATR, a stop just above 3650 on a break could be too tight."
-      },
-      {
-        "agent": "Trader",
-        "stance": "HOLD",
-        "confidence": 0.9,
-        "reason": "Price below both EMAs and RSI at 40.71 favor bears, but the 3648.46 wick closed back above 3650. The 3650.15 snapshot and unfinished volume do not confirm a breakdown. Stay flat."
+        "pattern": "bearish_lower_high_continuation",
+        "side": "SELL",
+        "time": 1796025480000,
+        "price": 3645.38,
+        "reference_level": 3654.71,
+        "invalidation_level": 3647.23,
+        "relative_volume": 0.644,
+        "evidence": "Prior closed candles have lower swing highs and lows; bearish continuation candle",
+        "status": "review_only"
       }
     ],
-    "decision": "HOLD"
+    "note": "Candidates for AI review only; no guaranteed entry or automatic execution"
+  },
+  "latest_oscillators": {
+    "2m": {
+      "timeframe": "2m",
+      "status": "ok",
+      "source": "gate_futures (aggregated 1m)",
+      "last_closed_candle": 1796025480000,
+      "candles": 249,
+      "rsi14": 30.06,
+      "rsi_previous": 32.44,
+      "stoch_k": 0.0,
+      "stoch_d": 1.88,
+      "stoch_k_previous": 0.22,
+      "stoch_d_previous": 5.59,
+      "signals": [
+        "stoch_rsi_oversold"
+      ],
+      "divergences": []
+    },
+    "3m": {
+      "timeframe": "3m",
+      "status": "ok",
+      "source": "gate_futures (aggregated 1m)",
+      "last_closed_candle": 1796025420000,
+      "candles": 166,
+      "rsi14": 36.63,
+      "rsi_previous": 37.32,
+      "stoch_k": 0.0,
+      "stoch_d": 4.67,
+      "stoch_k_previous": 6.39,
+      "stoch_d_previous": 9.29,
+      "signals": [
+        "stoch_rsi_oversold"
+      ],
+      "divergences": []
+    },
+    "5m": {
+      "timeframe": "5m",
+      "status": "ok",
+      "source": "gate_futures (aggregated 1m)",
+      "last_closed_candle": 1796025300000,
+      "candles": 99,
+      "rsi14": 36.37,
+      "rsi_previous": 39.07,
+      "stoch_k": 0.0,
+      "stoch_d": 10.31,
+      "stoch_k_previous": 9.88,
+      "stoch_d_previous": 24.6,
+      "signals": [
+        "stoch_rsi_oversold"
+      ],
+      "divergences": []
+    },
+    "15m": {
+      "timeframe": "15m",
+      "status": "ok",
+      "source": "gate_futures (native 15m)",
+      "last_closed_candle": 1796024700000,
+      "candles": 119,
+      "rsi14": 41.17,
+      "rsi_previous": 43.91,
+      "stoch_k": 43.12,
+      "stoch_d": 50.09,
+      "stoch_k_previous": 54.22,
+      "stoch_d_previous": 51.04,
+      "signals": [
+        "stoch_bearish_cross"
+      ],
+      "divergences": []
+    },
+    "30m": {
+      "timeframe": "30m",
+      "status": "ok",
+      "source": "gate_futures (native 30m)",
+      "last_closed_candle": 1796023800000,
+      "candles": 119,
+      "rsi14": 40.17,
+      "rsi_previous": 45.87,
+      "stoch_k": 6.1,
+      "stoch_d": 4.61,
+      "stoch_k_previous": 6.44,
+      "stoch_d_previous": 3.25,
+      "signals": [
+        "stoch_rsi_oversold"
+      ],
+      "divergences": []
+    }
   }
 }
