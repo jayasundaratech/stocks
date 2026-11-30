@@ -72,6 +72,7 @@ jobs:
           python3 code/paper-trading/run.py
 
       - name: Save simulated account and public agent reports
+        id: persist
         if: always()
         working-directory: paper-state
         run: |
@@ -81,7 +82,9 @@ jobs:
           python3 ../code/paper-trading/persist_state.py
 
       - name: Queue next two-minute candle analysis using GitHub token
-        if: ${{ success() && vars.XAUT_SELF_CHAIN != 'false' }}
+        # Continue after model errors only if the failure state was durably saved.
+        # A persistence failure MUST stop the chain to protect the trade ledger.
+        if: ${{ always() && steps.persist.outcome == 'success' && vars.XAUT_SELF_CHAIN != 'false' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
