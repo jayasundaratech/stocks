@@ -1,0 +1,100 @@
+// Read-only public UI. All LLM calls and paper execution happen in GitHub Actions.
+const SOURCE='https://raw.githubusercontent.com/jayasundaratech/stocks/paper-state/paper-trading/state.json';
+const root=document.getElementById('agents-dashboard');
+const fmt=(x,n=2)=>Number.isFinite(Number(x))?Number(x).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';
+const money=x=>'$'+fmt(x);
+function element(tag, cls, text){
+  const n=document.createElement(tag);
+  if(cls)n.className=cls;
+  if(text!==undefined)n.textContent=String(text);
+  return n;
+}
+function line(parent,title,value){
+  const node=element('div','agent-stat');
+  node.append(element('small','',title),element('strong','',value));
+  parent.append(node);
+}
+function render(s){
+  root.replaceChildren();
+  const head=element('div','agent-heading');
+  head.append(element('h2','', 'Four-AI-Agent Paper Trading Room'));
+  head.append(element('span','agent-status','State: '+(s.status||'unknown')));
+  root.append(head);
+  const equity=Number(s.cash||0)+(s.position && Number.isFinite(Number(s.last_price))?
+     (s.position.side==='LONG'?1:-1)*(Number(s.last_price)-Number(s.position.entry))*Number(s.position.quantity):0);
+  const stats=element('div','agent-stats');
+  line(stats,'Account equity',money(equity));
+  line(stats,'Net P&L',money(equity-Number(s.initial_capital||1000)));
+  line(stats,'Weekly target',money(1100));
+  line(stats,'Daily loss cap','3%');
+  line(stats,'Exposure cap','5×');
+  line(stats,'Trade risk budget','1%');
+  root.append(stats);
+  const notes=element('p','agent-meta','OpenAI agents run in GitHub Actions; chart remains a live 2-minute view. No real exchange orders. Last backend run: '+(s.last_run||'never')+'. Daily AI calls: '+(s.cycles_today||0)+' cycles.');
+  root.append(notes);
+  if(s.error)root.append(element('p','agent-error','Engine error (no new trade): '+s.error));
+  const position=element('section','agent-panel');
+  position.append(element('h3','','Open paper position'));
+  if(s.position){
+    const p=s.position;
+    position.append(element('p','',''+p.side+' · Qty '+fmt(p.quantity,5)+' · Entry '+fmt(p.entry)+' · Stop '+fmt(p.stop)+' · Target '+fmt(p.target)));
+  }else position.append(element('p','','No active paper position'));
+  root.append(position);
+  const chat=element('section','agent-panel');
+  chat.append(element('h3','','Latest collaborative agent conversation'));
+  const last=(s.conversations||[]).at(-1);
+  if(last){
+    chat.append(element('p','agent-meta','Decision: '+last.decision+' · Result: '+last.result+' · '+last.time));
+    for(const a of (last.agents||[])){
+      const card=element('article','agent-message');
+      const label=element('div','agent-message-title');
+      label.append(element('strong','',a.agent),element('span','',''+a.stance+' · '+Math.round(100*Number(a.confidence||0))+'% confidence'));
+      card.append(label,element('p','',a.reason||'No reason provided'));
+      if(a.question_to_team)card.append(element('small','','To the team: '+a.question_to_team));
+      chat.append(card);
+    }
+  }else chat.append(element('p','','No AI conversation yet. Add OPENAI_API_KEY to repository Actions secrets and run the workflow.'));
+  root.append(chat);
+  const ledger=element('section','agent-panel');
+  ledger.append(element('h3','','Recent closed paper trades'));
+  const trades=(s.trades||[]).slice(-8).reverse();
+  if(!trades.length)ledger.append(element('p','','No simulated trades have closed yet.'));
+  else{
+    const table=element('table','agent-table');
+    const tr=element('tr');
+    ['Closed (UTC)','Side','Entry','Exit','Net exit P&L','Reason'].forEach(v=>tr.append(element('th','',v)));
+    table.append(tr);
+    trades.forEach(t=>{
+      const row=element('tr');
+      [new Date(t.closed_at).toISOString?.()||String(t.closed_at),t.side,fmt(t.entry),fmt(t.exit),money(t.net_after_exit_fee),t.reason].forEach(v=>row.append(element('td','',v)));
+      table.append(row);
+    });
+    const scroller=element('div','agent-table-wrap');scroller.append(table);ledger.append(scroller);
+  }
+  root.append(ledger);
+  const info=element('p','agent-meta','Estimated 0.04% taker fee per side and 0.02% adverse execution slippage per side are modeled. Stops and targets are evaluated on completed 1-minute bars, conservatively checking stops first. Results are hypothetical and not verified exchange fills.');
+  root.append(info);
+  if(window.__xautScalpCandles && typeof window.__xautScalpCandles.setMarkers==='function'){
+    const marks=[];
+    for(const trade of (s.trades||[]).slice(-30)){
+      if(trade.opened_at)marks.push({time:Math.floor(Number(trade.opened_at)/1000),position:trade.side==='LONG'?'belowBar':'aboveBar',color:'#eebc65',shape:trade.side==='LONG'?'arrowUp':'arrowDown',text:'OPEN '+trade.side});
+      if(trade.closed_at)marks.push({time:Math.floor(Number(trade.closed_at)/1000),position:'aboveBar',color:'#c994f5',shape:'circle',text:'CLOSE'});
+    }
+    // 2-minute chart needs exact aligned time; omit markers on unavailable/odd minute bars.
+    const available=new Set((window.__xautScalpTimes||[]));
+    window.__xautScalpCandles.setMarkers(marks.filter(x=>available.has(x.time)).sort((a,b)=>a.time-b.time));
+  }
+}
+async function refresh(){
+ try{
+  const response=await fetch(SOURCE+'?t='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const s=await response.json();
+  if(s.schema!==1||s.mode!=='paper')throw Error('Invalid paper account data');
+  render(s);
+ }catch(e){
+  root.replaceChildren(element('p','agent-error','Paper agent state temporarily unavailable: '+e.message));
+ }
+}
+refresh();
+setInterval(refresh,60000);
