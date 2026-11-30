@@ -85,6 +85,15 @@ class OscillatorsTests(unittest.TestCase):
         signals=o.divergences(lowbars,rsi2)
         self.assertIn("bullish_rsi_divergence",[x["type"] for x in signals])
 
+    def test_stoch_rsi_price_divergence(self):
+        bars=[]
+        values=[90,91,93,92,90,91,95,92,90,89,90,91]
+        for i,v in enumerate(values):
+            bars.append({"time":i*120000,"high":v,"low":v-3,"close":v-1})
+        k=[40,45,85,55,40,45,65,50,38,35,40,42]
+        div=o.divergences(bars,k,oscillator_name="stoch_rsi")
+        self.assertIn("bearish_stoch_rsi_divergence",[x["type"] for x in div])
+
     def test_stale_or_gapped_native_timeframe_rejected(self):
         bars=minutes(500)
         end=bars[-1]["time"]+60000
