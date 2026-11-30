@@ -65,6 +65,12 @@ class PaperProbeTests(unittest.TestCase):
                 self.assertTrue(state["position"]["stop"])
                 self.assertFalse(loss_lock(state, mark))
 
+    def test_weak_volume_with_directional_confirmation(self):
+        review, bars, mark, now_ms, venue = self.make_signal("BUY")
+        review["candidates"][0]["relative_volume"] = 0.6
+        choice, _ = select_probe(fresh_state(), review, bars, mark, venue, now_ms, self.day)
+        self.assertIn("directional_candle", choice["confirmations"])
+
     def test_refuse_spot_unclosed_stale_and_conflicting_signals(self):
         review, bars, mark, now_ms, venue = self.make_signal("BUY")
         state = fresh_state()
@@ -81,17 +87,17 @@ class PaperProbeTests(unittest.TestCase):
             "relative_volume": 2.0})
         self.assertIsNone(select_probe(state, review, bars, mark, venue, now_ms, self.day)[0])
 
-    def test_respect_daily_cap_cooldown_and_existing_position(self):
+    def test_no_daily_cap_or_cooldown_but_existing_position_blocks(self):
         review, bars, mark, now_ms, venue = self.make_signal("SELL")
         state = fresh_state()
         state["paper_probe_day"] = self.day
         state["paper_probe_count_today"] = 4
         self.assertEqual(select_probe(state, review, bars, mark, venue,
-                                      now_ms, self.day)[1], "paper_probe_daily_cap")
+                                      now_ms, self.day)[1], "qualified_directional_paper_probe")
         state["paper_probe_count_today"] = 1
         state["last_paper_probe_at_ms"] = now_ms - 60000
         self.assertEqual(select_probe(state, review, bars, mark, venue,
-                                      now_ms, self.day)[1], "paper_probe_cooldown")
+                                      now_ms, self.day)[1], "qualified_directional_paper_probe")
         state["last_paper_probe_at_ms"] = 0
         state["position"] = {"side": "SHORT"}
         self.assertEqual(select_probe(state, review, bars, mark, venue,

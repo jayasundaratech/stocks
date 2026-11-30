@@ -431,8 +431,10 @@ def exit_position(s, mark, when, reason):
                         "side": pos["side"], "entry": pos["entry"], "exit": px,
                         "quantity": pos["quantity"], "gross_pnl": round(gross, 6),
                         "exit_fee": round(cost, 6), "net_after_exit_fee": round(net, 6),
-                        "reason": reason})
-    s["trades"] = s["trades"][-300:]
+                        "reason": reason, "entry_fee": pos.get("entry_fee", 0),
+                        "net_after_all_fees": round(net - pos.get("entry_fee", 0), 6),
+                        "entry_evidence": pos.get("entry_evidence"),
+                        "origin": pos.get("origin", "agent"), "stop_at_exit": pos.get("stop")})
     s["position"] = None
 
 
@@ -513,7 +515,7 @@ def loss_lock(s, mark):
     return equity(s, mark) <= float(s["day_start_equity"]) * (1 - DAY_LIMIT)
 
 
-def enter_position(s, side, price, when):
+def enter_position(s, side, price, when, risk_fraction=RISK):
     # Max exposure 5x equity. Size by 1% stop-loss risk including roundtrip fees/slippage.
     eq = max(0, equity(s, price))
     if eq <= 0:
@@ -526,7 +528,7 @@ def enter_position(s, side, price, when):
     # continue past it as long as market analysis and the trailing stop allow.
     review_price = entry * (1 + PROFIT_REVIEW_PCT if direction == 1 else 1 - PROFIT_REVIEW_PCT)
     one_unit_loss = abs(entry - stop) + price * (2 * FEE + SLIPPAGE)
-    qty = min(eq * RISK / one_unit_loss, eq * LEVERAGE / entry)
+    qty = min(eq * min(RISK, risk_fraction) / one_unit_loss, eq * LEVERAGE / entry)
     if qty <= 0 or not math.isfinite(qty):
         return False
     cost = entry * qty * FEE
@@ -543,7 +545,7 @@ def open_paper_probe(state, candidate, mark, when, now):
     """Open one traceable, low-frequency paper probe; never mislabel AI votes."""
     if state.get("position") or not candidate or loss_lock(state, mark):
         return False
-    if not enter_position(state, candidate["side"], mark, when):
+    if not enter_position(state, candidate["side"], mark, when, risk_fraction=0.0025):
         return False
     utc_day = now[:10]
     state["paper_probe_count_today"] = (
@@ -554,6 +556,8 @@ def open_paper_probe(state, candidate, mark, when, now):
     position = state["position"]
     position["origin"] = "quantitative_paper_probe"
     position["signal_pattern"] = candidate["pattern"]
+    position["entry_evidence"] = candidate
+    position["market_source"] = state.get("market_source")
     record = {
         "at": now, "side": candidate["side"], "pattern": candidate["pattern"],
         "category": candidate["category"], "entry": position["entry"],
@@ -700,6 +704,9 @@ def main():
             record_review(s, setup_review, [], "NOT_CALLED", s["status"],
                           s["entry_signal_audit"]["reason"])
             return
+        if not eligible and paper_probe:
+            eligible = True
+            s["last_scanner_decision"]["reason"] = "experimental_directional_setup"
         if not eligible:
             s["status"] = "scanner_no_qualified_setup"
             s["entry_signal_audit"]["review"] = "scanner_not_qualified"
@@ -822,7 +829,6 @@ def main():
                           "historical_5m_lead_3m_2m_follow": compact_history,
                           "candles_2m": compact_bars(two, 8),
                           "candles_columns": "epoch_s,open,high,low,close,volume",
-                          "previous_agent": compact_previous_agent(messages[-1]),
                           "relevant_memory": memory.retrieve("Market Finder", top_k=1, max_chars=180)}
         messages.append(llm("Market Finder",
                             "Explicitly evaluate every fresh same-venue BUY/SELL setup candidate, including confirmed volume breakout and reversal after a capitulation wick. An EMA9/EMA21 cross is NOT mandatory for an early reversal; also reject obvious false breakouts, insufficient volume and stale levels. Determine trend/structure. Study both chronological 5m oscillator leads then 3m/2m reactions, and 2m/3m early-warning patterns preceding 5m closes. Compare historical positive and negative 15m/30m moves and context available at each past decision. Compare with current candles and VWAP/EMA rejections. Past followers/outcomes were NOT known at lead time; do not trade on hindsight. Challenge Analyst.",
@@ -834,7 +840,6 @@ def main():
                               "historical_5m_lead_3m_2m_follow": compact_history,
                               "candles_2m": compact_bars(two, 12),
                               "candles_columns": "epoch_s,open,high,low,close,volume",
-                              "previous_agents": [compact_previous_agent(x) for x in messages[-2:]],
                               "relevant_memory": memory.retrieve("Technical Reader", top_k=1, max_chars=180)}
         messages.append(llm("Technical Reader",
                             "Check each fresh volume-breakout / capitulation-reversal candidate against closed candle sequences, volume and RSI/Stoch momentum. Review risk and invalidation even when slower EMAs lag the turn; do not assume all large moves are enterable. Study past 5m RSI/StochRSI leads followed by 3m/2m reactions, AND archived setups where 2m/3m momentum came before 5m signals. Compare multiple prior outcomes, including losing and inconclusive examples; 5/15/30m price changes are retrospective, not trades. Compare current closed 2/3/5/15/30m readings, divergence, VWAP/EMA rejection, volume and invalidation. Require event timestamps; future confirmations were unavailable at lead. Explain counterexamples and small samples; no guaranteed pattern. For open trades examine momentum continuation/reversal.",
@@ -857,8 +862,7 @@ def main():
                             trader_context, usage))
         publish_agent_progress(s, "risk_engine_running", messages, messages[-1]["stance"])
         action = messages[-1]["stance"]
-        # Preserve the original consensus rule: at least TWO of the first
-        # three agents agree with >=60% confidence. Trader separately >=70%.
+        # Require independent technical support and a confirmed experimental setup.
         technical_supporters = [
             a["agent"] for a in messages[:3]
             if a["agent"] in ("Market Finder", "Technical Reader")
@@ -874,13 +878,13 @@ def main():
         if s.get("position") and action == "CLOSE" and messages[-1]["confidence"] >= .65:
             exit_position(s, mark, last["time"], "ai_close")
             outcome = "closed"
-        elif not s.get("position") and action in ("BUY", "SELL") and supporters >= 2 and messages[-1]["confidence"] >= .7:
+        elif not s.get("position") and action in ("BUY", "SELL") and len(technical_supporters) >= 1 and paper_probe and paper_probe["side"] == action:
             if provenance["market_type"] == "spot_proxy":
                 # Spot XAUT is a valid research source, but does not represent
                 # XAUTUSDT perpetual execution, funding or leveraged fills.
                 outcome = "analysis_only_spot_proxy"
             else:
-                outcome = "opened" if enter_position(s, action, mark, last["time"]) else "rejected_size"
+                outcome = "opened" if enter_position(s, action, mark, last["time"], risk_fraction=0.0025) else "rejected_size"
         else:
             outcome = "hold_or_consensus_rejected"
         # AI's HOLD vote is retained as HOLD. A separately labeled paper-only
@@ -897,14 +901,14 @@ def main():
                     if s["entry_signal_audit"]["candidates"] else
                     "No confirmed current-candle setup; Trader chose HOLD."
                 )
-            elif action in ("BUY", "SELL") and supporters < 2:
-                s["entry_signal_audit"]["reason"] = "Fewer than two of the three review agents support this trade."
-            elif action in ("BUY", "SELL") and messages[-1]["confidence"] < .7:
-                s["entry_signal_audit"]["reason"] = "Trader confidence below required 70%."
+            elif action in ("BUY", "SELL") and not technical_supporters:
+                s["entry_signal_audit"]["reason"] = "Insufficient independent technical support or matching experimental setup."
+            elif action in ("BUY", "SELL") and (not paper_probe or paper_probe["side"] != action):
+                s["entry_signal_audit"]["reason"] = "No matching confirmed experimental setup."
             else:
                 s["entry_signal_audit"]["reason"] = "No eligible flat account entry, or close not confirmed."
         elif outcome == "opened":
-            s["entry_signal_audit"]["reason"] = "At least two review agents supported the verified entry; Trader approved."
+            s["entry_signal_audit"]["reason"] = "Independent technical agent and Trader supported the confirmed experimental entry."
         elif outcome == "opened_quantitative_paper_probe":
             s["entry_signal_audit"]["reason"] = (
                 "Independent quantitative paper-only entry after verified "
@@ -913,6 +917,7 @@ def main():
         elif outcome == "analysis_only_spot_proxy":
             s["entry_signal_audit"]["reason"] = "Spot source cannot simulate perpetual trade fills."
         if outcome in ("opened", "opened_quantitative_paper_probe") and s.get("position"):
+            s["position"]["entry_evidence"] = {"setup": paper_probe, "agent_votes": messages, "oscillators": compact_oscillators}
             s["position"]["market_source"] = provenance["provider"]
             s["position"]["market_type"] = provenance["market_type"]
         record_review(s, setup_review, messages, action, outcome,
@@ -943,6 +948,10 @@ def main():
         publish_agent_progress(s, "failed", [], None)
         print("FAIL CLOSED:", str(e), file=sys.stderr)
     finally:
+        for trade in s.get("trades", []):
+            if not trade.get("learning_recorded"):
+                memory.add([{"kind": "trade_event", "text": "Closed paper trade " + json.dumps(trade, default=str)[:1200]}])
+                trade["learning_recorded"] = True
         s["rag"] = memory.summary()
         memory.save()
         save(s)
