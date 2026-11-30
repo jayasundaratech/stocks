@@ -1810,15 +1810,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 801503,
-    "output_tokens": 64151,
+    "input_tokens": 809145,
+    "output_tokens": 64762,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 281,
+    "calls": 283,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1507,
         "output_tokens": 185,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3649,
+        "output_tokens": 186,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3993,
+        "output_tokens": 425,
         "cached_input_tokens": 0
       }
     },
@@ -1830,16 +1840,16 @@
         "calls": 68
       },
       "Market Finder": {
-        "input_tokens": 262383,
-        "output_tokens": 17883,
+        "input_tokens": 266032,
+        "output_tokens": 18069,
         "cached_input_tokens": 0,
-        "calls": 67
+        "calls": 68
       },
       "Technical Reader": {
-        "input_tokens": 280174,
-        "output_tokens": 18818,
+        "input_tokens": 284167,
+        "output_tokens": 19243,
         "cached_input_tokens": 0,
-        "calls": 67
+        "calls": 68
       },
       "Trader": {
         "input_tokens": 150084,
@@ -1879,14 +1889,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-11-30T23:48:29.864059+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-11-30T23:48:37.385207+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.83,
         "reason": "Keep the existing short; do not add. Price < EMA9 < EMA21 and RSI 39.51 support it, but the 0.07% favorable move is below 0.12% round-trip costs and the 3601.67 review level is unhit. Cached headlines are unverified; live USD and rate data are missing."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.83,
+        "reason": "Keep the paper short; do not add. Price is below both EMAs, VWAP and the prior low, but recent volume is 0.68x baseline and structure is unconfirmed. The 3m bearish cross lacks a 2m trigger or fresh 5m lead. No verified breakout or wick reversal."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.78,
+        "reason": "Keep short and stop; no add. Price is below 3624.24, both EMAs and VWAP. 3m bear cross, but 5m oversold and no 2m trigger. Candle volume 1.654x vs recent 0.684x; no verified add invalidation. Gross +0.07% is below 0.12% costs."
       }
     ],
     "decision": null
