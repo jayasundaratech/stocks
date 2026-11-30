@@ -36,6 +36,7 @@ class AzureClaudeTests(unittest.TestCase):
         self.assertEqual(payload["model"], "claude-fable-5-2")
         self.assertEqual(payload["messages"][0]["role"], "user")
         self.assertNotIn("instructions", payload)
+        self.assertNotIn("temperature", payload)  # unsupported by claude-fable-5-2
 
     def test_http_400_error_exposes_code_without_leaking_secret(self):
         secret = "sensitive-secret-key-123456789"
