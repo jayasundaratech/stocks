@@ -182,6 +182,31 @@ function render(s, sourceLabel='GitHub API'){
   line(meter,'Cached input tokens',fmt(usage.cached_input_tokens||0,0));
   line(meter,'Embedding tokens',fmt(rag.embedding_tokens||0,0));
   budget.append(meter);
+  const perAgent=usage.by_agent||{};
+  const lastAgent=usage.last_cycle_by_agent||{};
+  const agentNames=['Analyst','Market Finder','Technical Reader','Trader'];
+  if(agentNames.some(name=>perAgent[name])){
+    budget.append(element('h4','agent-tokens-heading','Measured token usage by agent'));
+    const table=element('table','agent-table');
+    const th=element('tr');
+    ['Agent','Calls','Total input','Total output','Last-call input','Last-call output'].forEach(x=>th.append(element('th','',x)));
+    table.append(th);
+    for(const name of agentNames){
+      const usageFor=perAgent[name]||{};
+      const last=lastAgent[name]||{};
+      const row=element('tr');
+      [name,fmt(usageFor.calls||0,0),fmt(usageFor.input_tokens||0,0),
+       fmt(usageFor.output_tokens||0,0),fmt(last.input_tokens||0,0),
+       fmt(last.output_tokens||0,0)].forEach(x=>row.append(element('td','',x)));
+      table.append(row);
+    }
+    const wrapper=element('div','agent-table-wrap');
+    wrapper.append(table);
+    budget.append(wrapper);
+    budget.append(element('p','agent-meta','Per-agent accounting starts after the optimization deployment. Earlier API requests are included in the overall totals but cannot be attributed retroactively.'));
+  }else{
+    budget.append(element('p','agent-meta','Per-agent token measurements will appear after the next successful analysis. Historical totals cannot identify an individual agent.'));
+  }
   budget.append(element('p','agent-meta','Token totals are cumulative. Embeddings and model inference incur API costs; RAG reduces repeated context but does not guarantee a fixed saving.'));
   root.append(budget);
   const lastRunMs=Date.parse(s.last_run||'');
