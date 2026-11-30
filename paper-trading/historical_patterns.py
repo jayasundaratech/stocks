@@ -39,11 +39,18 @@ def timeline(bars, frame, now_ms):
         r=rs[i]
         cross=("bullish" if prior and prior["k"]<=prior["d"] and k>d else
                "bearish" if prior and prior["k"]>=prior["d"] and k<d else None)
+        prior_volumes=[x["volume"] for x in ordered[max(0,i-10):i]]
+        base_volume=sum(prior_volumes)/len(prior_volumes) if prior_volumes else None
+        width=max(b["high"]-b["low"],1e-12)
         result.append({"time":b["time"]+length,"rsi":round(r,2),
                        "k":round(k,2),"d":round(d,2),"cross":cross,
                        "zone":"oversold" if max(k,d)<=20 else
                               "overbought" if min(k,d)>=80 else "mid",
                        "price":b["close"],"volume":b["volume"],
+                       "relative_volume":round(b["volume"]/base_volume,2) if base_volume and base_volume>0 else None,
+                       "upper_wick":round((b["high"]-max(b["open"],b["close"]))/width,2),
+                       "lower_wick":round((min(b["open"],b["close"])-b["low"])/width,2),
+                       "bearish_candle":b["close"]<b["open"],
                        "high":b["high"],"low":b["low"],
                        "open":b["open"]})
     return result
@@ -165,7 +172,11 @@ def study_historical_sequences(minutes,now_ms,native_frames=None,source="verifie
         event={"time":lead["time"],"direction":direction,"side":side,
                "family":family,
                "lead":{"rsi":lead["rsi"],"k":lead["k"],"d":lead["d"],
-                       "zone":lead["zone"],"price":round(lead["price"],4)},
+                       "zone":lead["zone"],"price":round(lead["price"],4),
+                       "relative_volume":lead["relative_volume"],
+                       "upper_wick":lead["upper_wick"],
+                       "lower_wick":lead["lower_wick"],
+                       "bearish_candle":lead["bearish_candle"]},
                "context_at_lead":at_lead,
                "followers_after_lead":full_followers,
                "confirmation_count":aligned,
@@ -176,6 +187,8 @@ def study_historical_sequences(minutes,now_ms,native_frames=None,source="verifie
         return {"status":"no_leading_events","source":source,"events":[],
                 "history_sizes":{str(x)+"m":len(frames[x]) for x in FRAMES}}
     latest=records[-1]
+    # A historical event is NOT a current setup when it is hours old.
+    lead_age_minutes=max(0,(observed_until-latest["time"])//60000)
     # Comparable completed sequences use the SAME leading direction/family,
     # have a mature 15m outcome and predate the most recent event.
     analogs=[r for r in records[:-1] if r["side"]==latest["side"] and
@@ -191,6 +204,8 @@ def study_historical_sequences(minutes,now_ms,native_frames=None,source="verifie
     return {"status":"ok","source":source,"lead_timeframe":"5m",
             "followers":["3m","2m"],"context_timeframes":["15m","30m"],
             "as_of":observed_until,
+            "latest_lead_age_minutes":lead_age_minutes,
+            "latest_lead_actionable_now":lead_age_minutes<=5,
             "history_sizes":{str(x)+"m":len(frames[x]) for x in FRAMES},
             "events":records[-8:],"latest_event":latest,
             "matched_historical_examples":analogs[-3:],
