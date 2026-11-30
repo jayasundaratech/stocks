@@ -170,6 +170,49 @@ function render(s, sourceLabel='GitHub API'){
     section.append(element('p','agent-meta','A cross or overbought/oversold reading is not a trade by itself. Higher timeframes use native XAUT data from the verified exchange when available.'));
     root.append(section);
   }
+  const study=s.historical_pattern_study;
+  if(study){
+    const panel=element('section','agent-panel');
+    panel.append(element('h3','','Historical Pattern Study · 5m → 3m → 2m'));
+    panel.append(element('p','agent-meta',
+      'Verified same-exchange candles. 5m oscillator events are studied first; 3m and 2m responses happen afterward. 15m/30m are used as already-closed context. Results are retrospective, not trading predictions.'));
+    const size=study.history_sizes||{};
+    panel.append(element('p','agent-meta',
+       'History examined: '+['2m','3m','5m','15m','30m'].map(tf=>tf+': '+(size[tf]??0)+' indicator points').join(' · ')));
+    const examples=study.events||[];
+    if(study.status!=='ok'||!examples.length){
+      panel.append(element('p','agent-meta','No complete historical sequence currently available: '+String(study.status||'unknown')));
+    }else{
+      const sample=study.historical_sample||{};
+      panel.append(element('p','agent-meta','Similar matured examples: '+(sample.sample_size||0)+
+        ' · Positive 15m directional outcomes: '+(sample.positive_15m_count||0)+
+        ' · Average 15m directional move: '+(sample.mean_15m_directional_return_pct==null?'unavailable':fmt(sample.mean_15m_directional_return_pct,3)+'%')+
+        '. Small-sample observations, not win rate or strategy backtest.'));
+      const wrap=element('div','agent-table-wrap');
+      const table=element('table','agent-table');
+      const headings=element('tr');
+      ['5m event (UTC)','Lead pattern','5m RSI / K / D','3m afterward','2m afterward','15m directional move','Follow-up'].forEach(x=>headings.append(element('th','',x)));
+      table.append(headings);
+      for(const record of examples.slice(-6).reverse()){
+        const lead=record.lead||{};
+        const follow=record.followers_after_lead||{};
+        const getFollower=tf=>(follow[tf]||[]).map(x=>x.signal+' · '+new Date(x.at).toISOString().slice(11,16)).join(', ')||'No matching cross';
+        const outcome=record.historical_outcome?.horizons?.['15m']?.directional_return_pct;
+        const row=element('tr','');
+        [new Date(record.time).toISOString().replace('T',' ').slice(0,16),
+         String(record.family||'').replace(/_/g,' ')+' / '+String(record.side||''),
+         fmt(lead.rsi,1)+' / '+fmt(lead.k,1)+' / '+fmt(lead.d,1),
+         getFollower('3m'),getFollower('2m'),
+         outcome==null?'Not mature':fmt(outcome,3)+'%',
+         record.follow_window_completed?'Completed':'Still developing'].forEach(v=>row.append(element('td','',v)));
+        table.append(row);
+      }
+      wrap.append(table);
+      panel.append(wrap);
+      panel.append(element('p','agent-meta','Only completed and timestamped candles are used. A matching past pattern is not automatically a profitable trade or a new order.'));
+    }
+    root.append(panel);
+  }
   const usage=s.token_usage||{};
   const rag=s.rag||{};
   const budget=element('section','agent-panel');
