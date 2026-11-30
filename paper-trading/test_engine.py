@@ -42,6 +42,86 @@ class EngineTests(unittest.TestCase):
         self.assertIsNone(state["position"])
         self.assertEqual(state["trades"][-1]["reason"], "stop_loss")
 
+    def test_profit_review_does_not_auto_close_long(self):
+        state = p.fresh_state()
+        self.assertTrue(p.enter_position(state, "BUY", 100, 60000))
+        state["last_processed_minute"] = 60000
+        # A strong upward candle crosses +0.60%, but must not close at it.
+        p.process_stops(state, [{"time":120000, "open":100.05,
+            "high":101.4, "low":100.0, "close":101.1, "volume":10}])
+        pos=state["position"]
+        self.assertIsNotNone(pos)
+        self.assertTrue(pos["trailing_active"])
+        self.assertGreater(pos["stop"], 100)
+        self.assertEqual(len(state["trades"]), 0)
+
+    def test_long_winner_runs_past_review_level(self):
+        state = p.fresh_state()
+        p.enter_position(state, "BUY", 100, 60000)
+        state["last_processed_minute"] = 60000
+        p.process_stops(state, [{"time":120000,"open":100.1,"high":100.8,
+                                 "low":100.0,"close":100.7,"volume":5}])
+        first_stop=state["position"]["stop"]
+        p.process_stops(state, [{"time":180000,"open":100.75,"high":101.5,
+                                 "low":100.7,"close":101.4,"volume":5}])
+        self.assertIsNotNone(state["position"])
+        self.assertGreaterEqual(state["position"]["stop"],first_stop)
+        self.assertEqual(len(state["trades"]),0)
+
+    def test_trailing_stop_protects_profit_after_future_pullback(self):
+        state = p.fresh_state()
+        p.enter_position(state, "BUY", 100, 60000)
+        state["last_processed_minute"] = 60000
+        p.process_stops(state,[{"time":120000,"open":100.1,"high":101.2,
+                                 "low":100,"close":101.0,"volume":10}])
+        stop=state["position"]["stop"]
+        p.process_stops(state,[{"time":180000,"open":101.0,"high":101.05,
+                                 "low":stop-0.1,"close":stop-0.05,"volume":6}])
+        self.assertIsNone(state["position"])
+        self.assertEqual(state["trades"][-1]["reason"],"trailing_stop")
+
+    def test_short_profit_threshold_does_not_close(self):
+        state=p.fresh_state()
+        p.enter_position(state,"SELL",100,60000)
+        state["last_processed_minute"]=60000
+        p.process_stops(state,[{"time":120000,"open":99.96,"high":100.0,
+                                "low":99.1,"close":99.25,"volume":4}])
+        self.assertIsNotNone(state["position"])
+        self.assertTrue(state["position"]["trailing_active"])
+        self.assertLess(state["position"]["stop"],100)
+        self.assertEqual(len(state["trades"]),0)
+
+    def test_short_trailing_stop_exit(self):
+        state=p.fresh_state()
+        p.enter_position(state,"SELL",100,60000)
+        state["last_processed_minute"]=60000
+        p.process_stops(state,[{"time":120000,"open":99.95,"high":100,
+                                "low":99.1,"close":99.2,"volume":4}])
+        stop=state["position"]["stop"]
+        p.process_stops(state,[{"time":180000,"open":stop+0.1,"high":stop+0.2,
+                                "low":stop,"close":stop+0.2,"volume":4}])
+        self.assertIsNone(state["position"])
+        self.assertEqual(state["trades"][-1]["reason"],"trailing_stop")
+
+    def test_legacy_position_target_is_informational(self):
+        state=p.fresh_state()
+        p.enter_position(state,"BUY",100,60000)
+        state["position"]["target"]=100.6
+        state["position"].pop("profit_review_price")
+        state["last_processed_minute"]=60000
+        p.process_stops(state,[{"time":120000,"open":100.0,"high":100.9,
+                                 "low":100,"close":100.8,"volume":2}])
+        self.assertIsNotNone(state["position"])
+        self.assertTrue(state["position"]["trailing_active"])
+
+    def test_stop_gap_uses_worse_open_price(self):
+        state=p.fresh_state()
+        p.enter_position(state,"BUY",100,60000)
+        state["last_processed_minute"]=60000
+        p.process_stops(state,[{"time":120000,"open":98,"high":99,
+                                 "low":97.9,"close":98.5,"volume":3}])
+        self.assertLess(state["trades"][-1]["exit"],99)
+
     def test_daily_loss_halt(self):
         state = p.fresh_state()
         state["day_start_equity"] = 1000
