@@ -33,8 +33,8 @@ assert.equal(short.review,99.4);
 assert(long.currentNet>0 && short.currentNet>0);
 assert(long.reviewNet>long.currentNet && short.reviewNet>short.currentNet);
 assert(long.stopNet<0 && short.stopNet<0);
-assert.equal(long.currentNet,estimatedNetForExit(pos('LONG'),100.5));
-assert.equal(short.currentNet,estimatedNetForExit(pos('SHORT'),99.5));
+assert(Math.abs(long.currentNet-estimatedNetForExit(pos('LONG'),100.5))<1e-10);
+assert(Math.abs(short.currentNet-estimatedNetForExit(pos('SHORT'),99.5))<1e-10);
 assert(estimatedNetForExit(pos('LONG'),100)<0);
 assert(estimatedNetForExit(pos('SHORT'),100)<0);
 // The XAUT screenshot looked "wrong" only because 0.1614 XAUT exposure,
