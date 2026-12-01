@@ -890,43 +890,6 @@
   ],
   "conversations": [
     {
-      "time": "2026-12-01T01:56:28.435051+00:00",
-      "candle_time": 1796090040000,
-      "agents": [
-        {
-          "agent": "Analyst",
-          "stance": "HOLD",
-          "confidence": 0.81,
-          "reason": "Keep the paper short unchanged. Price is below both EMAs and above the 3581.92 review level. RSI 31.97 alone is not an exit signal, and no completed-candle reversal is confirmed. Cached headlines are unverified; live USD and rates data are missing.",
-          "question_to_team": "Can you confirm the latest completed 2m candle's high, low, and close, and verify why the recorded stop is 0.32% from entry versus the configured 0.30%?"
-        },
-        {
-          "agent": "Market Finder",
-          "stance": "HOLD",
-          "confidence": 0.9,
-          "reason": "Keep the short; don't add. Lower highs/lows below EMAs and VWAP favor downside. The SELL invalidation at 3593.57 is valid, but volume is 0.70x and net room to 3589.57 is -0.116%. Mixed 15m/30m analogues average less downside than costs.",
-          "question_to_team": "Analyst: 2m/3m K were already below D at the 5m lead, with no fresh follower cross. What completed-candle evidence shows sellers can break 3588.01 with enough room after costs?"
-        },
-        {
-          "agent": "Technical Reader",
-          "stance": "HOLD",
-          "confidence": 0.89,
-          "reason": "Keep short; no add. Below VWAP/EMAs on 0.70x volume. SELL invalidation 3593.57 is valid, but 3589.57 nets -0.116% vs a 0.30% stop. 5m crossed down; 2m weakened, 3m unconfirmed. 15m firming and 30m oversold favor caution. Prior analogues mixed.",
-          "question_to_team": "After the 5m lead at 1796090100000, does a closed 3m candle confirm downside, and can a stronger-volume break of 3588.01 offer enough room after 0.12% costs?"
-        },
-        {
-          "agent": "Trader",
-          "stance": "HOLD",
-          "confidence": 0.9,
-          "reason": "Keep short and stop unchanged below EMAs/VWAP. No add: SELL invalidation valid, but volume is 0.70x and net room is -0.116% vs a 0.30% stop. No confirmed 5m follow-through; 26/45 archive cases fell at 15m, 19 rose.",
-          "question_to_team": "Can you reconcile the 5m lead and 2m/3m close timestamps and confirm whether any completed follower candle shows fresh downside on stronger volume?"
-        }
-      ],
-      "decision": "HOLD",
-      "result": "hold_or_consensus_rejected",
-      "news_status": "cached"
-    },
-    {
       "time": "2026-12-01T01:58:24.048680+00:00",
       "candle_time": 1796090160000,
       "agents": [
@@ -2621,14 +2584,55 @@
       "decision": "HOLD",
       "result": "hold_or_consensus_rejected",
       "news_status": "cached"
+    },
+    {
+      "time": "2026-12-01T03:42:23.384366+00:00",
+      "candle_time": 1796096400000,
+      "agents": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.87,
+          "reason": "Keep the existing long and protective stop. The last review found no closed 2m countertrend confirmation. The +0.1207% move is only +0.0007% after estimated costs and is below the +0.32% trailing trigger.",
+          "question_to_team": "Does the next completed Gate 2m candle confirm a reversal, and has peak favorable excursion reached +0.32%?",
+          "research_hypothesis": "Test the Nov 24, 2026 Fed minutes window vs matched quiet windows: did trailing at +0.32% cut giveback or truncate winners after 0.12% costs on held-out trades?"
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.82,
+          "reason": "Keep long; no closed 2m reversal. EMA pullback and higher-low BUYs have valid 3617.97 invalidation but no reward level to assess net R/R. HH/HL breakout at 0.824x volume lacks volume confirmation; no capitulation wick or failed breakout.",
+          "question_to_team": "Analyst: With the 5m lead stale, what closed 2m/3m evidence confirms a retest of 3617.60, and what upside level would justify adding after 0.12% costs?",
+          "research_hypothesis": "Compare 2m/3m signals before the 5m close with 5m-first signals on held-out, nonoverlapping 15m/30m net returns; stratify by volume and EMA/VWAP context."
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.83,
+          "reason": "Keep the long: above EMAs/VWAP, with 2/3/5m K>D and no bearish divergence or closed 2m reversal. 15/30m RSI <50. All 0.1207% MFE retained, but net is near zero and the 0.32% trail is inactive. No add: 0.824x volume and no verified reward level.",
+          "question_to_team": "Can we timestamp 2m/3m-first cases for comparison? The 5m lead at 1796096100 is stale with an incomplete follow window; two mature analogues split (-0.281%, +0.222%).",
+          "research_hypothesis": "Test whether a closed 2m lower-low plus a 3m bearish StochRSI cross beats current exits in held-out bullish XAUT regimes after 0.12% costs, with stops unchanged."
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.84,
+          "reason": "Closed net: long +0.178 (0.2204% giveback), short -1.773 (0.243%). No confirmed 2m reversal; keep stop. Net +0.0007%; MFE 0.1207% below trail trigger. No add: 0.824x volume, no fee-adjusted target. 49 analogues averaged -0.0242% at 15m.",
+          "question_to_team": "Does the next closed 2m candle confirm a break below 3617.97 with weakening momentum? The latest 5m bullish lead still has an incomplete follow window.",
+          "research_hypothesis": "On nonoverlapping held-out cases, test whether 2m/3m-first setups beat 5m-first setups after 0.12% costs, with identical stops. Report failed signals."
+        }
+      ],
+      "decision": "HOLD",
+      "result": "hold_or_consensus_rejected",
+      "news_status": "cached"
     }
   ],
-  "last_cycle_candle": 1796096280000,
+  "last_cycle_candle": 1796096400000,
   "last_processed_minute": 1796096460000,
-  "cycles_today": 101,
+  "cycles_today": 102,
   "day": "2026-12-01",
   "day_start_equity": 1001.172003,
-  "status": "analysis_in_progress",
+  "status": "hold_or_consensus_rejected",
   "last_run": "2026-12-01T03:42:23.384366+00:00",
   "last_price": 3622.4,
   "error": null,
@@ -2641,11 +2645,11 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2165246,
-    "output_tokens": 171508,
+    "input_tokens": 2168961,
+    "output_tokens": 171875,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 711,
+    "calls": 712,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1844,
@@ -2660,6 +2664,11 @@
       "Technical Reader": {
         "input_tokens": 5166,
         "output_tokens": 452,
+        "cached_input_tokens": 0
+      },
+      "Trader": {
+        "input_tokens": 3715,
+        "output_tokens": 367,
         "cached_input_tokens": 0
       }
     },
@@ -2683,10 +2692,10 @@
         "calls": 175
       },
       "Trader": {
-        "input_tokens": 455051,
-        "output_tokens": 41674,
+        "input_tokens": 458766,
+        "output_tokens": 42041,
         "cached_input_tokens": 0,
-        "calls": 174
+        "calls": 175
       }
     }
   },
@@ -2697,7 +2706,7 @@
     "max_embed_batches_per_day": 8,
     "embedding_tokens": 0,
     "embedding_requests": 0,
-    "retrievals": 708,
+    "retrievals": 712,
     "embedding_errors": 0
   },
   "market_source": {
@@ -2720,8 +2729,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T03:42:39.513806+00:00",
-    "stage": "trader_running",
+    "updated_at": "2026-12-01T03:42:44.737259+00:00",
+    "stage": "completed",
     "completed": [
       {
         "agent": "Analyst",
@@ -2740,9 +2749,15 @@
         "stance": "HOLD",
         "confidence": 0.83,
         "reason": "Keep the long: above EMAs/VWAP, with 2/3/5m K>D and no bearish divergence or closed 2m reversal. 15/30m RSI <50. All 0.1207% MFE retained, but net is near zero and the 0.32% trail is inactive. No add: 0.824x volume and no verified reward level."
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.84,
+        "reason": "Closed net: long +0.178 (0.2204% giveback), short -1.773 (0.243%). No confirmed 2m reversal; keep stop. Net +0.0007%; MFE 0.1207% below trail trigger. No add: 0.824x volume, no fee-adjusted target. 49 analogues averaged -0.0242% at 15m."
       }
     ],
-    "decision": null
+    "decision": "HOLD"
   },
   "latest_setup_review": {
     "timeframe": "2m",
@@ -17051,68 +17066,33 @@
         "relative_volume": 0.824
       }
     ],
-    "review": "pending_agent_consensus",
-    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+    "review": "hold_or_consensus_rejected",
+    "reason": "Trader chose HOLD after reviewing closed-candle candidates.",
+    "agent_votes": [
+      {
+        "agent": "Analyst",
+        "stance": "HOLD",
+        "confidence": 0.87
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.82
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.83
+      },
+      {
+        "agent": "Trader",
+        "stance": "HOLD",
+        "confidence": 0.84
+      }
+    ],
+    "technical_supporters": []
   },
   "entry_audit_history": [
-    {
-      "signal_candle": 1796081880000,
-      "signal_closed_at": 1796082000000,
-      "entries": [
-        {
-          "pattern": "bearish_lower_high_continuation",
-          "side": "SELL",
-          "reference_price": 3624.14,
-          "relative_volume": 1.299,
-          "invalidation": 3624.9,
-          "future_observations": {
-            "5m": {
-              "directional_mark_pct": 0.0624,
-              "after_estimated_costs_pct": -0.0576,
-              "fixed_protective_stop_touched": false,
-              "evaluation_only": true
-            },
-            "15m": {
-              "directional_mark_pct": 0.2326,
-              "after_estimated_costs_pct": 0.1126,
-              "fixed_protective_stop_touched": false,
-              "evaluation_only": true
-            },
-            "30m": {
-              "directional_mark_pct": 0.5121,
-              "after_estimated_costs_pct": 0.3921,
-              "fixed_protective_stop_touched": false,
-              "evaluation_only": true
-            }
-          }
-        }
-      ],
-      "agent_votes": [
-        {
-          "agent": "Analyst",
-          "stance": "HOLD",
-          "confidence": 0.84
-        },
-        {
-          "agent": "Market Finder",
-          "stance": "HOLD",
-          "confidence": 0.94
-        },
-        {
-          "agent": "Technical Reader",
-          "stance": "HOLD",
-          "confidence": 0.95
-        },
-        {
-          "agent": "Trader",
-          "stance": "HOLD",
-          "confidence": 0.95
-        }
-      ],
-      "decision": "HOLD",
-      "outcome": "opened_quantitative_paper_probe",
-      "reason": "Independent quantitative paper-only entry after verified bearish_lower_high_continuation; AI decision was HOLD, NOT an AI BUY/SELL approval."
-    },
     {
       "signal_candle": 1796082000000,
       "signal_closed_at": 1796082120000,
@@ -23352,6 +23332,53 @@
       "decision": "HOLD",
       "outcome": "hold_or_consensus_rejected",
       "reason": "Trader chose HOLD after reviewing closed-candle candidates."
+    },
+    {
+      "signal_candle": 1796096400000,
+      "signal_closed_at": 1796096520000,
+      "entries": [
+        {
+          "pattern": "bullish_ema_pullback",
+          "side": "BUY",
+          "reference_price": 3622.4,
+          "relative_volume": 0.824,
+          "invalidation": 3617.97,
+          "future_observations": {}
+        },
+        {
+          "pattern": "bullish_higher_low_continuation",
+          "side": "BUY",
+          "reference_price": 3622.4,
+          "relative_volume": 0.824,
+          "invalidation": 3617.97,
+          "future_observations": {}
+        }
+      ],
+      "agent_votes": [
+        {
+          "agent": "Analyst",
+          "stance": "HOLD",
+          "confidence": 0.87
+        },
+        {
+          "agent": "Market Finder",
+          "stance": "HOLD",
+          "confidence": 0.82
+        },
+        {
+          "agent": "Technical Reader",
+          "stance": "HOLD",
+          "confidence": 0.83
+        },
+        {
+          "agent": "Trader",
+          "stance": "HOLD",
+          "confidence": 0.84
+        }
+      ],
+      "decision": "HOLD",
+      "outcome": "hold_or_consensus_rejected",
+      "reason": "Trader chose HOLD after reviewing closed-candle candidates."
     }
   ],
   "last_scan_candle": 1796096400000,
@@ -24834,7 +24861,7 @@
       ]
     }
   ],
-  "last_ai_review_at": "2026-12-01T03:40:30.506787+00:00",
+  "last_ai_review_at": "2026-12-01T03:42:23.384366+00:00",
   "consecutive_ai_errors": 0,
   "paper_probe_screen": {
     "at": "2026-12-01T03:42:23.384366+00:00",
@@ -25128,38 +25155,6 @@
   },
   "strategy_experiment_queue": [
     {
-      "proposed_at": "2026-12-01T03:24:23.264763+00:00",
-      "role": "Technical Reader",
-      "hypothesis": "Walk-forward test whether requiring closed 2m/3m bearish momentum before a 5m bearish cross beats 5m-only entry after 0.12% costs, with identical exits.",
-      "status": "UNTESTED_RESEARCH_ONLY",
-      "validated_XAUT_edge": false,
-      "note": "Requires chronological out-of-sample tests before any execution rule change"
-    },
-    {
-      "proposed_at": "2026-12-01T03:24:23.264763+00:00",
-      "role": "Trader",
-      "hypothesis": "Test whether requiring >=1x volume on 5m bearish crosses improves net returns vs. all such crosses on non-overlapping held-out cases, with stops and 0.12% costs.",
-      "status": "UNTESTED_RESEARCH_ONLY",
-      "validated_XAUT_edge": false,
-      "note": "Requires chronological out-of-sample tests before any execution rule change"
-    },
-    {
-      "proposed_at": "2026-12-01T03:26:23.771092+00:00",
-      "role": "Analyst",
-      "hypothesis": "Test whether gold shorts after failed rallies net more after 0.12% costs near the Nov 24 Fed minutes than in matched held-out windows; test for whipsaws.",
-      "status": "UNTESTED_RESEARCH_ONLY",
-      "validated_XAUT_edge": false,
-      "note": "Requires chronological out-of-sample tests before any execution rule change"
-    },
-    {
-      "proposed_at": "2026-12-01T03:26:23.771092+00:00",
-      "role": "Market Finder",
-      "hypothesis": "Test whether 2m/3m turns before a 5m close improve failed-breakout signals. Compare 15m/30m outcomes in nonoverlapping held-out windows net of 0.12% costs.",
-      "status": "UNTESTED_RESEARCH_ONLY",
-      "validated_XAUT_edge": false,
-      "note": "Requires chronological out-of-sample tests before any execution rule change"
-    },
-    {
       "proposed_at": "2026-12-01T03:26:23.771092+00:00",
       "role": "Technical Reader",
       "hypothesis": "On non-overlapping held-out shorts, exiting on a closed 2m range-low reclaim plus a bullish StochRSI cross improves mean net P&L versus baseline after 0.12% costs.",
@@ -25363,6 +25358,38 @@
       "proposed_at": "2026-12-01T03:40:30.506787+00:00",
       "role": "Trader",
       "hypothesis": "On nonoverlapping held-out cases, test whether a 1x volume filter on 5m bullish crosses preceded by 2/3m K>D improves expectancy after 0.12% costs.",
+      "status": "UNTESTED_RESEARCH_ONLY",
+      "validated_XAUT_edge": false,
+      "note": "Requires chronological out-of-sample tests before any execution rule change"
+    },
+    {
+      "proposed_at": "2026-12-01T03:42:23.384366+00:00",
+      "role": "Analyst",
+      "hypothesis": "Test the Nov 24, 2026 Fed minutes window vs matched quiet windows: did trailing at +0.32% cut giveback or truncate winners after 0.12% costs on held-out trades?",
+      "status": "UNTESTED_RESEARCH_ONLY",
+      "validated_XAUT_edge": false,
+      "note": "Requires chronological out-of-sample tests before any execution rule change"
+    },
+    {
+      "proposed_at": "2026-12-01T03:42:23.384366+00:00",
+      "role": "Market Finder",
+      "hypothesis": "Compare 2m/3m signals before the 5m close with 5m-first signals on held-out, nonoverlapping 15m/30m net returns; stratify by volume and EMA/VWAP context.",
+      "status": "UNTESTED_RESEARCH_ONLY",
+      "validated_XAUT_edge": false,
+      "note": "Requires chronological out-of-sample tests before any execution rule change"
+    },
+    {
+      "proposed_at": "2026-12-01T03:42:23.384366+00:00",
+      "role": "Technical Reader",
+      "hypothesis": "Test whether a closed 2m lower-low plus a 3m bearish StochRSI cross beats current exits in held-out bullish XAUT regimes after 0.12% costs, with stops unchanged.",
+      "status": "UNTESTED_RESEARCH_ONLY",
+      "validated_XAUT_edge": false,
+      "note": "Requires chronological out-of-sample tests before any execution rule change"
+    },
+    {
+      "proposed_at": "2026-12-01T03:42:23.384366+00:00",
+      "role": "Trader",
+      "hypothesis": "On nonoverlapping held-out cases, test whether 2m/3m-first setups beat 5m-first setups after 0.12% costs, with identical stops. Report failed signals.",
       "status": "UNTESTED_RESEARCH_ONLY",
       "validated_XAUT_edge": false,
       "note": "Requires chronological out-of-sample tests before any execution rule change"
