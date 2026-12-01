@@ -171,6 +171,47 @@ function render(s, sourceLabel='GitHub API'){
       'Latest probe screen: '+String(gate.result||'unknown').replace(/_/g,' ')));
     root.append(panel);
   }
+  const learning=s.strategy_learning;
+  if(learning){
+    const panel=element('section','agent-panel');
+    panel.append(element('h3','','Agent Research Lab · Published sources and tested hypotheses'));
+    panel.append(element('p','agent-meta',
+      'Last check: '+String(learning.checked_at||'unknown')+
+      ' · Research: '+String(learning.freshness||'unavailable')+
+      ' · Source fetch errors: '+(learning.source_errors||[]).length+
+      ' · Strategy policy: no unvalidated automatic changes'));
+    for(const source of (learning.publisher_items||[]).slice(0,4)){
+      const row=element('p','agent-meta',
+        String(source.source||'publication')+' · '+
+        String(source.published||'undated')+' · '+
+        String(source.title||'Untitled'));
+      panel.append(row);
+      const url=String(source.url||'');
+      if(/^https:\/\/(arxiv\.org|www\.arxiv\.org|www\.federalreserve\.gov|federalreserve\.gov)\//.test(url)){
+        const link=element('a','agent-meta','View primary source');
+        link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+        panel.append(link);
+      }
+    }
+    const diagnostics=(learning.pattern_diagnostics||[]).slice(0,4);
+    for(const diag of diagnostics){
+      panel.append(element('p','agent-meta',
+        diag.side+' '+String(diag.pattern||'').replace(/_/g,' ')+
+        ' · Train '+(diag.training?.n??0)+
+        ' · Held-out '+(diag.held_out?.n??0)+
+        ' · '+String(diag.readiness||'unverified').replace(/_/g,' ')));
+    }
+    const proposals=(s.strategy_experiment_queue||[]).slice(-3);
+    for(const idea of proposals){
+      panel.append(element('p','agent-meta',
+        'Research-only hypothesis ('+String(idea.role)+'): '+
+        String(idea.hypothesis||'')+
+        ' · '+String(idea.status||'UNTESTED')));
+    }
+    panel.append(element('p','agent-meta',
+      'These records do not prove profitable XAUT trading. Sources are untrusted data; historical marks are not executable backtests. Only separately tested code changes can alter execution.'));
+    root.append(panel);
+  }
   const entryAudit=s.entry_signal_audit;
   const historyAudit=s.unreviewed_2m_signal_audit;
   if(entryAudit||historyAudit){
