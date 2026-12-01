@@ -778,7 +778,23 @@ def main():
                                   "unrealized_pnl": round(unrealized(current_position, mark), 4),
                                   "unrealized_price_pct": round(100 * ((mark/current_position["entry"] - 1) * (1 if current_position["side"] == "LONG" else -1)), 3)}
                                   if current_position else None)}
+        exit_risk = None
+        if current_position:
+            direction = 1 if current_position["side"] == "LONG" else -1
+            best = current_position.get("best_price", current_position["entry"])
+            peak_pct = max(0.0, direction * 100 * (best / current_position["entry"] - 1))
+            move_pct = direction * 100 * (mark / current_position["entry"] - 1)
+            exit_risk = {
+                "max_favorable_excursion_pct": round(peak_pct, 4),
+                "current_directional_price_move_pct": round(move_pct, 4),
+                "profit_giveback_pct": round(max(0.0, peak_pct - move_pct), 4),
+                "estimated_net_if_closed_pct": round(move_pct - 200 * (FEE + SLIPPAGE), 4),
+                "early_trailing_activation_pct": round(100 * EARLY_TRAIL_PCT, 2),
+                "profit_review_only_pct": round(100 * PROFIT_REVIEW_PCT, 2),
+                "last_deterministic_reversal_review": s.get("last_exit_reversal_review"),
+            }
         context_base = {"symbol": "XAUTUSDT", "timeframe": "2m",
+                        "position_exit_risk": exit_risk,
                         "market_source": provenance["provider"],
                         "market_type": provenance["market_type"],
                         "market": market, "portfolio": portfolio,
@@ -877,7 +893,7 @@ def main():
                               "candles_columns": "epoch_s,open,high,low,close,volume",
                               "relevant_memory": memory.retrieve("Technical Reader", top_k=1, max_chars=180)}
         messages.append(llm("Technical Reader",
-                            "Check each fresh volume-breakout / capitulation-reversal candidate against closed candle sequences, volume and RSI/Stoch momentum. Review risk and invalidation even when slower EMAs lag the turn; do not assume all large moves are enterable. Study past 5m RSI/StochRSI leads followed by 3m/2m reactions, AND archived setups where 2m/3m momentum came before 5m signals. Compare multiple prior outcomes, including losing and inconclusive examples; 5/15/30m price changes are retrospective, not trades. Compare current closed 2/3/5/15/30m readings, divergence, VWAP/EMA rejection, volume and invalidation. Require event timestamps; future confirmations were unavailable at lead. Explain counterexamples and small samples; no guaranteed pattern. For open trades examine momentum continuation/reversal.",
+                            "For an OPEN trade, look for RECENT closed-candle-confirmed opposing 2m/3m/5m RSI and Stochastic RSI divergence, oscillator crossover and price reversal. Evaluate max favorable excursion versus retained move. Avoid surrendering established profits just because the 0.60% review milestone was not reached, but do not infer divergences from unfinished bars. Check each fresh volume-breakout / capitulation-reversal candidate against closed candle sequences, volume and RSI/Stoch momentum. Review risk and invalidation even when slower EMAs lag the turn; do not assume all large moves are enterable. Study past 5m RSI/StochRSI leads followed by 3m/2m reactions, AND archived setups where 2m/3m momentum came before 5m signals. Compare multiple prior outcomes, including losing and inconclusive examples; 5/15/30m price changes are retrospective, not trades. Compare current closed 2/3/5/15/30m readings, divergence, VWAP/EMA rejection, volume and invalidation. Require event timestamps; future confirmations were unavailable at lead. Explain counterexamples and small samples; no guaranteed pattern. For open trades examine momentum continuation/reversal.",
                             technician_context, usage))
         publish_agent_progress(s, "trader_running", messages)
         trader_context = {**context_base, **common_trade_evidence, "previous_agents": [compact_previous_agent(x) for x in messages],
@@ -889,11 +905,13 @@ def main():
                               "archive_analogues": compact_history.get("archived_analogues")},
                           "relevant_memory": memory.retrieve("Trader", top_k=1, max_chars=180),
                           "recent_closed_results": [{"side": x["side"],
-                                                      "net": round(x["net_after_exit_fee"], 3),
+                                                      "net_after_all_fees": round(x.get("net_after_all_fees", x["net_after_exit_fee"]), 3),
+                                                      "max_favorable_excursion_pct": x.get("max_favorable_excursion_pct"),
+                                                      "giveback_from_best_pct": x.get("giveback_from_best_pct"),
                                                       "reason": x["reason"]}
                                                      for x in s["trades"][-2:]]}
         messages.append(llm("Trader",
-                            "If a fresh verified volume breakout or reversal exists, explicitly consider BUY/SELL without requiring lagging EMA cross or waiting for an extra breakdown candle; reject if stale, overstretched, poorly supported or fee/risk-adjusted edge absent. Decide BUY/SELL/HOLD/CLOSE from current 2-30m evidence, prior 5m-led/3m-2m sequences AND archived matched historical 2m/3m-before-5m setups. Include unsuccessful examples and uncertainty; do not turn observational correlation into automatic entries. Never use post-event outcomes as entry-time knowledge. Require contemporaneous candle/volume confirmation, invalidation and fees. +0.60% profit is review-only; retain independent protective/trailing stops. No forced trades.",
+                            "For an OPEN trade, consider early CLOSE on fresh confirmed opposing divergence plus price/oscillator confirmation; review profit giveback and costs instead of waiting for +0.60%. Learn from the recorded closed trade giveback figures, not hindsight. For a FLAT account, if a fresh verified volume breakout or reversal exists, explicitly consider BUY/SELL without requiring lagging EMA cross or waiting for an extra breakdown candle; reject if stale, overstretched, poorly supported or fee/risk-adjusted edge absent. Decide BUY/SELL/HOLD/CLOSE from current 2-30m evidence, prior 5m-led/3m-2m sequences AND archived matched historical 2m/3m-before-5m setups. Include unsuccessful examples and uncertainty; do not turn observational correlation into automatic entries. Never use post-event outcomes as entry-time knowledge. Require contemporaneous candle/volume confirmation, invalidation and fees. +0.60% profit is review-only; retain independent protective/trailing stops. No forced trades.",
                             trader_context, usage))
         publish_agent_progress(s, "risk_engine_running", messages, messages[-1]["stance"])
         action = messages[-1]["stance"]
