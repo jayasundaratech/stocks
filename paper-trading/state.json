@@ -2285,15 +2285,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1823755,
-    "output_tokens": 142567,
+    "input_tokens": 1831927,
+    "output_tokens": 143132,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 617,
+    "calls": 619,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1620,
         "output_tokens": 118,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3976,
+        "output_tokens": 235,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4196,
+        "output_tokens": 330,
         "cached_input_tokens": 0
       }
     },
@@ -2305,16 +2315,16 @@
         "calls": 152
       },
       "Market Finder": {
-        "input_tokens": 586702,
-        "output_tokens": 37020,
+        "input_tokens": 590678,
+        "output_tokens": 37255,
         "cached_input_tokens": 0,
-        "calls": 151
+        "calls": 152
       },
       "Technical Reader": {
-        "input_tokens": 624379,
-        "output_tokens": 44101,
+        "input_tokens": 628575,
+        "output_tokens": 44431,
         "cached_input_tokens": 0,
-        "calls": 151
+        "calls": 152
       },
       "Trader": {
         "input_tokens": 377310,
@@ -2354,14 +2364,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T02:48:28.624687+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T02:48:37.266106+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.86,
         "reason": "Keep the existing long: price > EMA9 > EMA21, and the last closed 2m review found no countertrend confirmation. Peak gain of 0.2608% is below the 0.32% trailing trigger. Macro headlines are cached and unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.87,
+        "reason": "Keep LONG; no confirmed 2m reversal or trail trigger. HH/HL above VWAP and EMAs, but the BUY's valid 3612.51 invalidation doesn't offset 0.369x volume and -0.0807% net to 3616.50. No confirmed volume breakout or capitulation-wick reversal."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.81,
+        "reason": "Hold long: bullish 2m structure above EMAs/VWAP; no closed 2m/3m/5m reversal. Retains +0.194% of +0.261% MFE (+0.074% net). No add: 0.369x volume and -0.081% net to 3616.50. The 5m lead is stale; 7 of 10 archived analogues fell over 15m."
       }
     ],
     "decision": null
