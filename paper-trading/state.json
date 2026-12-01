@@ -2285,15 +2285,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1773205,
-    "output_tokens": 139249,
+    "input_tokens": 1781255,
+    "output_tokens": 139640,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 601,
+    "calls": 603,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1622,
         "output_tokens": 123,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3915,
+        "output_tokens": 182,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4135,
+        "output_tokens": 209,
         "cached_input_tokens": 0
       }
     },
@@ -2305,16 +2315,16 @@
         "calls": 148
       },
       "Market Finder": {
-        "input_tokens": 570974,
-        "output_tokens": 36219,
+        "input_tokens": 574889,
+        "output_tokens": 36401,
         "cached_input_tokens": 0,
-        "calls": 147
+        "calls": 148
       },
       "Technical Reader": {
-        "input_tokens": 607771,
-        "output_tokens": 43053,
+        "input_tokens": 611906,
+        "output_tokens": 43262,
         "cached_input_tokens": 0,
-        "calls": 147
+        "calls": 148
       },
       "Trader": {
         "input_tokens": 365584,
@@ -2354,14 +2364,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T02:40:32.569926+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T02:40:48.915277+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.87,
         "reason": "Keep the long and its 3596.5379 stop. The last review found no closed 2m reversal; peak gain (0.1557%) is below the 0.32% trailing trigger. Estimated net on exit is just +0.0014%. Live USD and rate data are missing."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.84,
+        "reason": "Keep the long; no closed 2m reversal and trailing is inactive. Higher highs/lows above VWAP/EMAs favor BUY, and 3609.85 is valid, but 0.863x signal volume and no verified target leave a fresh entry unqualified at 0.12% cost."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.79,
+        "reason": "Keep the long: HH/HL above VWAP/EMAs; no closed 2/3/5m bearish turn. 15/30m RSI <50. Retained 0.1214% of 0.1557% MFE; net +0.0014%, below trail trigger. No add: 0.863x volume and no verified target to justify costs and stop risk."
       }
     ],
     "decision": null
