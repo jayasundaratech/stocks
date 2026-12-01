@@ -12,7 +12,7 @@ class PaperProbeTests(unittest.TestCase):
     def bars(self, side):
         base = 120000 * 178
         bars = []
-        for i in range(23):
+        for i in range(27):
             price = 100 + (0.007 * i if side == "BUY" else -0.007 * i)
             bars.append({
                 "time": base + i * 120000,
@@ -35,7 +35,7 @@ class PaperProbeTests(unittest.TestCase):
                   "ema21": 100.1 if side == "BUY" else 99.9,
                   "candidates": [{
                       "side": side, "pattern": pattern, "price": price,
-                      "invalidation_level": 99 if side == "BUY" else 101,
+                      "invalidation_level": 100.6 if side == "BUY" else 99.4,
                       "relative_volume": 1.7}]}
         mark = price * (1.0001 if side == "BUY" else 0.9999)
         now_ms = bars[-1]["time"] + 120000 + 25000
