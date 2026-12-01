@@ -466,7 +466,8 @@ def process_stops(s, minutes):
     """Check an existing stop BEFORE modifying it using this candle's high/low.
 
     Avoid pretending to know the intrabar order of a high and a low.
-    The 0.60% mark activates a future trailing stop; it never closes a trade.
+    Profit protection activates before the separate 0.60% review-only level.
+    Updated stops apply only to FUTURE candles (never an impossible retroactive fill).
     """
     last = int(s.get("last_processed_minute") or 0)
     for i, bar in enumerate(minutes):
@@ -496,15 +497,22 @@ def process_stops(s, minutes):
                 if review is None:
                     review = pos["entry"] * (1 + PROFIT_REVIEW_PCT if long else 1 - PROFIT_REVIEW_PCT)
                 pos["profit_review_price"] = review
-                if (long and peak >= review) or (not long and peak <= review):
+                # Activate trailing before the older 0.60% milestone:
+                # the Nov 30 SHORT reached ~0.55% and surrendered the gain.
+                early = pos["entry"] * (1 + EARLY_TRAIL_PCT if long else 1 - EARLY_TRAIL_PCT)
+                if (long and peak >= early) or (not long and peak <= early):
                     pos["trailing_active"] = True
+                    pos.setdefault("early_trail_activated_at", bar["time"])
+                if (long and peak >= review) or (not long and peak <= review):
                     pos.setdefault("profit_review_at", bar["time"])
                 if pos.get("trailing_active"):
                     distance = trailing_distance(minutes[max(0, i-15):i+1])
                     # Ratchet behind the best observed price with a small
                     # fee-and-slippage buffer. Never loosen the protective stop.
                     proposed = peak * (1 - distance if long else 1 + distance)
-                    buffer = pos["entry"] * (2 * FEE + SLIPPAGE)
+                    # Include both estimated fees and both sides of slippage,
+                    # plus a small cushion. A stop fill can still gap/slip.
+                    buffer = pos["entry"] * (2 * FEE + 2 * SLIPPAGE + 0.0001)
                     break_even = pos["entry"] + buffer if long else pos["entry"] - buffer
                     proposed = max(proposed, break_even) if long else min(proposed, break_even)
                     pos["stop"] = max(stop, proposed) if long else min(stop, proposed)
