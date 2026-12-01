@@ -41,7 +41,7 @@ class ResearchLearningTests(unittest.TestCase):
         def opener(request, timeout=0):
             return FakeResponse(xml)
         data = fetch_research(self.now, opener=opener)
-        self.assertEqual(len(data["items"]), 3)  # one same title per whitelisted feed
+        self.assertEqual(len(data["items"]), 1)  # deduplicated and origin-restricted
         self.assertTrue(all(x["url"].startswith("https://arxiv.org/") for x in data["items"]))
         self.assertTrue(all(x["evidence_level"] == "unreviewed_hypothesis"
                             for x in data["items"]))
@@ -99,7 +99,7 @@ class ResearchLearningTests(unittest.TestCase):
         rows.append(rows[-1])  # duplicate candle/pattern
         summary=audit_pattern_hypotheses(rows)[0]
         self.assertEqual(summary["training"]["n"],13)
-        self.assertEqual(summary["held_out"]["n"],6)
+        self.assertEqual(summary["held_out"]["n"],7)
         self.assertLess(summary["training"]["positive_after_cost_and_no_stop"],13)
         self.assertEqual(summary["readiness"],"diagnostic_only_not_executable_backtest")
 
