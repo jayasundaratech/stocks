@@ -2848,15 +2848,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2428085,
-    "output_tokens": 195574,
+    "input_tokens": 2438028,
+    "output_tokens": 196584,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 781,
+    "calls": 783,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1846,
         "output_tokens": 166,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4868,
+        "output_tokens": 576,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 5075,
+        "output_tokens": 434,
         "cached_input_tokens": 0
       }
     },
@@ -2868,16 +2878,16 @@
         "calls": 193
       },
       "Market Finder": {
-        "input_tokens": 776594,
-        "output_tokens": 50392,
+        "input_tokens": 781462,
+        "output_tokens": 50968,
         "cached_input_tokens": 0,
-        "calls": 192
+        "calls": 193
       },
       "Technical Reader": {
-        "input_tokens": 822836,
-        "output_tokens": 58912,
+        "input_tokens": 827911,
+        "output_tokens": 59346,
         "cached_input_tokens": 0,
-        "calls": 192
+        "calls": 193
       },
       "Trader": {
         "input_tokens": 519437,
@@ -2917,14 +2927,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T04:18:30.718813+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T04:18:41.708854+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.86,
         "reason": "Keep the paper short unchanged: the last closed 2m review found no countertrend confirmation. The 0.1455% peak favorable move is below the 0.32% trailing trigger; closing now would net an estimated 0.0208%."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.85,
+        "reason": "Keep short: lower highs/lows, no closed 2m reversal, MFE below trail trigger. Reject both adds (EMA pullback, lower high): valid 3628.50 invalidation, but 0.712x volume and -0.1194% net to level. Inside range; no confirmed breakout or wick reversal."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.82,
+        "reason": "Keep the paper short: the 2m close is below both EMAs, with no confirmed bullish reversal. It retains 0.1408% of 0.1455% MFE; closing nets an estimated 0.0208%. Trail is inactive. No add: 0.712x volume and -0.1194% net to the nearest level."
       }
     ],
     "decision": null
