@@ -556,31 +556,43 @@ def loss_lock(s, mark):
     return equity(s, mark) <= float(s["day_start_equity"]) * (1 - DAY_LIMIT)
 
 
-def enter_position(s, side, price, when, risk_fraction=RISK):
-    # Max exposure 5x equity. Size by 1% stop-loss risk including roundtrip fees/slippage.
-    eq = max(0, equity(s, price))
-    if eq <= 0:
+def enter_position(s, side, price, when, risk_fraction=RISK, slot=None):
+    """Open BUY/LONG or SELL/SHORT only in an unoccupied side-specific slot.
+
+    Existing shared portfolio risk <=1% of current equity and combined gross
+    notional <=5x equity. The two sides are independent PAPER transactions.
+    """
+    slot = available_position_slot(s, side) if slot is None else slot
+    if slot not in POSITION_SLOTS or slot != available_position_slot(s, side):
+        return False
+    eq = max(0.0, equity(s, price))
+    if eq <= 0 or not math.isfinite(eq):
         return False
     direction = 1 if side == "BUY" else -1
     stop_pct = 0.003
     entry = price * (1 + SLIPPAGE if direction == 1 else 1 - SLIPPAGE)
     stop = price * (1 - stop_pct if direction == 1 else 1 + stop_pct)
-    # Profit-review trigger is NOT a limit exit. An open position can
-    # continue past it as long as market analysis and the trailing stop allow.
     review_price = entry * (1 + PROFIT_REVIEW_PCT if direction == 1 else 1 - PROFIT_REVIEW_PCT)
     one_unit_loss = abs(entry - stop) + price * (2 * FEE + SLIPPAGE)
-    qty = min(eq * min(RISK, risk_fraction) / one_unit_loss, eq * LEVERAGE / entry)
+    used_notional = sum(pos["entry"] * pos["quantity"] for _, pos in active_positions(s))
+    remaining_notional = max(0.0, eq * LEVERAGE - used_notional)
+    remaining_book_risk = max(0.0, eq * RISK - estimated_open_risk(s))
+    max_leg_risk = min(eq * min(RISK, max(0.0, risk_fraction)), remaining_book_risk)
+    qty = min(max_leg_risk / one_unit_loss, remaining_notional / entry)
+    qty = round(qty, 7)
     if qty <= 0 or not math.isfinite(qty):
         return False
     cost = entry * qty * FEE
     s["cash"] = round(s["cash"] - cost, 8)
-    s["position"] = {"side": "LONG" if direction == 1 else "SHORT",
-                     "quantity": round(qty, 7), "entry": entry,
-                     "stop": stop, "profit_review_price": review_price,
-                     "trailing_active": False, "best_price": entry,
-                     "opened_at": when, "entry_fee": round(cost, 6)}
+    s[slot] = {"side": "LONG" if direction == 1 else "SHORT",
+               "quantity": qty, "entry": entry, "stop": stop,
+               "initial_stop": stop,
+               "initial_risk_dollars": round(qty * one_unit_loss, 8),
+               "profit_review_price": review_price,
+               "trailing_active": False, "best_price": entry,
+               "opened_at": when, "entry_fee": round(cost, 6),
+               "position_slot": slot}
     return True
-
 
 def open_paper_probe(state, candidate, mark, when, now):
     """Open one traceable, low-frequency paper probe; never mislabel AI votes."""
