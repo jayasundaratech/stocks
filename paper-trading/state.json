@@ -1976,15 +1976,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1301840,
-    "output_tokens": 103502,
+    "input_tokens": 1309664,
+    "output_tokens": 104171,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 449,
+    "calls": 451,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1505,
         "output_tokens": 120,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3839,
+        "output_tokens": 242,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3985,
+        "output_tokens": 427,
         "cached_input_tokens": 0
       }
     },
@@ -1996,16 +2006,16 @@
         "calls": 110
       },
       "Market Finder": {
-        "input_tokens": 418110,
-        "output_tokens": 27360,
+        "input_tokens": 421949,
+        "output_tokens": 27602,
         "cached_input_tokens": 0,
-        "calls": 109
+        "calls": 110
       },
       "Technical Reader": {
-        "input_tokens": 449359,
-        "output_tokens": 31725,
+        "input_tokens": 453344,
+        "output_tokens": 32152,
         "cached_input_tokens": 0,
-        "calls": 109
+        "calls": 110
       },
       "Trader": {
         "input_tokens": 262336,
@@ -2045,14 +2055,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T01:16:29.202319+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T01:16:37.722774+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.8,
         "reason": "Price is below EMA9 but above EMA21, with RSI at 53.25: no clear add or reversal signal. Keep the paper long’s stop at 3601.1839; 3634.4189 is a review level, not an exit. Cached headlines are unverified; macro context is missing."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.81,
+        "reason": "Keep the paper long and its stop unchanged. Price holds above VWAP and the prior high, but the 2m close slipped below EMA9 on 0.80x volume. The 5m RSI reclaim is stale, 3m Stoch RSI crossed down, and no fresh setup has verified invalidation."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.77,
+        "reason": "1796087640: 2m closed below EMA9 on 0.80x volume despite bullish divergence. The 3m crossed bearish, 5m is overbought, 15m is recovering, and 30m RSI is 35. Price remains above VWAP 3609.39: keep the long and stop unchanged; no add."
       }
     ],
     "decision": null
