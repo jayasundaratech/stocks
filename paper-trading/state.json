@@ -2482,15 +2482,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2109349,
-    "output_tokens": 166441,
+    "input_tokens": 2118806,
+    "output_tokens": 167546,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 697,
+    "calls": 699,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1849,
         "output_tokens": 235,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4625,
+        "output_tokens": 613,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4832,
+        "output_tokens": 492,
         "cached_input_tokens": 0
       }
     },
@@ -2502,16 +2512,16 @@
         "calls": 172
       },
       "Market Finder": {
-        "input_tokens": 676304,
-        "output_tokens": 43047,
+        "input_tokens": 680929,
+        "output_tokens": 43660,
         "cached_input_tokens": 0,
-        "calls": 171
+        "calls": 172
       },
       "Technical Reader": {
-        "input_tokens": 718199,
-        "output_tokens": 50999,
+        "input_tokens": 723031,
+        "output_tokens": 51491,
         "cached_input_tokens": 0,
-        "calls": 171
+        "calls": 172
       },
       "Trader": {
         "input_tokens": 444040,
@@ -2551,14 +2561,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T03:34:30.419621+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T03:34:47.920095+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.78,
         "reason": "Price above EMA9 > EMA21 pressures the short, but the supplied review found no confirmed reversal. Trailing is inactive, and price is 0.12% below the existing stop at 3621.2513. Keep the stop unchanged; no fresh entry."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "CLOSE",
+        "confidence": 0.74,
+        "reason": "Close the paper short: higher highs/lows above EMAs and VWAP, with 2m/3m RSI rising despite a stale bearish 5m lead. No flip: both pullback and higher-low BUYs net -0.108% to 3617.27. No confirmed range breakout or capitulation-wick reversal at 0.942x volume."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "CLOSE",
+        "confidence": 0.76,
+        "reason": "03:32 UTC 2m close at 3616.84 extended higher highs/lows above both EMAs. Short: +0.0252% MFE, -0.3179% net now. No confirmed 2/3/5m divergence; exit on price structure, not divergence. No BUY: nearest level nets -0.1081%."
       }
     ],
     "decision": null
