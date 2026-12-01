@@ -1042,24 +1042,41 @@ def main():
             for a in messages
         ]
         s["entry_signal_audit"]["technical_supporters"] = technical_supporters if action in ("BUY", "SELL") else []
-        if s.get("position") and action == "CLOSE" and messages[-1]["confidence"] >= .65:
-            exit_position(s, mark, last["time"], "ai_close")
-            outcome = "closed"
-        elif not s.get("position") and action in ("BUY", "SELL") and len(technical_supporters) >= 1 and paper_probe and paper_probe["side"] == action:
-            if provenance["market_type"] == "spot_proxy":
-                # Spot XAUT is a valid research source, but does not represent
-                # XAUTUSDT perpetual execution, funding or leveraged fills.
-                outcome = "analysis_only_spot_proxy"
+        opened_slot = None
+        active = active_positions(s)
+        if active and action == "CLOSE" and messages[-1]["confidence"] >= .65:
+            requested_side = messages[-1].get("close_side")
+            if len(active) == 1:
+                closing_slot = active[0][0]
             else:
-                outcome = "opened" if enter_position(s, action, mark, last["time"], risk_fraction=0.0025) else "rejected_size"
+                closing_slot = next(
+                    (slot for slot, pos in active if pos["side"] == requested_side), None)
+            if closing_slot is not None:
+                exit_position(s, mark, last["time"], "ai_close", slot=closing_slot)
+                outcome = "closed"
+            else:
+                outcome = "ambiguous_ai_close_requires_side"
+        elif (action in ("BUY", "SELL") and len(technical_supporters) >= 1
+              and paper_probe and paper_probe["side"] == action):
+            opened_slot = available_position_slot(s, action)
+            if provenance["market_type"] == "spot_proxy":
+                outcome = "analysis_only_spot_proxy"
+            elif opened_slot is None:
+                outcome = "paper_side_already_occupied"
+            else:
+                outcome = ("opened" if enter_position(
+                    s, action, mark, last["time"], risk_fraction=0.0025,
+                    slot=opened_slot) else "rejected_size")
+                if outcome != "opened":
+                    opened_slot = None
         else:
             outcome = "hold_or_consensus_rejected"
-        # AI's HOLD vote is retained as HOLD. A separately labeled paper-only
-        # exploratory policy can generate trades to validate execution behavior
-        # after a verified directional setup. Never forge agent consensus.
+        # An independent paper-only probe may open a separately qualified
+        # opposite-side leg, even when AI votes remain HOLD. Never forge votes.
         if outcome == "hold_or_consensus_rejected" and action == "HOLD" and paper_probe:
             if open_paper_probe(s, paper_probe, mark, last["time"], now):
                 outcome = "opened_quantitative_paper_probe"
+                opened_slot = s["last_paper_probe"]["position_slot"]
         s["entry_signal_audit"]["review"] = outcome
         if outcome == "hold_or_consensus_rejected":
             if action == "HOLD":
@@ -1083,10 +1100,13 @@ def main():
                 + "; AI decision was HOLD, NOT an AI BUY/SELL approval.")
         elif outcome == "analysis_only_spot_proxy":
             s["entry_signal_audit"]["reason"] = "Spot source cannot simulate perpetual trade fills."
-        if outcome in ("opened", "opened_quantitative_paper_probe") and s.get("position"):
-            s["position"]["entry_evidence"] = {"setup": paper_probe, "agent_votes": messages, "oscillators": compact_oscillators}
-            s["position"]["market_source"] = provenance["provider"]
-            s["position"]["market_type"] = provenance["market_type"]
+        if outcome in ("opened", "opened_quantitative_paper_probe") and opened_slot:
+            opened = s[opened_slot]
+            opened["entry_evidence"] = {"setup": paper_probe, "agent_votes": messages,
+                                        "oscillators": compact_oscillators}
+            opened["market_source"] = provenance["provider"]
+            opened["market_type"] = provenance["market_type"]
+            s["entry_signal_audit"]["position_slot"] = opened_slot
         record_review(s, setup_review, messages, action, outcome,
                       s["entry_signal_audit"]["reason"])
         s["last_cycle_candle"] = candle_time
