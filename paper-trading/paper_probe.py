@@ -4,6 +4,7 @@ This is an exploratory policy for testing paper execution, NOT a proven edge.
 Only acts on a fresh, closed two-minute candle from the exact perpetual market.
 """
 import math
+from market_structure import plan_structural_entry
 
 MAX_SIGNAL_AGE_MS = 180000
 MAX_PRICE_CHASE_PCT = 0.10
@@ -75,8 +76,13 @@ def select_probe(state, setup, bars, mark, source, now_ms, utc_day):
         required = 2 if held else 1
         if kind not in BREAKOUT | REVERSAL | FOLLOW or len(confirmations) < required:
             continue
+        plan, plan_reason = plan_structural_entry(candidate, bars, mark, vol)
+        if plan is None:
+            continue
         category = "experimental_" + kind
-        return {"confirmations": confirmations, "side": side, "pattern": kind, "category": category,
-                "signal_time": signal_time, "signal_price": price,
-                "relative_volume": vol, "prior_range_pct": round(range_pct, 4)}, "qualified_directional_paper_probe"
+        return {"confirmations": confirmations, "side": side, "pattern": kind,
+                "category": category, "signal_time": signal_time,
+                "signal_price": price, "relative_volume": vol,
+                "prior_range_pct": round(range_pct, 4),
+                "stop_plan": plan_reason, **plan}, "qualified_directional_paper_probe"
     return None, "no_opposite_side_setup_confirmed" if held else "no_confirmed_directional_paper_probe"

@@ -19,6 +19,7 @@ from patterns import analyze_setups, audit_unreviewed_closed_candles
 from opportunity_audit import record_review, evaluate_matured_reviews
 from entry_gate import should_review_with_ai, append_scan
 from paper_probe import select_probe
+from market_structure import structure_snapshot, trend_runner_distance
 from research_learning import cached_research, audit_pattern_hypotheses, compact_role_brief, METHOD_REFERENCES
 from exit_signals import confirmed_reversal_exit
 from historical_patterns import study_historical_sequences
@@ -549,7 +550,16 @@ def process_stops(s, minutes):
             if (long and peak >= review) or (not long and peak <= review):
                 pos.setdefault("profit_review_at", bar["time"])
             if pos.get("trailing_active"):
-                distance = trailing_distance(minutes[max(0, i-15):i+1])
+                history = minutes[max(0,i-35):i+1]
+                distance = trailing_distance(history)
+                if pos.get("strategy_version") == "structure_v2":
+                    runner = trend_runner_distance(history,pos["side"],distance)
+                    if runner > distance:
+                        # Carry trend-runner spacing across small pullbacks;
+                        # a one-bar loss of breakout status is not an exit.
+                        pos["runner_active_until"] = bar["time"] + 6*60000
+                    if bar["time"] <= pos.get("runner_active_until",0):
+                        distance = max(distance,min(0.0065,distance*1.4))
                 proposed = peak * (1 - distance if long else 1 + distance)
                 buffer = pos["entry"] * (2 * FEE + 2 * SLIPPAGE + 0.0001)
                 break_even = pos["entry"] + buffer if long else pos["entry"] - buffer
@@ -569,7 +579,8 @@ def loss_lock(s, mark):
     return equity(s, mark) <= float(s["day_start_equity"]) * (1 - DAY_LIMIT)
 
 
-def enter_position(s, side, price, when, risk_fraction=RISK, slot=None):
+def enter_position(s, side, price, when, risk_fraction=RISK, slot=None,
+                   stop_override=None, structure_plan=None):
     """Open BUY/LONG or SELL/SHORT only in an unoccupied side-specific slot.
 
     Existing shared portfolio risk <=1% of current equity and combined gross
@@ -585,6 +596,17 @@ def enter_position(s, side, price, when, risk_fraction=RISK, slot=None):
     stop_pct = 0.003
     entry = price * (1 + SLIPPAGE if direction == 1 else 1 - SLIPPAGE)
     stop = price * (1 - stop_pct if direction == 1 else 1 + stop_pct)
+    if stop_override is not None:
+        if not isinstance(stop_override,(int,float)) or not math.isfinite(stop_override):
+            return False
+        # A structural stop must be outside normal noise but never create
+        # an unlimited-risk paper leg; quantity is resized to the same budget.
+        actual_pct = abs(stop_override / price - 1) * 100
+        if not (0.27 <= actual_pct <= 0.85):
+            return False
+        if not (stop_override < price if direction == 1 else stop_override > price):
+            return False
+        stop = stop_override
     review_price = entry * (1 + PROFIT_REVIEW_PCT if direction == 1 else 1 - PROFIT_REVIEW_PCT)
     one_unit_loss = abs(entry - stop) + price * (2 * FEE + SLIPPAGE)
     used_notional = sum(pos["entry"] * pos["quantity"] for _, pos in active_positions(s))
@@ -605,6 +627,9 @@ def enter_position(s, side, price, when, risk_fraction=RISK, slot=None):
                "trailing_active": False, "best_price": entry,
                "opened_at": when, "entry_fee": round(cost, 6),
                "position_slot": slot}
+    if stop_override is not None:
+        s[slot]["strategy_version"] = "structure_v2"
+        s[slot]["entry_structure"] = structure_plan or {}
     return True
 
 def open_paper_probe(state, candidate, mark, when, now):
@@ -615,7 +640,9 @@ def open_paper_probe(state, candidate, mark, when, now):
     if slot is None:
         return False
     if not enter_position(state, candidate["side"], mark, when,
-                          risk_fraction=0.0025, slot=slot):
+                          risk_fraction=0.0025, slot=slot,
+                          stop_override=candidate.get("initial_stop"),
+                          structure_plan=candidate.get("source_structure")):
         return False
     utc_day = now[:10]
     state["paper_probe_count_today"] = (
@@ -731,6 +758,7 @@ def main():
                   "candle_time": candle_time}
         setup_review = analyze_setups(minutes, two)
         s["latest_setup_review"] = setup_review
+        s["live_structure"] = structure_snapshot(two, mark)
         s["entry_signal_audit"] = {
             "at": now, "signal_candle": setup_review.get("last_closed_candle"),
             "candidates": [{"pattern": c["pattern"], "side": c["side"],
@@ -781,6 +809,18 @@ def main():
         reversal_reviews = {}
         for slot, pos in active_positions(s):
             reversal, why = confirmed_reversal_exit(pos, oscillators, two, mark)
+            # For new structure-aware runner legs, an oscillator divergence
+            # alone must not countermand an intact EMA trend. Require a
+            # closed 2m price loss of EMA9 in the opposing direction.
+            if reversal and pos.get("strategy_version")=="structure_v2":
+                ema9=setup_review.get("ema9")
+                trend=s.get("live_structure",{}).get("ema_trend")
+                trend_intact=((pos["side"]=="LONG" and trend=="up" and
+                               isinstance(ema9,(int,float)) and mark>=ema9)
+                              or (pos["side"]=="SHORT" and trend=="down" and
+                                  isinstance(ema9,(int,float)) and mark<=ema9))
+                if trend_intact:
+                    reversal,why=None,"divergence_warning_but_confirmed_trend_intact"
             reversal_reviews[slot] = {"at": now, "result": why,
                                      "signal": reversal, "position": pos["side"]}
             if reversal:
@@ -918,6 +958,8 @@ def main():
                 "last_deterministic_reversal_review": s.get("last_exit_reversal_review"),
             }
         context_base = {"symbol": "XAUTUSDT", "timeframe": "2m",
+                        "confirmed_two_minute_support_resistance": s.get("live_structure"),
+                        "structure_note": "Confirmed pivots are potential barriers, not fixed targets. Keep runners only while closed price and trend structure support them. Never assume a breakout must hold.",
                         "position_exit_risk": exit_risk,
                         "market_source": provenance["provider"],
                         "market_type": provenance["market_type"],
@@ -976,7 +1018,8 @@ def main():
                 "relative_volume": candidate.get("relative_volume"),
                 "nearest_historical_level": nearest,
                 "net_move_to_level_pct": round(net_to_level, 4) if net_to_level is not None else None,
-                "fixed_simulated_stop_pct": 0.3,
+                "legacy_stop_pct": 0.3,
+                "new_structural_stop_range_pct": [0.27,0.85],
                 "roundtrip_cost_pct": round(cost_pct, 4),
             })
         common_trade_evidence = {
@@ -984,7 +1027,9 @@ def main():
             "risk_note": "A valid BUY invalidation is BELOW entry, a valid SELL invalidation ABOVE. "
                          "Use the boolean, not a guessed sign. VWAP is a reference, not a mandatory "
                          "take-profit. A missing historical level does NOT prove unlimited reward. "
-                         "The engine uses its separate 0.3% protective stop.",
+                         "Legacy positions use a fixed 0.30% stop; newly qualified "
+                         "structure_v2 positions use a causal pivot/ATR stop of "
+                         "0.27-0.85%, sized to the SAME dollar-risk budget.",
         }
         messages = []
         ai_phase_started = True
@@ -1006,7 +1051,7 @@ def main():
                           "candles_columns": "epoch_s,open,high,low,close,volume",
                           "relevant_memory": memory.retrieve("Market Finder", top_k=1, max_chars=180)}
         messages.append(llm("Market Finder",
-                            "Research alternative regime-dependent trade approaches (trend continuation, range fade, breakout and failed breakout) rather than only RSI divergence. Consider source-dated hypotheses and show why each would or would not fit actual closed-candle data. Historical tests in research_learning are NON-EXECUTABLE diagnostics and may be underpowered; never trade on them alone. Explicitly evaluate every fresh same-venue BUY/SELL setup candidate, including confirmed volume breakout and reversal after a capitulation wick. An EMA9/EMA21 cross is NOT mandatory for an early reversal; also reject obvious false breakouts, insufficient volume and stale levels. Determine trend/structure. Study both chronological 5m oscillator leads then 3m/2m reactions, and 2m/3m early-warning patterns preceding 5m closes. Compare historical positive and negative 15m/30m moves and context available at each past decision. Compare with current candles and VWAP/EMA rejections. Past followers/outcomes were NOT known at lead time; do not trade on hindsight. Evaluate the six pattern families: bearish breakdown, support exhaustion, failed upside breakout, bullish structure reversal, bullish EMA pullback, and resistance exhaustion. For continuation assess both nearby resistance and a conditional range-extension scenario; never assume the extension is guaranteed. Separate observed closed-candle facts from hypotheses. Challenge Analyst.",
+                            "Use confirmed_two_minute_support_resistance as factual swing pivot levels: evaluate nearest support, resistance, ATR, room after estimated costs and whether completed candles actually broke or rejected each level. Treat pivots as potential barriers, not mandatory take-profit. Research alternative regime-dependent trade approaches (trend continuation, range fade, breakout and failed breakout) rather than only RSI divergence. Consider source-dated hypotheses and show why each would or would not fit actual closed-candle data. Historical tests in research_learning are NON-EXECUTABLE diagnostics and may be underpowered; never trade on them alone. Explicitly evaluate every fresh same-venue BUY/SELL setup candidate, including confirmed volume breakout and reversal after a capitulation wick. An EMA9/EMA21 cross is NOT mandatory for an early reversal; also reject obvious false breakouts, insufficient volume and stale levels. Determine trend/structure. Study both chronological 5m oscillator leads then 3m/2m reactions, and 2m/3m early-warning patterns preceding 5m closes. Compare historical positive and negative 15m/30m moves and context available at each past decision. Compare with current candles and VWAP/EMA rejections. Past followers/outcomes were NOT known at lead time; do not trade on hindsight. Evaluate the six pattern families: bearish breakdown, support exhaustion, failed upside breakout, bullish structure reversal, bullish EMA pullback, and resistance exhaustion. For continuation assess both nearby resistance and a conditional range-extension scenario; never assume the extension is guaranteed. Separate observed closed-candle facts from hypotheses. Challenge Analyst.",
                             finder_context, usage))
         publish_agent_progress(s, "technical_reader_running", messages)
         technician_context = {**context_base, "research_learning": role_research["Technical Reader"], **common_trade_evidence, "verified_market_analytics": summarize_market(minutes),
@@ -1017,7 +1062,7 @@ def main():
                               "candles_columns": "epoch_s,open,high,low,close,volume",
                               "relevant_memory": memory.retrieve("Technical Reader", top_k=1, max_chars=180)}
         messages.append(llm("Technical Reader",
-                            "Evaluate several exit approaches from published methods (trend structure, regime-aware trailing, volatility, reversal candles), not divergence alone. State one falsifiable hypothesis only when it would improve XAUT after fees and held-out validation. For an OPEN trade, look for RECENT closed-candle-confirmed opposing 2m/3m/5m RSI and Stochastic RSI divergence, oscillator crossover and price reversal. Evaluate max favorable excursion versus retained move. Avoid surrendering established profits just because the 0.60% review milestone was not reached, but do not infer divergences from unfinished bars. Check each fresh volume-breakout / capitulation-reversal candidate against closed candle sequences, volume and RSI/Stoch momentum. Review risk and invalidation even when slower EMAs lag the turn; do not assume all large moves are enterable. Study past 5m RSI/StochRSI leads followed by 3m/2m reactions, AND archived setups where 2m/3m momentum came before 5m signals. Compare multiple prior outcomes, including losing and inconclusive examples; 5/15/30m price changes are retrospective, not trades. Compare current closed 2/3/5/15/30m readings, divergence, VWAP/EMA rejection, volume and invalidation. Require event timestamps; future confirmations were unavailable at lead. Explain counterexamples and small samples; no guaranteed pattern. For open trades examine momentum continuation/reversal. Count evidence by independent families: price structure, trend, momentum (RSI and StochRSI together), and participation. Two independent families can justify a paper experiment; do not count correlated oscillators twice. Distinguish confirmed swing divergence from a provisional pivot. Use only completed candles.",
+                            "For every open paper position independently evaluate the 2m confirmed support/resistance and whether closed price still respects the trend-side EMA9; don't close a healthy trend on RSI/Stochastic divergence alone. Separate true support breaks from minor wick noise. Evaluate several exit approaches from published methods (trend structure, regime-aware trailing, volatility, reversal candles), not divergence alone. State one falsifiable hypothesis only when it would improve XAUT after fees and held-out validation. For an OPEN trade, look for RECENT closed-candle-confirmed opposing 2m/3m/5m RSI and Stochastic RSI divergence, oscillator crossover and price reversal. Evaluate max favorable excursion versus retained move. Avoid surrendering established profits just because the 0.60% review milestone was not reached, but do not infer divergences from unfinished bars. Check each fresh volume-breakout / capitulation-reversal candidate against closed candle sequences, volume and RSI/Stoch momentum. Review risk and invalidation even when slower EMAs lag the turn; do not assume all large moves are enterable. Study past 5m RSI/StochRSI leads followed by 3m/2m reactions, AND archived setups where 2m/3m momentum came before 5m signals. Compare multiple prior outcomes, including losing and inconclusive examples; 5/15/30m price changes are retrospective, not trades. Compare current closed 2/3/5/15/30m readings, divergence, VWAP/EMA rejection, volume and invalidation. Require event timestamps; future confirmations were unavailable at lead. Explain counterexamples and small samples; no guaranteed pattern. For open trades examine momentum continuation/reversal. Count evidence by independent families: price structure, trend, momentum (RSI and StochRSI together), and participation. Two independent families can justify a paper experiment; do not count correlated oscillators twice. Distinguish confirmed swing divergence from a provisional pivot. Use only completed candles.",
                             technician_context, usage))
         publish_agent_progress(s, "trader_running", messages)
         trader_context = {**context_base, "research_learning": role_research["Trader"], **common_trade_evidence, "previous_agents": [compact_previous_agent(x) for x in messages],
@@ -1035,7 +1080,7 @@ def main():
                                                       "reason": x["reason"]}
                                                      for x in s["trades"][-2:]]}
         messages.append(llm("Trader",
-                            "Lead with the last completed paper outcomes, after-all-fee net P&L and observed favorable-excursion giveback. Distinguish hypothesis from tested edge, identify one strategy experiment only if justified, and never alter execution constraints based on internet headlines. For a CLOSE when both LONG and SHORT paper legs are open, explicitly specify close_side LONG or SHORT; never implicitly close both. For an OPEN trade, consider early CLOSE on fresh confirmed opposing divergence plus price/oscillator confirmation; review profit giveback and costs instead of waiting for +0.60%. Learn from the recorded closed trade giveback figures, not hindsight. For a FLAT account, if a fresh verified volume breakout or reversal exists, explicitly consider BUY/SELL without requiring lagging EMA cross or waiting for an extra breakdown candle; reject if stale, overstretched, poorly supported or fee/risk-adjusted edge absent. Decide BUY/SELL/HOLD/CLOSE from current 2-30m evidence, prior 5m-led/3m-2m sequences AND archived matched historical 2m/3m-before-5m setups. Include unsuccessful examples and uncertainty; do not turn observational correlation into automatic entries. Never use post-event outcomes as entry-time knowledge. Require contemporaneous candle/volume confirmation, invalidation and fees. +0.60% profit is review-only; retain independent protective/trailing stops. Compare continuation and reversal scenarios separately; nearby resistance is not a guaranteed price ceiling. For exits distinguish a warning from confirmed reversal and assess profit giveback. Record which independent evidence families support entry or exit. No forced trades.",
+                            "Use confirmed_two_minute_support_resistance, structural stop distance and nearest opposing pivot alongside 2m/3m/5m EMA and volume to decide if there is profitable continuation room; do not close a healthy trend just at a static +0.60% review line. For CLOSE, specify the actual structure break, reversal evidence and net after costs. Lead with the last completed paper outcomes, after-all-fee net P&L and observed favorable-excursion giveback. Distinguish hypothesis from tested edge, identify one strategy experiment only if justified, and never alter execution constraints based on internet headlines. For a CLOSE when both LONG and SHORT paper legs are open, explicitly specify close_side LONG or SHORT; never implicitly close both. For an OPEN trade, consider early CLOSE on fresh confirmed opposing divergence plus price/oscillator confirmation; review profit giveback and costs instead of waiting for +0.60%. Learn from the recorded closed trade giveback figures, not hindsight. For a FLAT account, if a fresh verified volume breakout or reversal exists, explicitly consider BUY/SELL without requiring lagging EMA cross or waiting for an extra breakdown candle; reject if stale, overstretched, poorly supported or fee/risk-adjusted edge absent. Decide BUY/SELL/HOLD/CLOSE from current 2-30m evidence, prior 5m-led/3m-2m sequences AND archived matched historical 2m/3m-before-5m setups. Include unsuccessful examples and uncertainty; do not turn observational correlation into automatic entries. Never use post-event outcomes as entry-time knowledge. Require contemporaneous candle/volume confirmation, invalidation and fees. +0.60% profit is review-only; retain independent protective/trailing stops. Compare continuation and reversal scenarios separately; nearby resistance is not a guaranteed price ceiling. For exits distinguish a warning from confirmed reversal and assess profit giveback. Record which independent evidence families support entry or exit. No forced trades.",
                             trader_context, usage))
         publish_agent_progress(s, "risk_engine_running", messages, messages[-1]["stance"])
         action = messages[-1]["stance"]
@@ -1072,7 +1117,10 @@ def main():
             else:
                 outcome = ("opened" if enter_position(
                     s, action, mark, last["time"], risk_fraction=0.0025,
-                    slot=opened_slot) else "rejected_size")
+                    slot=opened_slot,
+                    stop_override=paper_probe.get("initial_stop"),
+                    structure_plan=paper_probe.get("source_structure"))
+                    else "rejected_size")
                 if outcome != "opened":
                     opened_slot = None
         else:
