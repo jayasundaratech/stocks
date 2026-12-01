@@ -1979,15 +1979,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1338446,
-    "output_tokens": 106365,
+    "input_tokens": 1347650,
+    "output_tokens": 106884,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 461,
+    "calls": 463,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1439,
         "output_tokens": 192,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4529,
+        "output_tokens": 207,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4675,
+        "output_tokens": 312,
         "cached_input_tokens": 0
       }
     },
@@ -1999,16 +2009,16 @@
         "calls": 113
       },
       "Market Finder": {
-        "input_tokens": 429933,
-        "output_tokens": 27997,
+        "input_tokens": 434462,
+        "output_tokens": 28204,
         "cached_input_tokens": 0,
-        "calls": 112
+        "calls": 113
       },
       "Technical Reader": {
-        "input_tokens": 461620,
-        "output_tokens": 32655,
+        "input_tokens": 466295,
+        "output_tokens": 32967,
         "cached_input_tokens": 0,
-        "calls": 112
+        "calls": 113
       },
       "Trader": {
         "input_tokens": 270410,
@@ -2048,14 +2058,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T01:22:30.449620+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T01:22:38.285796+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.81,
         "reason": "Price is below both nearly overlapping EMAs and RSI is 40.54, but no completed-candle breakdown or downside target is shown to justify a short against 0.42% modeled stop risk after costs. Cached macro headlines are unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "Bearish lower highs/lows, but VWAP, EMA and lower-high shorts all net -0.1181% to 3604.19 after costs; 3606.56 is valid. The break came on 0.432x candle volume, and 2m/3m bullish divergences lack a confirmed capitulation-wick reversal."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.93,
+        "reason": "All three shorts share weak 2m volume (0.432x) and −0.1181% net to 3604.19. The valid 3606.56 invalidation is separate from the 0.3% stop. The bearish 5m lead (1796088000000) has an incomplete follow window; 2m/3m bullish divergences add caution."
       }
     ],
     "decision": null
