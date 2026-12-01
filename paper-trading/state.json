@@ -2287,15 +2287,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1862392,
-    "output_tokens": 145207,
+    "input_tokens": 1870360,
+    "output_tokens": 145814,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 629,
+    "calls": 631,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1581,
         "output_tokens": 146,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3874,
+        "output_tokens": 261,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4094,
+        "output_tokens": 346,
         "cached_input_tokens": 0
       }
     },
@@ -2307,16 +2317,16 @@
         "calls": 155
       },
       "Market Finder": {
-        "input_tokens": 598772,
-        "output_tokens": 37781,
+        "input_tokens": 602646,
+        "output_tokens": 38042,
         "cached_input_tokens": 0,
-        "calls": 154
+        "calls": 155
       },
       "Technical Reader": {
-        "input_tokens": 637109,
-        "output_tokens": 44867,
+        "input_tokens": 641203,
+        "output_tokens": 45213,
         "cached_input_tokens": 0,
-        "calls": 154
+        "calls": 155
       },
       "Trader": {
         "input_tokens": 386409,
@@ -2356,14 +2366,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T02:54:30.253723+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T02:54:40.240518+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.82,
         "reason": "Keep the paper long and its active trail. Price is above EMA9 > EMA21, and the last review found no confirmed bearish divergence. At 3612.772, the stop leaves only ~0.01% net under modeled costs; do not widen it."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.84,
+        "reason": "Keep the long's active trail at 3612.772. Price remains above EMA9/EMA21 and VWAP in bullish structure. The prior 5m bull lead drew 3m/2m follow-through but is stale; fresh 2m/3m bearish crosses lack 5m confirmation. No qualified new setup."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.77,
+        "reason": "Keep the long: 2m/3m bearish crosses (02:52/02:51 UTC) lack opposing divergence; 5m K>D (02:45), and price remains above both EMAs and VWAP. Retained 76% of peak move; est. net +0.132%. Keep the trail at 3612.772; no add."
       }
     ],
     "decision": null
