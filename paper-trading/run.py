@@ -585,6 +585,24 @@ def process_stops(s, minutes):
                 pos.setdefault("early_trail_activated_at", bar["time"])
             if (long and peak >= review) or (not long and peak <= review):
                 pos.setdefault("profit_review_at", bar["time"])
+            # The +0.32% legacy threshold missed a real +0.272% excursion:
+            # a winning SHORT reversed from net +$0.76 to -$1.46 without
+            # ever activating protection. For NEW positions only, activate
+            # once after-cost movement has covered fees/slippage plus margin,
+            # and preserve a portion of the estimated net gain.
+            if pos.get("profit_guard_version") == PROFIT_GUARD_VERSION:
+                direction = 1 if long else -1
+                peak_move = direction * (peak / pos["entry"] - 1)
+                arm_after_costs = 2 * FEE + 2 * SLIPPAGE + PROFIT_GUARD_ARM_MARGIN
+                peak_net = estimated_close_net(pos, peak)
+                if (peak_move >= arm_after_costs and peak_net is not None
+                        and peak_net > 0):
+                    pos["trailing_active"] = True
+                    pos.setdefault("profit_guard_activated_at", bar["time"])
+                    pos["profit_guard_max_net"] = round(max(
+                        pos.get("profit_guard_max_net", 0), peak_net), 6)
+                    pos["profit_guard_floor_net"] = round(
+                        pos["profit_guard_max_net"] * PROFIT_GUARD_RETAIN_NET, 6)
             if pos.get("trailing_active"):
                 history = minutes[max(0,i-35):i+1]
                 distance = trailing_distance(history)
@@ -600,6 +618,13 @@ def process_stops(s, minutes):
                 buffer = pos["entry"] * (2 * FEE + 2 * SLIPPAGE + 0.0001)
                 break_even = pos["entry"] + buffer if long else pos["entry"] - buffer
                 proposed = max(proposed, break_even) if long else min(proposed, break_even)
+                if pos.get("profit_guard_floor_net") is not None:
+                    protective = stop_for_target_net(
+                        pos, pos["profit_guard_floor_net"])
+                    if protective is not None:
+                        proposed = max(proposed, protective) if long else min(proposed, protective)
+                # Never backfill an intrabar stop. It only applies to future
+                # completed 1m candles, where gaps fill at worse-of-open/stop.
                 pos["stop"] = max(stop, proposed) if long else min(stop, proposed)
                 pos["trailing_distance_pct"] = round(distance * 100, 4)
         s["last_processed_minute"] = bar["time"]
