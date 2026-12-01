@@ -3037,15 +3037,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2702292,
-    "output_tokens": 220785,
+    "input_tokens": 2712069,
+    "output_tokens": 221502,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 853,
+    "calls": 855,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1846,
         "output_tokens": 165,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4785,
+        "output_tokens": 381,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4992,
+        "output_tokens": 336,
         "cached_input_tokens": 0
       }
     },
@@ -3057,16 +3067,16 @@
         "calls": 211
       },
       "Market Finder": {
-        "input_tokens": 862899,
-        "output_tokens": 56452,
+        "input_tokens": 867684,
+        "output_tokens": 56833,
         "cached_input_tokens": 0,
-        "calls": 210
+        "calls": 211
       },
       "Technical Reader": {
-        "input_tokens": 912867,
-        "output_tokens": 65760,
+        "input_tokens": 917859,
+        "output_tokens": 66096,
         "cached_input_tokens": 0,
-        "calls": 210
+        "calls": 211
       },
       "Trader": {
         "input_tokens": 584247,
@@ -3106,14 +3116,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T04:54:29.377232+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T04:54:44.523648+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.78,
         "reason": "Keep the existing long and stop. Price is above both EMAs, and the latest review found no confirmed reversal divergence. MFE of 0.0603% never cleared the 0.12% cost hurdle or the 0.32% trail trigger."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.84,
+        "reason": "Keep LONG stop unchanged; trail not armed. Price is above both EMAs despite lower highs/lows. SELL invalidation is valid, but first level nets -0.115%. No confirmed divergence or capitulation reversal; breakout volume only 0.89x."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.82,
+        "reason": "Keep the long stop at 3623.2974. Price is above both EMAs; the 3m bearish cross lacks divergence or 2m/5m reversal confirmation. Peak +0.0603% fell to +0.0141% (−0.1059% net). The short's valid 3636.20 invalidation doesn't offset −0.1148% net to support."
       }
     ],
     "decision": null
