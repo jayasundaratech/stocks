@@ -1810,15 +1810,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 871380,
-    "output_tokens": 69734,
+    "input_tokens": 879654,
+    "output_tokens": 70369,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 305,
+    "calls": 307,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1507,
         "output_tokens": 227,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3965,
+        "output_tokens": 309,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4309,
+        "output_tokens": 326,
         "cached_input_tokens": 0
       }
     },
@@ -1830,16 +1840,16 @@
         "calls": 74
       },
       "Market Finder": {
-        "input_tokens": 284003,
-        "output_tokens": 19184,
+        "input_tokens": 287968,
+        "output_tokens": 19493,
         "cached_input_tokens": 0,
-        "calls": 73
+        "calls": 74
       },
       "Technical Reader": {
-        "input_tokens": 303858,
-        "output_tokens": 20817,
+        "input_tokens": 308167,
+        "output_tokens": 21143,
         "cached_input_tokens": 0,
-        "calls": 73
+        "calls": 74
       },
       "Trader": {
         "input_tokens": 165617,
@@ -1879,14 +1889,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T00:00:29.961004+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T00:00:37.516437+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.79,
         "reason": "Keep the existing short; do not add. Price is below both EMAs, but RSI 26.99 leaves bounce risk and no completed-candle continuation is confirmed. The 3601.6747 profit-review level has not been reached."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.88,
+        "reason": "Bearish below EMAs/VWAP. EMA pullback and lower-high SELLs: valid 3615.69 invalidation, but -0.1064% net to 3614.34. Breakdown: 1.53x recent volume, 0.829x on the close, no verified room. Divergence lacks wick/reclaim confirmation. Hold short; no add."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.84,
+        "reason": "Keep the paper short; don't add. Price is below both EMAs and VWAP, but both fresh SELLs net -0.1064% to 3614.34 after costs. Relative volume is 0.829 and 2m bullish divergence warns of a bounce without confirming a reversal."
       }
     ],
     "decision": null
