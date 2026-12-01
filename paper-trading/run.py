@@ -33,7 +33,11 @@ RISK = 0.01           # 1% equity risk per trade, including estimated costs
 DAY_LIMIT = 0.03      # 3% equity loss vs start-of-day
 LEVERAGE = 5.0
 PROFIT_REVIEW_PCT = 0.006  # +0.60% remains review-only; never a fixed take-profit.
-EARLY_TRAIL_PCT = 0.0032  # +0.32% favorable movement starts profit protection.
+EARLY_TRAIL_PCT = 0.0032  # Legacy threshold for positions opened before this fix.
+PROFIT_GUARD_ARM_MARGIN = 0.0010  # +0.10% beyond conservative modeled round-trip friction.
+PROFIT_GUARD_RETAIN_NET = 0.50  # Preserve half the best observed after-cost paper gain.
+PROFIT_GUARD_VERSION = "fee_aware_v1"  # New positions only.
+REENTRY_COOLDOWN_AFTER_STOP_MS = 4 * 60 * 1000  # Two fresh closed 2m confirmations.
 MIN_TRAIL_PCT = 0.002
 MAX_TRAIL_PCT = 0.0045
 TRAIL_ATR_MULTIPLIER = 1.8
@@ -494,9 +498,45 @@ def exit_position(s, mark, when, reason, slot="position"):
                         "stop_at_exit": pos.get("stop"),
                         "max_favorable_excursion_pct": round(best_move_pct, 4),
                         "giveback_from_best_pct": round(max(0, best_move_pct - exit_move_pct), 4),
+                        "profit_guard_version": pos.get("profit_guard_version"),
+                        "profit_guard_activated_at": pos.get("profit_guard_activated_at"),
+                        "profit_guard_max_net": pos.get("profit_guard_max_net"),
+                        "profit_guard_floor_net": pos.get("profit_guard_floor_net"),
                         "exit_signal_evidence": pos.get("last_exit_signal")})
     s[slot] = None
+    if reason in ("stop_loss", "trailing_stop"):
+        s["last_stop_exit"] = {"at_ms": int(when), "side": pos["side"],
+                               "reason": reason, "position_slot": slot}
     return True
+
+
+def estimated_close_net(position, reference_mark):
+    """Estimated PAPER close net of BOTH fees and modeled exit slippage."""
+    if not position or not math.isfinite(reference_mark) or reference_mark <= 0:
+        return None
+    long = position["side"] == "LONG"
+    direction = 1 if long else -1
+    qty = position["quantity"]
+    fill = reference_mark * (1 - SLIPPAGE if long else 1 + SLIPPAGE)
+    entry_fee = position.get("entry_fee", position["entry"] * qty * FEE)
+    return direction * (fill-position["entry"]) * qty - fill * qty * FEE - entry_fee
+
+
+def stop_for_target_net(position, target_net):
+    """Invert exact exit accounting to calculate a protective mark level."""
+    if not math.isfinite(target_net) or target_net < 0:
+        return None
+    qty = position["quantity"]
+    if not isinstance(qty, (int, float)) or qty <= 0:
+        return None
+    entry = position["entry"]
+    entry_fee = position.get("entry_fee", entry * qty * FEE)
+    per_unit = (target_net + entry_fee) / qty
+    if position["side"] == "LONG":
+        return (entry + per_unit) / ((1 - SLIPPAGE) * (1 - FEE))
+    if position["side"] == "SHORT":
+        return (entry - per_unit) / ((1 + SLIPPAGE) * (1 + FEE))
+    return None
 
 
 def trailing_distance(bars):
@@ -549,6 +589,24 @@ def process_stops(s, minutes):
                 pos.setdefault("early_trail_activated_at", bar["time"])
             if (long and peak >= review) or (not long and peak <= review):
                 pos.setdefault("profit_review_at", bar["time"])
+            # The +0.32% legacy threshold missed a real +0.272% excursion:
+            # a winning SHORT reversed from net +$0.76 to -$1.46 without
+            # ever activating protection. For NEW positions only, activate
+            # once after-cost movement has covered fees/slippage plus margin,
+            # and preserve a portion of the estimated net gain.
+            if pos.get("profit_guard_version") == PROFIT_GUARD_VERSION:
+                direction = 1 if long else -1
+                peak_move = direction * (peak / pos["entry"] - 1)
+                arm_after_costs = 2 * FEE + 2 * SLIPPAGE + PROFIT_GUARD_ARM_MARGIN
+                peak_net = estimated_close_net(pos, peak)
+                if (peak_move >= arm_after_costs and peak_net is not None
+                        and peak_net > 0):
+                    pos["trailing_active"] = True
+                    pos.setdefault("profit_guard_activated_at", bar["time"])
+                    pos["profit_guard_max_net"] = round(max(
+                        pos.get("profit_guard_max_net", 0), peak_net), 6)
+                    pos["profit_guard_floor_net"] = round(
+                        pos["profit_guard_max_net"] * PROFIT_GUARD_RETAIN_NET, 6)
             if pos.get("trailing_active"):
                 history = minutes[max(0,i-35):i+1]
                 distance = trailing_distance(history)
@@ -564,6 +622,13 @@ def process_stops(s, minutes):
                 buffer = pos["entry"] * (2 * FEE + 2 * SLIPPAGE + 0.0001)
                 break_even = pos["entry"] + buffer if long else pos["entry"] - buffer
                 proposed = max(proposed, break_even) if long else min(proposed, break_even)
+                if pos.get("profit_guard_floor_net") is not None:
+                    protective = stop_for_target_net(
+                        pos, pos["profit_guard_floor_net"])
+                    if protective is not None:
+                        proposed = max(proposed, protective) if long else min(proposed, protective)
+                # Never backfill an intrabar stop. It only applies to future
+                # completed 1m candles, where gaps fill at worse-of-open/stop.
                 pos["stop"] = max(stop, proposed) if long else min(stop, proposed)
                 pos["trailing_distance_pct"] = round(distance * 100, 4)
         s["last_processed_minute"] = bar["time"]
@@ -588,6 +653,13 @@ def enter_position(s, side, price, when, risk_fraction=RISK, slot=None,
     """
     slot = available_position_slot(s, side) if slot is None else slot
     if slot not in POSITION_SLOTS or slot != available_position_slot(s, side):
+        return False
+    stopped = s.get("last_stop_exit") or {}
+    last_stopped_at = stopped.get("at_ms")
+    # A 1m stop can be observed in the very same completed candle which
+    # suggests an opposite entry. Never backfill that as an independent trade.
+    if (isinstance(last_stopped_at, (int, float)) and
+            0 <= when - last_stopped_at < REENTRY_COOLDOWN_AFTER_STOP_MS):
         return False
     eq = max(0.0, equity(s, price))
     if eq <= 0 or not math.isfinite(eq):
@@ -626,7 +698,9 @@ def enter_position(s, side, price, when, risk_fraction=RISK, slot=None,
                "profit_review_price": review_price,
                "trailing_active": False, "best_price": entry,
                "opened_at": when, "entry_fee": round(cost, 6),
-               "position_slot": slot}
+               "position_slot": slot,
+               # Never backfill older live positions with a past high/low.
+               "profit_guard_version": PROFIT_GUARD_VERSION}
     if stop_override is not None:
         s[slot]["strategy_version"] = "structure_v2"
         s[slot]["entry_structure"] = structure_plan or {}

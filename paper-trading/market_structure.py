@@ -13,6 +13,9 @@ ROUNDTRIP_COST_PCT = 0.12
 MIN_NET_ROOM_PCT = 0.10
 MIN_STOP_PCT = 0.27
 MAX_STOP_PCT = 0.85
+MIN_NET_REWARD_RISK = 1.0
+EXECUTION_FEE = 0.0004
+EXIT_SLIPPAGE = 0.0002
 
 
 def _number(v):
@@ -79,6 +82,32 @@ def structure_snapshot(closed_bars, price):
     }
 
 
+def modeled_reward_to_risk(side, mark, stop, target):
+    """Compare fee/slippage-adjusted target gain to stop loss per XAUT.
+
+    Same fill conventions as run.py: entry price includes adverse slippage,
+    exit price includes exit slippage, plus taker fee on both executions.
+    This is not a forecast of which level will be reached.
+    """
+    if side not in ("BUY", "SELL") or not all(
+            _number(v) and v > 0 for v in (mark, stop, target)):
+        return None
+    direction = 1 if side == "BUY" else -1
+    if not (stop < mark < target if direction == 1 else target < mark < stop):
+        return None
+    entry = mark * (1 + direction * EXIT_SLIPPAGE)
+    def estimated_net(exit_mark):
+        fill = exit_mark * (1 - direction * EXIT_SLIPPAGE)
+        return direction * (fill - entry) - EXECUTION_FEE * (entry + fill)
+    reward, stop_result = estimated_net(target), estimated_net(stop)
+    risk = -stop_result
+    if reward <= 0 or risk <= 0:
+        return None
+    return {"net_reward_per_unit": round(reward, 6),
+            "net_loss_per_unit": round(risk, 6),
+            "net_reward_to_risk": round(reward / risk, 4)}
+
+
 def plan_structural_entry(candidate, signal_bars, mark, volume):
     """Return stop and obstacle plan or reason for rejection.
 
@@ -120,11 +149,16 @@ def plan_structural_entry(candidate, signal_bars, mark, volume):
     gross_room=100*abs(ahead-mark)/mark if ahead is not None else None
     # An immediate confirmed barrier can make a scalp unprofitable after
     # spread/slippage/fees. Do not treat absence of pivots as guaranteed room.
-    strong_breakout=(candidate.get("pattern") in
-                     ("bullish_volume_breakout","bearish_volume_breakdown")
-                     and volume>=1.8)
-    if gross_room is not None and gross_room < ROUNDTRIP_COST_PCT+MIN_NET_ROOM_PCT and not strong_breakout:
+    if gross_room is not None and gross_room < ROUNDTRIP_COST_PCT + MIN_NET_ROOM_PCT:
         return None,"nearby_opposing_confirmed_pivot_after_costs"
+    reward_risk = modeled_reward_to_risk(side, mark, stop, ahead) if ahead else None
+    # A high-volume breakout does NOT justify a structurally unfavorable
+    # trade. This specifically rejects the Dec 1 BUY (net R:R ~0.55)
+    # at resistance 3663.11 vs structural stop 3629.23.
+    if ahead is not None and (
+            reward_risk is None or
+            reward_risk["net_reward_to_risk"] < MIN_NET_REWARD_RISK):
+        return None, "insufficient_net_reward_to_risk_at_nearest_pivot"
     # The last signal body must CLOSE toward its own directional extreme.
     candle=signal_bars[-1]
     width=max(1e-9,candle["high"]-candle["low"])
@@ -140,6 +174,8 @@ def plan_structural_entry(candidate, signal_bars, mark, volume):
         "gross_room_to_pivot_pct": round(gross_room,4) if gross_room is not None else None,
         "estimated_net_room_to_pivot_pct": round(gross_room-ROUNDTRIP_COST_PCT,4)
             if gross_room is not None else None,
+        "nearest_pivot_net_reward_risk": reward_risk,
+        "minimum_required_net_reward_risk": MIN_NET_REWARD_RISK,
         "source_structure": snapshot,
         "close_strength": round(close_strength,3),
     }, "causal_structural_entry_verified"

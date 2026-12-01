@@ -2,7 +2,7 @@
 import unittest
 
 from market_structure import (structure_snapshot, plan_structural_entry,
-                              trend_runner_distance)
+                              modeled_reward_to_risk, trend_runner_distance)
 from run import enter_position, fresh_state, estimated_open_risk, RISK, equity
 
 
@@ -33,8 +33,8 @@ class StructureTests(unittest.TestCase):
         for side in ("BUY","SELL"):
             with self.subTest(side=side):
                 b=self.bars(43)
-                b[20]["low"]=99.5
-                b[28]["high"]=100.7
+                b[20]["low"]=99.75 if side=="BUY" else 99.05
+                b[28]["high"]=100.95 if side=="BUY" else 100.25
                 last=b[-1]
                 last["open"]=99.8 if side=="BUY" else 100.2
                 last["close"]=100
@@ -48,6 +48,8 @@ class StructureTests(unittest.TestCase):
                 self.assertTrue(plan["initial_stop"]<100 if side=="BUY" else plan["initial_stop"]>100)
                 self.assertGreaterEqual(plan["stop_distance_pct"],0.27)
                 self.assertLessEqual(plan["stop_distance_pct"],0.85)
+                self.assertGreaterEqual(
+                    plan["nearest_pivot_net_reward_risk"]["net_reward_to_risk"],1.0)
 
     def test_entry_rejects_resistance_inside_trading_cost_room(self):
         b=self.bars(43,half_range=0.06)
@@ -79,6 +81,30 @@ class StructureTests(unittest.TestCase):
         self.assertLessEqual(estimated_open_risk(new),equity(new,100)*RISK+.02)
         self.assertFalse(enter_position(fresh_state(),"BUY",100,10000,
                                         stop_override=98.0))
+
+    def test_december_first_long_was_below_one_to_one_net_reward_risk(self):
+        # Actual LONG 3647.3693; target resistance 3663.11;
+        # downside structural stop 3629.2277.
+        raw=modeled_reward_to_risk("BUY",3646.64,3629.227685,3663.11)
+        self.assertIsNotNone(raw)
+        self.assertLess(raw["net_reward_to_risk"],.60)
+        self.assertGreater(raw["net_reward_to_risk"],.50)
+        # The same logic works symmetrically for shorts.
+        short=modeled_reward_to_risk("SELL",3650,3675,3645)
+        self.assertIsNotNone(short)
+        self.assertLess(short["net_reward_to_risk"],1.0)
+
+    def test_causal_entry_plan_rejects_favorable_looking_low_rr_breakout(self):
+        bars=self.bars(43,start=3646.64,half_range=1.0)
+        bars[20]["low"]=3638.82
+        bars[28]["high"]=3663.11
+        bars[-1].update({"open":3644.0,"high":3646.8,
+                          "low":3643.9,"close":3646.64})
+        candidate={"side":"BUY","pattern":"bullish_volume_breakout",
+                   "invalidation_level":3629.65}
+        plan,reason=plan_structural_entry(candidate,bars,3646.64,1.697)
+        self.assertIsNone(plan)
+        self.assertEqual(reason,"insufficient_net_reward_to_risk_at_nearest_pivot")
 
     def test_trending_runner_widens_distance_but_not_choppy_trades(self):
         candles=[]

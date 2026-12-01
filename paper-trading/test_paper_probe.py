@@ -71,6 +71,32 @@ class PaperProbeTests(unittest.TestCase):
         choice, _ = select_probe(fresh_state(), review, bars, mark, venue, now_ms, self.day)
         self.assertIn("directional_candle", choice["confirmations"])
 
+    def test_chasing_far_above_or_below_signal_is_rejected(self):
+        for side in ("BUY","SELL"):
+            with self.subTest(side=side):
+                review,bars,mark,now_ms,venue=self.make_signal(side)
+                over=bars[-1]["close"]*(1.0006 if side=="BUY" else 0.9994)
+                candidate,reason=select_probe(fresh_state(),review,bars,over,venue,now_ms,self.day)
+                self.assertIsNone(candidate)
+                self.assertEqual(reason,"price_moved_too_far_since_signal")
+
+    def test_rejects_same_candle_and_recent_stop_outs(self):
+        review,bars,mark,now_ms,venue=self.make_signal("BUY")
+        state=fresh_state()
+        state["last_stop_exit"]={"at_ms":now_ms-60000,"side":"SHORT",
+                                  "reason":"stop_loss"}
+        candidate,reason=select_probe(state,review,bars,mark,venue,now_ms,self.day)
+        self.assertIsNone(candidate)
+        self.assertEqual(reason,"stop_exit_reentry_cooldown_4m")
+
+    def test_one_confirmation_is_not_enough(self):
+        review,bars,mark,now_ms,venue=self.make_signal("SELL")
+        # Directional candle is true, but EMA and volume both disagree.
+        review["ema9"],review["ema21"]=101,100
+        review["candidates"][0]["relative_volume"]=0.5
+        candidate,_=select_probe(fresh_state(),review,bars,mark,venue,now_ms,self.day)
+        self.assertIsNone(candidate)
+
     def test_refuse_spot_unclosed_stale_and_conflicting_signals(self):
         review, bars, mark, now_ms, venue = self.make_signal("BUY")
         state = fresh_state()

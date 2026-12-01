@@ -184,9 +184,12 @@ export function createPaperPositionOverlay({chart, candles, mount}) {
         ' · Resistance '+(sr.resistance?textNumber(sr.resistance,2):'unconfirmed')+
         ' · ATR '+textNumber(sr.atr_2m,2)
       : '2m support/resistance pending verified closed-candle pivots';
+    const guardFloor=latestState?.position?.profit_guard_floor_net;
     status.textContent=view.label+
       (view.live?' · projected after simulated fees/slippage':' · levels from last saved paper trade')+
       (view.isTrailing?' · TRAILING STOP ACTIVE':'')+
+      (guardFloor != null ? ' · PAPER profit guard floor +'+String.fromCharCode(36)+
+         textNumber(guardFloor)+' modeled (not guaranteed if price gaps)' : '')+
       (latestState?.error?' · BACKEND ERROR REPORTED':'');
     svg.replaceChildren();
     if(!latestQuote || !view.sameVenue)return;
