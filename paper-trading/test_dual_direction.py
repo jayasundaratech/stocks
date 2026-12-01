@@ -93,14 +93,14 @@ class DualDirectionTests(unittest.TestCase):
         # Two confirmations (candle, EMA, volume) are supplied by this setup.
         bars=[]
         base=120000*178
-        for i in range(23):
+        for i in range(27):
             price=100 - .007*i
             bars.append({"time":base+i*120000,"open":price,"close":price,
                          "high":price+.25,"low":price-.25,"volume":50})
         bars[-1].update({"open":100,"close":99,"high":100.06,"low":98.94})
         setup={"last_closed_candle":bars[-1]["time"],"ema9":99.5,"ema21":99.9,
                "candidates":[{"side":"SELL","pattern":"bearish_volume_breakdown",
-                              "price":99,"invalidation_level":101,
+                              "price":99,"invalidation_level":99.4,
                               "relative_volume":1.7}]}
         venue={"provider":"gate_futures","market_type":"linear_perpetual","pair":"XAUTUSDT"}
         mark=98.9901
