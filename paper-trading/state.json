@@ -2492,15 +2492,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2124198,
-    "output_tokens": 168205,
+    "input_tokens": 2133987,
+    "output_tokens": 168865,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 701,
+    "calls": 703,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1668,
         "output_tokens": 301,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4791,
+        "output_tokens": 335,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4998,
+        "output_tokens": 325,
         "cached_input_tokens": 0
       }
     },
@@ -2512,16 +2522,16 @@
         "calls": 173
       },
       "Market Finder": {
-        "input_tokens": 680929,
-        "output_tokens": 43660,
+        "input_tokens": 685720,
+        "output_tokens": 43995,
         "cached_input_tokens": 0,
-        "calls": 172
+        "calls": 173
       },
       "Technical Reader": {
-        "input_tokens": 723031,
-        "output_tokens": 51491,
+        "input_tokens": 728029,
+        "output_tokens": 51816,
         "cached_input_tokens": 0,
-        "calls": 172
+        "calls": 173
       },
       "Trader": {
         "input_tokens": 447764,
@@ -2561,14 +2571,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T03:38:31.458292+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T03:38:40.942765+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.86,
         "reason": "Price > EMA9 > EMA21 and RSI 62.25 favor a long, but the snapshot lacks a verified closed-candle trigger and a defensible target. The 0.30% stop implies a 0.42% modeled loss after costs."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.91,
+        "reason": "Bullish HH/HL; EMA pullback and higher-low longs have valid 3612.38 invalidation, but the nearest level nets -0.115% after costs. Close stayed inside the prior range; 0.924x volume confirms neither a breakout nor a capitulation-wick reversal. No short trigger."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.89,
+        "reason": "Bullish EMA structure, but the 2m candle at 1796096160 closed back below the prior 3618.46 high on 0.924x volume. Both longs have valid 3612.38 invalidation, but the nearest level nets -0.115% after costs. No confirmed bearish reversal."
       }
     ],
     "decision": null
