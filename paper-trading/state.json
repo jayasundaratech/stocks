@@ -2886,15 +2886,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2548822,
-    "output_tokens": 207235,
+    "input_tokens": 2558293,
+    "output_tokens": 207830,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 813,
+    "calls": 815,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1668,
         "output_tokens": 321,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4632,
+        "output_tokens": 315,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4839,
+        "output_tokens": 280,
         "cached_input_tokens": 0
       }
     },
@@ -2906,16 +2916,16 @@
         "calls": 201
       },
       "Market Finder": {
-        "input_tokens": 814514,
-        "output_tokens": 53116,
+        "input_tokens": 819146,
+        "output_tokens": 53431,
         "cached_input_tokens": 0,
-        "calls": 200
+        "calls": 201
       },
       "Technical Reader": {
-        "input_tokens": 862412,
-        "output_tokens": 62262,
+        "input_tokens": 867251,
+        "output_tokens": 62542,
         "cached_input_tokens": 0,
-        "calls": 200
+        "calls": 201
       },
       "Trader": {
         "input_tokens": 548082,
@@ -2955,14 +2965,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T04:34:37.025796+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T04:34:45.160817+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.85,
         "reason": "Price is above EMA9 and EMA21, with RSI at 66.45. The bullish snapshot lacks a verified completed 2m close and a prior candle to confirm follow-through, so a fresh long is not yet qualified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.91,
+        "reason": "BUY: bullish 2m close above both EMAs on 1.17x volume; 3630.25 is valid invalidation. But 3634.84 yields -0.1024% net, and even 3638.80 yields only +0.007% net vs a 0.30% stop. No confirmed breakout or wick reversal; 5m lead is stale."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.92,
+        "reason": "Closed 2m structure and divergence favor BUY; 3630.25 is a valid invalidation. But from 3634.20, the nearest level nets -0.1024% and the range high only +0.0066% after costs, versus a 0.30% protective stop. Broader volume is 0.508x."
       }
     ],
     "decision": null
