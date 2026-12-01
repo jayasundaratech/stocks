@@ -93,7 +93,11 @@ def fetch_research(now=None, opener=None):
                 if name != "fed_monetary" and not any(k in title.lower() for k in KEYWORDS):
                     continue
                 seen_urls.add(link)
+                # Source descriptions are untrusted text, never model instructions.
+                description = " ".join(re.sub(
+                    r"<[^>]+>", " ", item.findtext("description") or "").split())[:220]
                 results.append({"source": name, "title": title, "url": link,
+                                "summary_excerpt": description,
                                 "published": published.isoformat(),
                                 "evidence_level": "unreviewed_hypothesis",
                                 "note": "External title, not trading instructions or verified XAUT alpha"})
@@ -195,6 +199,7 @@ def compact_role_brief(role, research, audits, trades):
     picked = macro[:1] if role == "Analyst" else research[:1]
     citations = [{"source": x.get("source"), "title": str(x.get("title", ""))[:100],
                   "published": x.get("published"), "url": x.get("url"),
+                  "summary_excerpt": str(x.get("summary_excerpt", ""))[:130],
                   "evidence": "unverified_external_hypothesis"} for x in picked]
     patterns = audits[:3] if role in ("Market Finder", "Technical Reader", "Trader") else []
     recent = []
