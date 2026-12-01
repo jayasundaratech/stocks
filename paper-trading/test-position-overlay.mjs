@@ -1,0 +1,102 @@
+// Offline regression tests for live paper-position overlay math and wiring.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const code=fs.readFileSync(new URL('./position-overlay.js',import.meta.url),'utf8');
+const {estimatedNetForExit,computePositionView,createPaperPositionOverlay} =
+  await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const now=Date.parse('2026-11-30T23:30:00.000Z');
+const age=secs=>now-secs*1000;
+const pos=(side,extra={})=>({
+  side,entry:100,stop:side==='LONG'?99.7:100.3,
+  profit_review_price:side==='LONG'?100.6:99.4,
+  quantity:2,opened_at:age(120),entry_fee:0.08,
+  market_source:{provider:'gate_futures',market_type:'linear_perpetual',pair:'XAUTUSDT'},
+  ...extra,
+});
+const source=position=>({position,last_run:new Date(age(30)).toISOString()});
+const feed=price=>({price,provider:'gate',receivedAt:age(2),candleTime:Math.floor(age(30)/120000)*120});
+const settings={nowMs:now,stateLastRun:new Date(age(30)).toISOString()};
+
+assert.equal(computePositionView(null,feed(100),settings),null);
+assert.equal(computePositionView({side:'LONG',entry:0,stop:99,quantity:1,opened_at:age(60)},feed(100),settings),null);
+const long=computePositionView(pos('LONG'),feed(100.5),settings);
+const short=computePositionView(pos('SHORT'),feed(99.5),settings);
+assert.equal(long.live,true);
+assert.equal(short.live,true);
+assert.equal(long.side,'LONG');
+assert.equal(short.side,'SHORT');
+assert.equal(long.stop,99.7);
+assert.equal(short.stop,100.3);
+assert.equal(long.review,100.6);
+assert.equal(short.review,99.4);
+assert(long.currentNet>0 && short.currentNet>0);
+assert(long.reviewNet>long.currentNet && short.reviewNet>short.currentNet);
+assert(long.stopNet<0 && short.stopNet<0);
+assert.equal(long.currentNet,estimatedNetForExit(pos('LONG'),100.5));
+assert.equal(short.currentNet,estimatedNetForExit(pos('SHORT'),99.5));
+assert(estimatedNetForExit(pos('LONG'),100)<0);
+assert(estimatedNetForExit(pos('SHORT'),100)<0);
+assert(!computePositionView(pos('LONG'),{...feed(100.5),provider:'binance'},settings).live);
+assert(!computePositionView(pos('LONG'),{...feed(100.5),receivedAt:age(80)},settings).live);
+assert(!computePositionView(pos('LONG'),feed(100.5),
+  {nowMs:now,stateLastRun:new Date(age(9*60)).toISOString()}).live);
+assert(!computePositionView(pos('LONG'),null,settings).live);
+assert.equal(computePositionView(pos('SHORT'),feed(99.5),
+  {nowMs:now,stateLastRun:new Date(age(9*60)).toISOString()}).label,
+  'SAVED ACCOUNT STATE STALE');
+
+// Tiny DOM/chart implementation catches accidental incorrect integration calls.
+// This does not claim to reproduce TradingView or browser rendering.
+class FakeNode{
+  constructor(){this.children=[];this.attributes={};this.hidden=false;
+    this.clientWidth=760;this.clientHeight=450;this.textContent='';
+    this.classList={toggle() {}};}
+  setAttribute(k,v){this.attributes[k]=v;}
+  append(...nodes){this.children.push(...nodes);}
+  replaceChildren(...nodes){this.children=[...nodes];}
+}
+globalThis.document={
+  createElement:()=>new FakeNode(),
+  createElementNS:()=>new FakeNode(),
+};
+const mount=new FakeNode();
+const lines=[];
+const series={
+  createPriceLine(options){const obj={...options};lines.push(obj);return obj;},
+  removePriceLine(item){const i=lines.indexOf(item);if(i>=0)lines.splice(i,1);},
+  priceToCoordinate(price){return 250+(100-price)*50;},
+};
+let rangeCallback=null;
+const timeScale={
+  width(){return 690;},
+  timeToCoordinate(){return 340;},
+  subscribeVisibleTimeRangeChange(cb){rangeCallback=cb;},
+  unsubscribeVisibleTimeRangeChange(cb){if(cb===rangeCallback)rangeCallback=null;},
+};
+const chart={timeScale(){return timeScale;}};
+const overlay=createPaperPositionOverlay({chart,candles:series,mount});
+overlay.setPaperState(source(pos('LONG')));
+overlay.setMarketQuote({...feed(100.5),receivedAt:Date.now()});
+// Date.now differs from the fixed synthetic test timestamp, so quote is NOT live.
+// Exact status and stop/review lines should still show.
+assert.equal(lines.length,3);
+assert.deepEqual(lines.map(x=>x.title),['ENTRY','STOP','REVIEW']);
+assert.equal(mount.children.length,2);
+assert.equal(mount.children[1].hidden,false);
+assert(mount.children[1].children[2].textContent.includes('no auto take-profit'));
+overlay.setPaperState({position:null,last_run:new Date().toISOString()});
+assert.equal(lines.length,0);
+assert.equal(mount.children[1].hidden,true);
+overlay.destroy();
+assert.equal(rangeCallback,null);
+
+const html=fs.readFileSync(new URL('../xaut-scalp.html',import.meta.url),'utf8');
+const panel=fs.readFileSync(new URL('./agents-panel.js',import.meta.url),'utf8');
+assert(html.includes("createPaperPositionOverlay"));
+assert(html.includes("window.__xautApplyPaperState"));
+assert(html.includes("positionOverlay.setMarketQuote"));
+assert(panel.includes("window.__xautLatestPaperAccount=s"));
+assert(panel.includes("Math.floor(Number(trade.opened_at)/120000)*120"));
+assert(panel.includes("Math.floor(Number(trade.closed_at)/120000)*120"));
+console.log('Paper overlay math, venue/freshness checks, price-lines and UI wiring passed.');
