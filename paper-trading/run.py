@@ -596,9 +596,13 @@ def enter_position(s, side, price, when, risk_fraction=RISK, slot=None):
 
 def open_paper_probe(state, candidate, mark, when, now):
     """Open one traceable, low-frequency paper probe; never mislabel AI votes."""
-    if state.get("position") or not candidate or loss_lock(state, mark):
+    if not candidate or loss_lock(state, mark):
         return False
-    if not enter_position(state, candidate["side"], mark, when, risk_fraction=0.0025):
+    slot = available_position_slot(state, candidate["side"])
+    if slot is None:
+        return False
+    if not enter_position(state, candidate["side"], mark, when,
+                          risk_fraction=0.0025, slot=slot):
         return False
     utc_day = now[:10]
     state["paper_probe_count_today"] = (
@@ -606,7 +610,7 @@ def open_paper_probe(state, candidate, mark, when, now):
         if state.get("paper_probe_day") == utc_day else 1)
     state["paper_probe_day"] = utc_day
     state["last_paper_probe_at_ms"] = int(dt.datetime.fromisoformat(now).timestamp() * 1000)
-    position = state["position"]
+    position = state[slot]
     position["origin"] = "quantitative_paper_probe"
     position["signal_pattern"] = candidate["pattern"]
     position["entry_evidence"] = candidate
@@ -614,6 +618,7 @@ def open_paper_probe(state, candidate, mark, when, now):
     record = {
         "at": now, "side": candidate["side"], "pattern": candidate["pattern"],
         "category": candidate["category"], "entry": position["entry"],
+        "position_slot": slot,
         "signal_time": candidate["signal_time"],
         "relative_volume": candidate["relative_volume"],
         "mode": "exploratory_paper_only",
