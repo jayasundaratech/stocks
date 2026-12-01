@@ -64,6 +64,7 @@ def fetch_research(now=None, opener=None):
     opener = opener or urllib.request.urlopen
     results = []
     errors = []
+    seen_urls = set()
     for name, url, max_age_days in SOURCES:
         try:
             request = urllib.request.Request(url, headers={
@@ -79,11 +80,19 @@ def fetch_research(now=None, opener=None):
                 published = _rss_time(item.findtext("pubDate") or item.findtext("date"))
                 if not title or not link or published is None:
                     continue
+                host = urllib.parse.urlparse(link).hostname
+                if (name.startswith("arxiv") and host not in ("arxiv.org", "www.arxiv.org")) or (
+                        name == "fed_monetary" and host not in (
+                            "federalreserve.gov", "www.federalreserve.gov")):
+                    continue
+                if link in seen_urls:
+                    continue
                 age_days = (now - published).total_seconds() / 86400
                 if not 0 <= age_days <= max_age_days:
                     continue
                 if name != "fed_monetary" and not any(k in title.lower() for k in KEYWORDS):
                     continue
+                seen_urls.add(link)
                 results.append({"source": name, "title": title, "url": link,
                                 "published": published.isoformat(),
                                 "evidence_level": "unreviewed_hypothesis",
