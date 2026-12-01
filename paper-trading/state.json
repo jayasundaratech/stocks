@@ -1976,15 +1976,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1313896,
-    "output_tokens": 104629,
+    "input_tokens": 1321690,
+    "output_tokens": 105119,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 453,
+    "calls": 455,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1505,
         "output_tokens": 171,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3824,
+        "output_tokens": 205,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3970,
+        "output_tokens": 285,
         "cached_input_tokens": 0
       }
     },
@@ -1996,16 +2006,16 @@
         "calls": 111
       },
       "Market Finder": {
-        "input_tokens": 421949,
-        "output_tokens": 27602,
+        "input_tokens": 425773,
+        "output_tokens": 27807,
         "cached_input_tokens": 0,
-        "calls": 110
+        "calls": 111
       },
       "Technical Reader": {
-        "input_tokens": 453344,
-        "output_tokens": 32152,
+        "input_tokens": 457314,
+        "output_tokens": 32437,
         "cached_input_tokens": 0,
-        "calls": 110
+        "calls": 111
       },
       "Trader": {
         "input_tokens": 265063,
@@ -2045,14 +2055,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T01:18:30.939116+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T01:18:38.388706+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.76,
         "reason": "Price is below both EMAs and RSI is 45.25, so don't add to the long. EMA9 remains above EMA21 and price is above the 3601.1839 stop; no confirmed exit or reversal. Keep the stop unchanged. Cached headlines are unverified; current macro data are missing."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.79,
+        "reason": "Keep the long's 3601.1839 stop; don't add. HH/HL persists, but the close cleared the prior high by only 0.11 on 0.962x candle volume and stayed below VWAP and both EMAs. No verified breakout or wick reversal; the stale 5m lead lost 2m/3m momentum."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "CLOSE",
+        "confidence": 0.76,
+        "reason": "Long's 3608.59 breakout failed: 2m closed at 3607.68 below VWAP and both EMAs. 2m/3m RSI fell below 50 despite bullish divergences. The 5m lead at 1796087400 is stale and unconfirmed; 15m improved but 30m stayed weak. No verified fresh entry."
       }
     ],
     "decision": null
