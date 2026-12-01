@@ -2876,15 +2876,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2534106,
-    "output_tokens": 205651,
+    "input_tokens": 2543659,
+    "output_tokens": 206566,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 809,
+    "calls": 811,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1848,
         "output_tokens": 330,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4673,
+        "output_tokens": 282,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4880,
+        "output_tokens": 633,
         "cached_input_tokens": 0
       }
     },
@@ -2896,16 +2906,16 @@
         "calls": 200
       },
       "Market Finder": {
-        "input_tokens": 809841,
-        "output_tokens": 52834,
+        "input_tokens": 814514,
+        "output_tokens": 53116,
         "cached_input_tokens": 0,
-        "calls": 199
+        "calls": 200
       },
       "Technical Reader": {
-        "input_tokens": 857532,
-        "output_tokens": 61629,
+        "input_tokens": 862412,
+        "output_tokens": 62262,
         "cached_input_tokens": 0,
-        "calls": 199
+        "calls": 200
       },
       "Trader": {
         "input_tokens": 544587,
@@ -2945,14 +2955,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T04:32:37.266229+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T04:32:48.687030+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.78,
         "reason": "Price above EMA9 and EMA21 with RSI 60.03 argues against adding to the short. A close now estimates −0.0849% net, trailing never activated, and the snapshot does not confirm a reversal. Keep the 3643.3975 stop unchanged."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.8,
+        "reason": "Keep the paper short's stop unchanged; trailing is inactive. Price above both EMAs and bullish 2m divergences warn against the short, but price is inside the prior range on 0.47x volume, with no confirmed reversal or fresh setup. Estimated exit net: -0.0849%."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "CLOSE",
+        "confidence": 0.72,
+        "reason": "The short gave back 81% of its best move; closing now is estimated at -0.0849% net. The 2m candle reclaimed both EMAs after bullish RSI/Stoch RSI divergences, and 3m momentum rose. Light volume and 5m K<D leave a long unconfirmed."
       }
     ],
     "decision": null
