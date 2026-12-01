@@ -1812,15 +1812,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1191040,
-    "output_tokens": 95286,
+    "input_tokens": 1198840,
+    "output_tokens": 95845,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 413,
+    "calls": 415,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1509,
         "output_tokens": 138,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3728,
+        "output_tokens": 261,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4072,
+        "output_tokens": 298,
         "cached_input_tokens": 0
       }
     },
@@ -1832,16 +1842,16 @@
         "calls": 101
       },
       "Market Finder": {
-        "input_tokens": 383622,
-        "output_tokens": 25345,
+        "input_tokens": 387350,
+        "output_tokens": 25606,
         "cached_input_tokens": 0,
-        "calls": 100
+        "calls": 101
       },
       "Technical Reader": {
-        "input_tokens": 412765,
-        "output_tokens": 29007,
+        "input_tokens": 416837,
+        "output_tokens": 29305,
         "cached_input_tokens": 0,
-        "calls": 100
+        "calls": 101
       },
       "Trader": {
         "input_tokens": 236119,
@@ -1881,14 +1891,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T00:56:33.226836+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T00:56:40.962443+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.82,
         "reason": "Keep the existing short and its 3607.9916 stop. Price is below EMA21 but has not reached the 3601.6747 review level. Candle close is unconfirmed, so do not add. No verified macro update."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.87,
+        "reason": "Only fresh setup: closed VWAP rejection with valid 3607.02 invalidation, but 0.507x volume and -0.115% net to 3605.76. Price remains in range; no confirmed breakout or wick reversal. Keep the existing short's trail unchanged; no add."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "1796086440: VWAP rejection at 0.507x volume; valid 3607.02 invalidation, but nearest level nets -0.115%. 2m bull cross, 3m bear cross, 3/5m bull divergences, 15m oversold and 30m bear divergence give mixed signals. Keep short stop at 3607.9916; no add."
       }
     ],
     "decision": null
