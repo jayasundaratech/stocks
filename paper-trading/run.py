@@ -19,6 +19,7 @@ from patterns import analyze_setups, audit_unreviewed_closed_candles
 from opportunity_audit import record_review, evaluate_matured_reviews
 from entry_gate import should_review_with_ai, append_scan
 from paper_probe import select_probe
+from exit_signals import confirmed_reversal_exit
 from historical_patterns import study_historical_sequences
 from history_review import analyze_history
 
@@ -29,7 +30,8 @@ SLIPPAGE = 0.0002     # simulated adverse execution slippage per side
 RISK = 0.01           # 1% equity risk per trade, including estimated costs
 DAY_LIMIT = 0.03      # 3% equity loss vs start-of-day
 LEVERAGE = 5.0
-PROFIT_REVIEW_PCT = 0.006  # +0.60% is a review threshold, never a limit take-profit.
+PROFIT_REVIEW_PCT = 0.006  # +0.60% remains review-only; never a fixed take-profit.
+EARLY_TRAIL_PCT = 0.0032  # +0.32% favorable movement starts profit protection.
 MIN_TRAIL_PCT = 0.002
 MAX_TRAIL_PCT = 0.0045
 TRAIL_ATR_MULTIPLIER = 1.8
@@ -89,7 +91,7 @@ def fresh_state():
                 "daily_loss_limit": DAY_LIMIT, "weekly_goal": 0.10,
                 "fee": FEE, "slippage": SLIPPAGE,
                 "profit_review_pct": PROFIT_REVIEW_PCT,
-                "exit_method": "AI market review + protective volatility trailing stop"}}
+                "exit_method": "Early profit lock, divergence exits, AI review and protective trailing stops"}}
 
 
 def load_state():
@@ -427,6 +429,9 @@ def exit_position(s, mark, when, reason):
     cost = px * pos["quantity"] * FEE
     net = gross - cost
     s["cash"] = round(s["cash"] + net, 8)
+    best = pos.get("best_price", pos["entry"])
+    best_move_pct = max(0.0, 100 * direction * (best / pos["entry"] - 1))
+    exit_move_pct = 100 * direction * (px / pos["entry"] - 1)
     s["trades"].append({"opened_at": pos["opened_at"], "closed_at": when,
                         "side": pos["side"], "entry": pos["entry"], "exit": px,
                         "quantity": pos["quantity"], "gross_pnl": round(gross, 6),
@@ -434,7 +439,10 @@ def exit_position(s, mark, when, reason):
                         "reason": reason, "entry_fee": pos.get("entry_fee", 0),
                         "net_after_all_fees": round(net - pos.get("entry_fee", 0), 6),
                         "entry_evidence": pos.get("entry_evidence"),
-                        "origin": pos.get("origin", "agent"), "stop_at_exit": pos.get("stop")})
+                        "origin": pos.get("origin", "agent"), "stop_at_exit": pos.get("stop"),
+                        "max_favorable_excursion_pct": round(best_move_pct, 4),
+                        "giveback_from_best_pct": round(max(0, best_move_pct - exit_move_pct), 4),
+                        "exit_signal_evidence": pos.get("last_exit_signal")})
     s["position"] = None
 
 
