@@ -2864,15 +2864,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2488909,
-    "output_tokens": 201568,
+    "input_tokens": 2498308,
+    "output_tokens": 202335,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 797,
+    "calls": 799,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1846,
         "output_tokens": 243,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4596,
+        "output_tokens": 303,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4803,
+        "output_tokens": 464,
         "cached_input_tokens": 0
       }
     },
@@ -2884,16 +2894,16 @@
         "calls": 197
       },
       "Market Finder": {
-        "input_tokens": 795670,
-        "output_tokens": 51991,
+        "input_tokens": 800266,
+        "output_tokens": 52294,
         "cached_input_tokens": 0,
-        "calls": 196
+        "calls": 197
       },
       "Technical Reader": {
-        "input_tokens": 842740,
-        "output_tokens": 60582,
+        "input_tokens": 847543,
+        "output_tokens": 61046,
         "cached_input_tokens": 0,
-        "calls": 196
+        "calls": 197
       },
       "Trader": {
         "input_tokens": 533897,
@@ -2933,14 +2943,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T04:26:31.925984+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T04:26:42.257726+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.81,
         "reason": "Keep the existing short unchanged. Price is between EMA9 and EMA21, and the latest reversal review found no confirmed countertrend divergence. The 0.1849% best move is below the 0.32% trailing trigger; closing now is estimated at -0.0015% net."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.84,
+        "reason": "Keep the short unchanged: lower highs/lows, but the 5m bearish lead is stale and the 0.30x-volume 2m bounce confirms neither a breakout nor a reversal. No fresh setup; the range low is only 0.08% away vs. 0.12% costs. No trail or confirmed reversal."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.72,
+        "reason": "Keep the short; no add. The 2m bounce closed below EMA9 on 0.30x volume, with no confirmed opposing divergence on 2m/3m/5m. The short retains 0.1185% of 0.1849% MFE (~64%); closing now is estimated at -0.0015% net. Trailing has not triggered."
       }
     ],
     "decision": null
