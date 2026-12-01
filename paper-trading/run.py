@@ -602,6 +602,32 @@ def compact_bars(bars, limit=12):
             for b in bars[-limit:]]
 
 
+def validate_open_position_market(position, provenance):
+    """Fail closed on venue changes, accepting legacy string or structured source.
+
+    Prior code compared a stored source dict to a provider string and then
+    concatenated the dict to an error message, halting all position management.
+    """
+    if not position or not position.get("market_source"):
+        return
+    source = position["market_source"]
+    if isinstance(source, dict):
+        # Structured position source is persisted by recent paper cycles.
+        # Ignore timestamps/availability when verifying market identity.
+        for field in ("provider", "market_type", "pair"):
+            stored = source.get(field)
+            current = provenance.get(field)
+            if not stored or not current or stored != current:
+                raise RuntimeError("Existing position " + field + " mismatch; "
+                                   "refusing simulated fills across venues.")
+    elif isinstance(source, str):
+        if source != provenance.get("provider"):
+            raise RuntimeError("Existing position provider mismatch; "
+                               "refusing simulated fills across venues.")
+    else:
+        raise RuntimeError("Invalid saved position venue format; refusing fills.")
+
+
 def main():
     s = load_state()
     memory = Memory()
@@ -613,11 +639,7 @@ def main():
     try:
         minutes, provenance = get_minutes()
         s["market_source"] = provenance
-        previous_source = s.get("position", {}).get("market_source") if s.get("position") else None
-        if previous_source and previous_source != provenance["provider"]:
-            raise RuntimeError("Existing position sourced from " + previous_source +
-                               "; market switched to " + provenance["provider"] +
-                               ". Refusing to simulate fills across venues.")
+        validate_open_position_market(s.get("position"), provenance)
         last = minutes[-1]
         mark = last["close"]
         s["last_price"] = mark
