@@ -83,7 +83,8 @@ def request_json(url, headers=None, payload=None, timeout=25):
 
 def fresh_state():
     return {"schema": 1, "mode": "paper", "symbol": "XAUTUSDT",
-            "initial_capital": BASE, "cash": BASE, "position": None, "trades": [],
+            "initial_capital": BASE, "cash": BASE, "position": None,
+            "hedge_position": None, "trades": [],
             "conversations": [], "last_cycle_candle": None, "last_processed_minute": 0,
             "cycles_today": 0, "day": "", "day_start_equity": BASE,
             "status": "not_started", "last_run": None,
@@ -414,6 +415,22 @@ def llm(role, rules, context, usage=None):
             "research_hypothesis": " ".join(str(result.get("research_hypothesis") or "").split())[:170]}
 
 
+POSITION_SLOTS = ("position", "hedge_position")
+
+
+def active_positions(state):
+    """Independent paper legs; legacy single-position states still load."""
+    return [(slot, state[slot]) for slot in POSITION_SLOTS if state.get(slot)]
+
+
+def available_position_slot(state, side):
+    """At most one LONG and one SHORT, with no implicit netting."""
+    target = "LONG" if side == "BUY" else "SHORT" if side == "SELL" else None
+    if target is None or any(pos["side"] == target for _, pos in active_positions(state)):
+        return None
+    return next((slot for slot in POSITION_SLOTS if not state.get(slot)), None)
+
+
 def unrealized(position, mark):
     if not position:
         return 0.0
@@ -422,13 +439,27 @@ def unrealized(position, mark):
 
 
 def equity(s, mark):
-    return s["cash"] + unrealized(s.get("position"), mark)
+    return s["cash"] + sum(unrealized(pos, mark) for _, pos in active_positions(s))
 
 
-def exit_position(s, mark, when, reason):
-    pos = s.get("position")
+def estimated_open_risk(state):
+    """Conservative original-risk reservation shared across paper legs."""
+    total = 0.0
+    for _, pos in active_positions(state):
+        if isinstance(pos.get("initial_risk_dollars"), (int, float)):
+            total += max(0.0, pos["initial_risk_dollars"])
+        else:
+            # Backward-compatible reserve for old positions lacking the risk field.
+            total += pos["entry"] * pos["quantity"] * (0.003 + 2 * FEE + 2 * SLIPPAGE)
+    return total
+
+
+def exit_position(s, mark, when, reason, slot="position"):
+    if slot not in POSITION_SLOTS:
+        raise ValueError("Unknown paper position slot")
+    pos = s.get(slot)
     if not pos:
-        return
+        return False
     direction = 1 if pos["side"] == "LONG" else -1
     px = mark * (1 - SLIPPAGE if direction == 1 else 1 + SLIPPAGE)
     gross = direction * (px - pos["entry"]) * pos["quantity"]
@@ -445,11 +476,13 @@ def exit_position(s, mark, when, reason):
                         "reason": reason, "entry_fee": pos.get("entry_fee", 0),
                         "net_after_all_fees": round(net - pos.get("entry_fee", 0), 6),
                         "entry_evidence": pos.get("entry_evidence"),
-                        "origin": pos.get("origin", "agent"), "stop_at_exit": pos.get("stop"),
+                        "origin": pos.get("origin", "agent"), "position_slot": slot,
+                        "stop_at_exit": pos.get("stop"),
                         "max_favorable_excursion_pct": round(best_move_pct, 4),
                         "giveback_from_best_pct": round(max(0, best_move_pct - exit_move_pct), 4),
                         "exit_signal_evidence": pos.get("last_exit_signal")})
-    s["position"] = None
+    s[slot] = None
+    return True
 
 
 def trailing_distance(bars):
