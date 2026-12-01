@@ -1810,15 +1810,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 981019,
-    "output_tokens": 78159,
+    "input_tokens": 988535,
+    "output_tokens": 78590,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 341,
+    "calls": 343,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1503,
         "output_tokens": 115,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3586,
+        "output_tokens": 205,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3930,
+        "output_tokens": 226,
         "cached_input_tokens": 0
       }
     },
@@ -1830,16 +1840,16 @@
         "calls": 83
       },
       "Market Finder": {
-        "input_tokens": 318622,
-        "output_tokens": 21099,
+        "input_tokens": 322208,
+        "output_tokens": 21304,
         "cached_input_tokens": 0,
-        "calls": 82
+        "calls": 83
       },
       "Technical Reader": {
-        "input_tokens": 341573,
-        "output_tokens": 23312,
+        "input_tokens": 345503,
+        "output_tokens": 23538,
         "cached_input_tokens": 0,
-        "calls": 82
+        "calls": 83
       },
       "Trader": {
         "input_tokens": 189380,
@@ -1879,14 +1889,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T00:20:33.718390+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T00:20:41.257313+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.86,
         "reason": "Keep the short and its stop unchanged. Price remains below EMA9 and EMA21 but is 4.96 above the profit-review level. RSI 31.6 alone does not confirm a reversal. Cached headlines are unverified; macro risk is unclear."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.83,
+        "reason": "Keep the paper short and its stop unchanged. Price remains below VWAP and both EMAs, but 0.825x candle volume and no verified setup argue against adding. The 5m oversold cross and rising 2m/3m Stoch RSI warn of a bounce; falling RSI leaves it unconfirmed."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.8,
+        "reason": "Keep the short; no add. At 1796084280000 price closed below VWAP and both EMAs on 0.825x volume. The bullish 5m cross at 1796084100000 lacks 2m/3m RSI follow-through. No verified fresh invalidation; 3601.67 remains a review level."
       }
     ],
     "decision": null
