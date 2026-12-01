@@ -2852,15 +2852,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2443583,
-    "output_tokens": 197178,
+    "input_tokens": 2453238,
+    "output_tokens": 197910,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 785,
+    "calls": 787,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1845,
         "output_tokens": 319,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4724,
+        "output_tokens": 360,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4931,
+        "output_tokens": 372,
         "cached_input_tokens": 0
       }
     },
@@ -2872,16 +2882,16 @@
         "calls": 194
       },
       "Market Finder": {
-        "input_tokens": 781462,
-        "output_tokens": 50968,
+        "input_tokens": 786186,
+        "output_tokens": 51328,
         "cached_input_tokens": 0,
-        "calls": 193
+        "calls": 194
       },
       "Technical Reader": {
-        "input_tokens": 827911,
-        "output_tokens": 59346,
+        "input_tokens": 832842,
+        "output_tokens": 59718,
         "cached_input_tokens": 0,
-        "calls": 193
+        "calls": 194
       },
       "Trader": {
         "input_tokens": 523147,
@@ -2921,14 +2931,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T04:20:29.313696+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T04:20:41.061723+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.82,
         "reason": "Maintain the existing short: the last closed 2m review found no countertrend confirmation. The 0.1824% favorable move is below both the 0.32% trailing trigger and the 0.60% profit-review threshold; estimated net if closed is +0.0624%."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.88,
+        "reason": "Keep the short; no closed 2m reversal and trailing is inactive. Below both EMAs with lower highs/lows, but the fresh SELL has 0.349x volume and nets -0.1095% to nearby support. No confirmed breakout or capitulation-wick reversal."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "Hold short: 2m close at 1796098680 made a lower low below both EMAs. Oversold StochRSI has no confirmed reversal. Net +0.0624%, zero giveback, trail not armed. No add: 0.349x volume and -0.1095% net to nearest level."
       }
     ],
     "decision": null
