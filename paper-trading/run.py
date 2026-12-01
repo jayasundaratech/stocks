@@ -1016,6 +1016,23 @@ def main():
                                    "agents": messages, "decision": action, "result": outcome,
                                    "news_status": news_status})
         s["conversations"] = s["conversations"][-45:]
+        # Agents propose research hypotheses; storing them NEVER changes the
+        # paper execution strategy or claims model-weight fine-tuning.
+        queue = s.setdefault("strategy_experiment_queue", [])
+        existing_hypotheses = {str(x.get("hypothesis", "")).lower()
+                               for x in queue}
+        for agent_result in messages:
+            idea = agent_result.get("research_hypothesis") or ""
+            if len(idea) < 24 or idea.lower() in existing_hypotheses:
+                continue
+            queue.append({
+                "proposed_at": now, "role": agent_result["agent"],
+                "hypothesis": idea, "status": "UNTESTED_RESEARCH_ONLY",
+                "validated_XAUT_edge": False,
+                "note": "Requires chronological out-of-sample tests before any execution rule change",
+            })
+            existing_hypotheses.add(idea.lower())
+        s["strategy_experiment_queue"] = queue[-30:]
         # Save only a very short reusable observation when the simulated outcome
         # provides new learning evidence; do not embed four reports each cycle.
         if outcome in ("opened", "closed", "opened_quantitative_paper_probe"):
