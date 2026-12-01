@@ -553,7 +553,13 @@ def process_stops(s, minutes):
                 history = minutes[max(0,i-35):i+1]
                 distance = trailing_distance(history)
                 if pos.get("strategy_version") == "structure_v2":
-                    distance = trend_runner_distance(history, pos["side"], distance)
+                    runner = trend_runner_distance(history,pos["side"],distance)
+                    if runner > distance:
+                        # Carry trend-runner spacing across small pullbacks;
+                        # a one-bar loss of breakout status is not an exit.
+                        pos["runner_active_until"] = bar["time"] + 6*60000
+                    if bar["time"] <= pos.get("runner_active_until",0):
+                        distance = max(distance,min(0.0065,distance*1.4))
                 proposed = peak * (1 - distance if long else 1 + distance)
                 buffer = pos["entry"] * (2 * FEE + 2 * SLIPPAGE + 0.0001)
                 break_even = pos["entry"] + buffer if long else pos["entry"] - buffer
@@ -803,6 +809,18 @@ def main():
         reversal_reviews = {}
         for slot, pos in active_positions(s):
             reversal, why = confirmed_reversal_exit(pos, oscillators, two, mark)
+            # For new structure-aware runner legs, an oscillator divergence
+            # alone must not countermand an intact EMA trend. Require a
+            # closed 2m price loss of EMA9 in the opposing direction.
+            if reversal and pos.get("strategy_version")=="structure_v2":
+                ema9=setup_review.get("ema9")
+                trend=s.get("live_structure",{}).get("ema_trend")
+                trend_intact=((pos["side"]=="LONG" and trend=="up" and
+                               isinstance(ema9,(int,float)) and mark>=ema9)
+                              or (pos["side"]=="SHORT" and trend=="down" and
+                                  isinstance(ema9,(int,float)) and mark<=ema9))
+                if trend_intact:
+                    reversal,why=None,"divergence_warning_but_confirmed_trend_intact"
             reversal_reviews[slot] = {"at": now, "result": why,
                                      "signal": reversal, "position": pos["side"]}
             if reversal:
