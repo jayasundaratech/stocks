@@ -1812,15 +1812,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1120696,
-    "output_tokens": 89578,
+    "input_tokens": 1127744,
+    "output_tokens": 90093,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 389,
+    "calls": 391,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1509,
         "output_tokens": 154,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3352,
+        "output_tokens": 210,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3696,
+        "output_tokens": 305,
         "cached_input_tokens": 0
       }
     },
@@ -1832,16 +1842,16 @@
         "calls": 95
       },
       "Market Finder": {
-        "input_tokens": 362179,
-        "output_tokens": 23880,
+        "input_tokens": 365531,
+        "output_tokens": 24090,
         "cached_input_tokens": 0,
-        "calls": 94
+        "calls": 95
       },
       "Technical Reader": {
-        "input_tokens": 389258,
-        "output_tokens": 27061,
+        "input_tokens": 392954,
+        "output_tokens": 27366,
         "cached_input_tokens": 0,
-        "calls": 94
+        "calls": 95
       },
       "Trader": {
         "input_tokens": 219776,
@@ -1881,14 +1891,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T00:44:28.746005+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T00:44:36.153820+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.88,
         "reason": "Keep the existing short and trailing stop unchanged. The supplied price is 0.84 below the stop at 3607.9916 and has not reached the 3601.6747 review level. Candle completion and macro confirmation are missing."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.83,
+        "reason": "Keep the short with its 3607.99 trailing stop. Lower highs/lows persist, but the bounce from 3600.79 stalled near VWAP on 0.56x volume. The 2m bull cross lacks a fresh 5m lead. No new entry: a fresh short to 3602.30 nets only ~0.014% after costs."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.84,
+        "reason": "2m 1796085720: below VWAP/EMA21 on 0.56x volume, but bullish cross and 5m/15m oversold. No verified entry; keep short stop 3607.9916. The 5m lead at 1796085300 is stale; prior bullish leads fell, and 37 reverse-order analogues split 18 up/19 down at 15m."
       }
     ],
     "decision": null
