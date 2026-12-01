@@ -230,5 +230,33 @@ class EngineTests(unittest.TestCase):
 
 
 
+    def test_open_position_matching_structured_venue_allows_management(self):
+        venue={"provider":"gate_futures","market_type":"linear_perpetual",
+               "pair":"XAUTUSDT","checked_at":1700000000}
+        position={"side":"SHORT","market_source":dict(venue)}
+        p.validate_open_position_market(position, {
+            **venue,"checked_at":1700000120,
+            "price":3630.0,"price_cross_checked":True})
+        p.validate_open_position_market({"market_source":"gate_futures"},venue)
+        p.validate_open_position_market({"side":"SHORT"},venue)
+
+    def test_open_position_rejects_changed_or_malformed_venue(self):
+        venue={"provider":"gate_futures","market_type":"linear_perpetual",
+               "pair":"XAUTUSDT"}
+        for bad in (
+            {"provider":"binance","market_type":"linear_perpetual","pair":"XAUTUSDT"},
+            {"provider":"gate_futures","market_type":"spot_proxy","pair":"XAUTUSDT"},
+            {"provider":"gate_futures","market_type":"linear_perpetual","pair":"BTCUSDT"},
+            {"market_type":"linear_perpetual","pair":"XAUTUSDT"},
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(RuntimeError):
+                    p.validate_open_position_market({"market_source":bad},venue)
+        with self.assertRaises(RuntimeError):
+            p.validate_open_position_market({"market_source":"bybit"},venue)
+        with self.assertRaises(RuntimeError):
+            p.validate_open_position_market({"market_source":["gate_futures"]},venue)
+
+
 if __name__ == "__main__":
     unittest.main()
