@@ -23,6 +23,11 @@ def select_probe(state, setup, bars, mark, source, now_ms, utc_day):
     if len(held) >= 2:
         return None, "both_paper_sides_already_open"
     occupied_sides = {p["side"] for p in held}
+    stopped = state.get("last_stop_exit") or {}
+    stopped_at = stopped.get("at_ms")
+    if (isinstance(stopped_at, (int, float))
+            and 0 <= now_ms - stopped_at < 4 * 60 * 1000):
+        return None, "stop_exit_reentry_cooldown_4m"
     if not math.isfinite(mark) or mark <= 0 or len(bars) < 21:
         return None, "invalid_mark_or_insufficient_bars"
     signal_time = setup.get("last_closed_candle")
