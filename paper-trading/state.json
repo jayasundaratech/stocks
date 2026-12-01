@@ -1797,10 +1797,10 @@
   "cycles_today": 5,
   "day": "2026-12-01",
   "day_start_equity": 1001.172003,
-  "status": "hold_or_consensus_rejected",
-  "last_run": "2026-12-01T00:08:23.744796+00:00",
+  "status": "error_no_new_trade",
+  "last_run": "2026-12-01T00:10:23.986046+00:00",
   "last_price": 3610.95,
-  "error": null,
+  "error": "Existing position sourced from gate_futures; market switched to bybit. Refusing to simulate fills across venues.",
   "configuration": {
     "leverage": 5,
     "risk_per_trade": 0.01,
@@ -1875,54 +1875,28 @@
     "embedding_errors": 0
   },
   "market_source": {
-    "provider": "gate_futures",
+    "provider": "bybit",
     "market_type": "linear_perpetual",
     "pair": "XAUTUSDT",
-    "price": 3610.95,
-    "timestamp": 1796083620000,
+    "price": 3601.92,
+    "timestamp": 1796083740000,
     "validated_sources": [
+      "bybit",
       "gate_futures",
+      "binance",
       "gate"
     ],
-    "available_sources": 2,
-    "checked_at": 1796083703744,
-    "fallback_errors": {
-      "bybit": "HTTP Error 403: Forbidden",
-      "binance": "HTTP Error 451: "
-    },
+    "available_sources": 4,
+    "checked_at": 1796083823986,
+    "fallback_errors": {},
     "price_cross_checked": true
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T00:08:39.191187+00:00",
-    "stage": "completed",
-    "completed": [
-      {
-        "agent": "Analyst",
-        "stance": "HOLD",
-        "confidence": 0.8,
-        "reason": "Keep the paper short; no add. Price is below EMA9 and EMA21, but RSI 26.06 flags bounce risk and no completed-candle continuation is confirmed. The 3601.67 review level has not been reached. No verified macro update."
-      },
-      {
-        "agent": "Market Finder",
-        "stance": "HOLD",
-        "confidence": 0.82,
-        "reason": "Keep short; no add. The 2.02x-volume break below 3618.72 held, but the latest close bounced below VWAP/EMAs with no verified add geometry. The 2m bull cross and divergence warn of a bounce, not a confirmed reversal: 3m/5m K=0."
-      },
-      {
-        "agent": "Technical Reader",
-        "stance": "HOLD",
-        "confidence": 0.78,
-        "reason": "Keep short and stop. At 1796083560, price stayed below VWAP/EMAs after a 2.02x-volume breakdown. The 2m bullish cross/divergence warns of a bounce, but 3m/5m don't confirm and 15m/30m momentum weakened. No verified setup to add or reverse."
-      },
-      {
-        "agent": "Trader",
-        "stance": "HOLD",
-        "confidence": 0.82,
-        "reason": "Keep short; no add. The 1.89x-volume close stayed below VWAP/EMAs; no verified setup to test after costs. The 2m bull cross lacks 3m/5m follow-through. A prior 5m bull lead failed (-0.194% at 15m); 29 analogues split 14 up/15 down. Review not hit."
-      }
-    ],
-    "decision": "HOLD"
+    "updated_at": "2026-12-01T00:10:26.995417+00:00",
+    "stage": "failed",
+    "completed": [],
+    "decision": null
   },
   "latest_setup_review": {
     "timeframe": "2m",
