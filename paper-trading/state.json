@@ -1976,15 +1976,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1325899,
-    "output_tokens": 105504,
+    "input_tokens": 1334365,
+    "output_tokens": 105912,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 457,
+    "calls": 459,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1504,
         "output_tokens": 178,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4160,
+        "output_tokens": 190,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4306,
+        "output_tokens": 218,
         "cached_input_tokens": 0
       }
     },
@@ -1996,16 +2006,16 @@
         "calls": 112
       },
       "Market Finder": {
-        "input_tokens": 425773,
-        "output_tokens": 27807,
+        "input_tokens": 429933,
+        "output_tokens": 27997,
         "cached_input_tokens": 0,
-        "calls": 111
+        "calls": 112
       },
       "Technical Reader": {
-        "input_tokens": 457314,
-        "output_tokens": 32437,
+        "input_tokens": 461620,
+        "output_tokens": 32655,
         "cached_input_tokens": 0,
-        "calls": 111
+        "calls": 112
       },
       "Trader": {
         "input_tokens": 267768,
@@ -2045,14 +2055,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T01:20:29.487053+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T01:20:36.659268+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.79,
         "reason": "Price 3605.59 is below both EMAs and RSI is 42.33, so no long add. EMA9 remains above EMA21 and candle completion is unconfirmed, so no short reversal. Keep the existing long stop at 3601.1839. Cached macro headlines are unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "CLOSE",
+        "confidence": 0.78,
+        "reason": "The long's VWAP/EMA reclaim failed: four lower 2m closes left price below VWAP and both EMAs. The fresh 5m bearish cross lacks later 2m/3m confirmation. Price is still in range, with no confirmed breakout or capitulation-wick reversal for a new entry."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "CLOSE",
+        "confidence": 0.78,
+        "reason": "The long's reclaim failed: 2m close 1796087880000 is below VWAP and both EMAs. The 5m bearish cross at 1796088000000 adds pressure; 2m/3m bullish divergences lack price confirmation. No verified short setup inside the range."
       }
     ],
     "decision": null
