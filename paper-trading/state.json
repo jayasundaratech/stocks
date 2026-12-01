@@ -2146,15 +2146,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1451669,
-    "output_tokens": 114671,
+    "input_tokens": 1460075,
+    "output_tokens": 115256,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 497,
+    "calls": 499,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1502,
         "output_tokens": 153,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4130,
+        "output_tokens": 262,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4276,
+        "output_tokens": 323,
         "cached_input_tokens": 0
       }
     },
@@ -2166,16 +2176,16 @@
         "calls": 122
       },
       "Market Finder": {
-        "input_tokens": 466468,
-        "output_tokens": 30179,
+        "input_tokens": 470598,
+        "output_tokens": 30441,
         "cached_input_tokens": 0,
-        "calls": 121
+        "calls": 122
       },
       "Technical Reader": {
-        "input_tokens": 499469,
-        "output_tokens": 35372,
+        "input_tokens": 503745,
+        "output_tokens": 35695,
         "cached_input_tokens": 0,
-        "calls": 121
+        "calls": 122
       },
       "Trader": {
         "input_tokens": 295724,
@@ -2215,14 +2225,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T01:40:29.935344+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T01:40:38.575340+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.81,
         "reason": "Keep the paper short: price is below EMA21 and the stop is intact. Price is above EMA9, so this candle does not confirm a fresh sell. The 0.058% gross gain is below 0.12% round-trip costs. Macro context is unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.88,
+        "reason": "Keep the short unchanged. The higher-low BUY has valid invalidation at 3600.33, but 0.313x volume and -0.0892% net to resistance versus a 0.3% stop. Price is below EMA21/VWAP; the break below 3602.17 lacks volume confirmation for a fresh SELL."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.84,
+        "reason": "Keep short and stop. 2m BUY at t=1796089080: valid 3600.33 invalidation, but 0.313x volume and -0.089% net to 3602.55. Price is below EMA21/VWAP. Oversold 15/30m and the 5m bull cross at t=1796089200 flag bounce risk; no later 3m/2m confirmation yet."
       }
     ],
     "decision": null
