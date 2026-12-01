@@ -187,6 +187,48 @@ export function createPaperPositionOverlay({chart, candles, mount}) {
     status.textContent=view.label+
       (view.live?' · projected after simulated fees/slippage':' · levels from last saved paper trade')+
       (view.isTrailing?' · TRAILING STOP ACTIVE':'')+
+      (latestState?.position?.profit_guard_floor_net != null
+        ? ' · PAPER profit guard floor +
+    svg.replaceChildren();
+    if(!latestQuote || !view.sameVenue)return;
+    const plotW=chart.timeScale().width();
+    const plotH=mount.clientHeight;
+    const openTime=Math.floor(view.openedAt/120000)*120;
+    const openX=chart.timeScale().timeToCoordinate(openTime);
+    const latestCandle=latestQuote.candleTime;
+    const lastX=valid(latestCandle)
+      ? chart.timeScale().timeToCoordinate(latestCandle) : null;
+    if(!valid(plotW) || plotW<60)return;
+    const x0=valid(openX)?Math.min(plotW-34,Math.max(4,openX)):4;
+    const x1=valid(lastX)
+      ? Math.max(x0+16,Math.min(plotW-4,lastX+8))
+      : Math.max(x0+16,plotW-14);
+    const entryY=candles.priceToCoordinate(view.entry);
+    const stopY=candles.priceToCoordinate(view.stop);
+    const reviewY=candles.priceToCoordinate(view.review);
+    svg.setAttribute('viewBox','0 0 '+mount.clientWidth+' '+plotH);
+    addZone(x0,x1,entryY,reviewY,'rgba(48,190,123,0.18)',plotH);
+    addZone(x0,x1,entryY,stopY,'rgba(235,85,105,0.16)',plotH);
+    if(valid(entryY))svg.append(makeSvg('line',{x1:x0,y1:entryY,x2:x1,y2:entryY,
+      stroke:'#66b4ff','stroke-width':'1.4','stroke-dasharray':'5 4'}));
+  }
+
+  const onRange=()=>render();
+  chart.timeScale().subscribeVisibleTimeRangeChange(onRange);
+  return {
+    setPaperState(value) {latestState=value;render();},
+    setMarketQuote(value) {latestQuote=value;render();},
+    render,
+    destroy() {
+      chart.timeScale().unsubscribeVisibleTimeRangeChange(onRange);
+      for(const item of lines)candles.removePriceLine(item);
+      lines=[];mount.replaceChildren();
+    }
+  };
+}
++textNumber(latestState.position.profit_guard_floor_net)+
+          ' modeled (not guaranteed if price gaps)'
+        : '')+
       (latestState?.error?' · BACKEND ERROR REPORTED':'');
     svg.replaceChildren();
     if(!latestQuote || !view.sameVenue)return;
