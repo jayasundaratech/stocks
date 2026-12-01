@@ -1812,15 +1812,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1109734,
-    "output_tokens": 88593,
+    "input_tokens": 1116708,
+    "output_tokens": 89151,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 385,
+    "calls": 387,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1505,
         "output_tokens": 114,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3315,
+        "output_tokens": 246,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3659,
+        "output_tokens": 312,
         "cached_input_tokens": 0
       }
     },
@@ -1832,16 +1842,16 @@
         "calls": 94
       },
       "Market Finder": {
-        "input_tokens": 358864,
-        "output_tokens": 23634,
+        "input_tokens": 362179,
+        "output_tokens": 23880,
         "cached_input_tokens": 0,
-        "calls": 93
+        "calls": 94
       },
       "Technical Reader": {
-        "input_tokens": 385599,
-        "output_tokens": 26749,
+        "input_tokens": 389258,
+        "output_tokens": 27061,
         "cached_input_tokens": 0,
-        "calls": 93
+        "calls": 94
       },
       "Trader": {
         "input_tokens": 217297,
@@ -1881,14 +1891,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T00:42:27.677268+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T00:42:34.964413+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.83,
         "reason": "Keep the short and existing stop. EMA9 is below EMA21 and RSI is 41.44, but price is above EMA9 and 0.471% gross is below the 0.6% review threshold. No confirmed reason to add or close."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.82,
+        "reason": "Keep the short and its 3607.99 stop. Lower highs/lows persist, but the 3600.79 wick rebounded on 1.02x volume and closed below VWAP/EMA21. No confirmed breakout or reversal has verified geometry to justify a fresh trade after 0.12% costs."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.78,
+        "reason": "Keep the short; leave the 3607.9916 stop unchanged. Price rebounded from 3600.79 but closed below VWAP/EMA21. Bearish 2m/30m divergence is offset by 5m/15m oversold RSI. No fresh entry: the 0.11% move to 3602.30 is smaller than 0.12% round-trip costs."
       }
     ],
     "decision": null
