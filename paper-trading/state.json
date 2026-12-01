@@ -2149,15 +2149,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1749247,
-    "output_tokens": 137187,
+    "input_tokens": 1756771,
+    "output_tokens": 137753,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 593,
+    "calls": 595,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1439,
         "output_tokens": 256,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3689,
+        "output_tokens": 322,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3835,
+        "output_tokens": 244,
         "cached_input_tokens": 0
       }
     },
@@ -2169,16 +2179,16 @@
         "calls": 146
       },
       "Market Finder": {
-        "input_tokens": 563403,
-        "output_tokens": 35651,
+        "input_tokens": 567092,
+        "output_tokens": 35973,
         "cached_input_tokens": 0,
-        "calls": 145
+        "calls": 146
       },
       "Technical Reader": {
-        "input_tokens": 599908,
-        "output_tokens": 42551,
+        "input_tokens": 603743,
+        "output_tokens": 42795,
         "cached_input_tokens": 0,
-        "calls": 145
+        "calls": 146
       },
       "Trader": {
         "input_tokens": 360184,
@@ -2218,14 +2228,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T02:36:36.449739+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T02:36:45.301929+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.79,
         "reason": "Price is above both EMAs and RSI is 63.79, but the snapshot does not confirm a candle close. The 0.30% stop plus 0.12% costs requires 0.54% upside for 1:1 net reward-to-risk; no supplied price level supports that move."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.79,
+        "reason": "BUY cleared 3603.17 at 1.72x volume above VWAP and both EMAs, but broader structure is lower highs/lows. The 0.3% stop sits above the breakout base's low and 3592.92 invalidation; no verified upside level supports the 0.54% gross move needed for net 1:1."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.74,
+        "reason": "Closed 2m broke 3603.17 on 1.72× volume with a bullish cross, but 3m hasn't crossed and 15m/30m RSI remain below 50. The 3596.54 stop is above 3592.92 invalidation; no verified upside level supports the 0.54% move needed for 1:1 after costs."
       }
     ],
     "decision": null
