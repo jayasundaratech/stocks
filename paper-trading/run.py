@@ -37,6 +37,7 @@ EARLY_TRAIL_PCT = 0.0032  # Legacy threshold for positions opened before this fi
 PROFIT_GUARD_ARM_MARGIN = 0.0010  # +0.10% beyond conservative modeled round-trip friction.
 PROFIT_GUARD_RETAIN_NET = 0.50  # Preserve half the best observed after-cost paper gain.
 PROFIT_GUARD_VERSION = "fee_aware_v1"  # New positions only.
+REENTRY_COOLDOWN_AFTER_STOP_MS = 4 * 60 * 1000  # Two fresh closed 2m confirmations.
 MIN_TRAIL_PCT = 0.002
 MAX_TRAIL_PCT = 0.0045
 TRAIL_ATR_MULTIPLIER = 1.8
@@ -503,6 +504,9 @@ def exit_position(s, mark, when, reason, slot="position"):
                         "profit_guard_floor_net": pos.get("profit_guard_floor_net"),
                         "exit_signal_evidence": pos.get("last_exit_signal")})
     s[slot] = None
+    if reason in ("stop_loss", "trailing_stop"):
+        s["last_stop_exit"] = {"at_ms": int(when), "side": pos["side"],
+                               "reason": reason, "position_slot": slot}
     return True
 
 
@@ -649,6 +653,13 @@ def enter_position(s, side, price, when, risk_fraction=RISK, slot=None,
     """
     slot = available_position_slot(s, side) if slot is None else slot
     if slot not in POSITION_SLOTS or slot != available_position_slot(s, side):
+        return False
+    stopped = s.get("last_stop_exit") or {}
+    last_stopped_at = stopped.get("at_ms")
+    # A 1m stop can be observed in the very same completed candle which
+    # suggests an opposite entry. Never backfill that as an independent trade.
+    if (isinstance(last_stopped_at, (int, float)) and
+            0 <= when - last_stopped_at < REENTRY_COOLDOWN_AFTER_STOP_MS):
         return False
     eq = max(0.0, equity(s, price))
     if eq <= 0 or not math.isfinite(eq):
