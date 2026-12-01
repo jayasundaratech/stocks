@@ -2146,15 +2146,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1711256,
-    "output_tokens": 133712,
+    "input_tokens": 1719592,
+    "output_tokens": 134368,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 581,
+    "calls": 583,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1502,
         "output_tokens": 209,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4095,
+        "output_tokens": 294,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4241,
+        "output_tokens": 362,
         "cached_input_tokens": 0
       }
     },
@@ -2166,16 +2176,16 @@
         "calls": 143
       },
       "Market Finder": {
-        "input_tokens": 550958,
-        "output_tokens": 34761,
+        "input_tokens": 555053,
+        "output_tokens": 35055,
         "cached_input_tokens": 0,
-        "calls": 142
+        "calls": 143
       },
       "Technical Reader": {
-        "input_tokens": 587025,
-        "output_tokens": 41320,
+        "input_tokens": 591266,
+        "output_tokens": 41682,
         "cached_input_tokens": 0,
-        "calls": 142
+        "calls": 143
       },
       "Trader": {
         "input_tokens": 351964,
@@ -2215,14 +2225,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T02:22:29.290451+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T02:22:42.354087+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.76,
         "reason": "Don't add to the short: price is above both EMAs and RSI is 54.49. Neither the 3615.07 stop nor the 3581.92 profit-review level has been reached. Gross gain is 0.143% (~0.023% after estimated costs). Cached headlines are unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "Keep the short unchanged; stop and profit review are untouched. The BUY has higher highs/lows, 1.408x volume and valid 3597.39 invalidation, but nets -0.0975% to 3599.19 after costs. Price is below VWAP and inside range; no fresh SELL."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.79,
+        "reason": "Hold short; keep stop 3615.0728. The 1.408x BUY pullback has valid invalidation at 3597.39 but nets -0.0975% to 3599.19. Below VWAP, with 2m/3m StochRSI overbought; 5m bull divergence, 15m bull cross and 30m RSI 26.98 flag bounce risk."
       }
     ],
     "decision": null
