@@ -533,9 +533,9 @@ def stop_for_target_net(position, target_net):
     entry_fee = position.get("entry_fee", entry * qty * FEE)
     per_unit = (target_net + entry_fee) / qty
     if position["side"] == "LONG":
-        return (entry * (1 + FEE) + per_unit) / ((1 - SLIPPAGE) * (1 - FEE))
+        return (entry + per_unit) / ((1 - SLIPPAGE) * (1 - FEE))
     if position["side"] == "SHORT":
-        return (entry * (1 - FEE) - per_unit) / ((1 + SLIPPAGE) * (1 + FEE))
+        return (entry - per_unit) / ((1 + SLIPPAGE) * (1 + FEE))
     return None
 
 
