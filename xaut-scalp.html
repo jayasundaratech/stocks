@@ -20,6 +20,17 @@ main{padding:16px 24px 24px;max-width:1800px;margin:auto}
 .legend{display:flex;gap:12px;flex-wrap:wrap}.legend span::before{content:"";display:inline-block;width:9px;height:9px;background:var(--dot);border-radius:50%;margin-right:6px}
 button{background:#22344b;border:1px solid #415675;color:#e9f2fd;border-radius:7px;padding:7px 12px;cursor:pointer}
 .chart-wrap{height:min(72vh,780px);min-height:420px;border:1px solid #26364b;background:#0f1826;border-radius:12px;overflow:hidden;position:relative}
+.paper-position-overlay{position:absolute;inset:0;pointer-events:none;z-index:4}
+.paper-position-zones{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.paper-position-hud{position:absolute;top:14px;right:90px;display:flex;flex-direction:column;gap:5px;padding:11px 14px;border:1px solid #4a647d;border-radius:9px;background:rgba(12,26,42,.93);box-shadow:0 4px 18px rgba(0,0,0,.22);max-width:min(500px,calc(100% - 104px));font-variant-numeric:tabular-nums}
+.paper-position-hud[hidden]{display:none}
+.paper-position-title{font-weight:650;font-size:12px;color:#dbeafe;letter-spacing:.03em}
+.paper-position-pnl{font-size:21px;color:#e8eff8}
+.paper-position-pnl.paper-pnl-profit{color:#42d49b}
+.paper-position-pnl.paper-pnl-loss{color:#ff8898}
+.paper-position-prices{font-size:12px;line-height:1.5;color:#c8d9ec}
+.paper-position-status{font-size:11px;line-height:1.5;color:#a4bad4}
+@media(max-width:650px){.paper-position-hud{right:10px;top:10px;max-width:calc(100% - 20px);padding:9px 11px}.paper-position-pnl{font-size:17px}}
 #chart{width:100%;height:100%}.error{display:none;padding:12px;border:1px solid #94454d;border-radius:8px;color:#ffbfc4;background:#351f29;margin-bottom:12px}
 footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px}header{padding:14px}.chart-wrap{height:65vh}}
@@ -51,13 +62,14 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
   <p class="scan-disclaimer">This is an independent browser-side market screener, not the four Azure AI agents. It runs only while the page is open and active; historical results and GitHub paper trading remain separate.</p>
  </section>
  <section id="agent-live-flow" aria-label="Live synchronized four-agent workflow" aria-live="polite">Connecting to agent workflow…</section>
- <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart"><div id="chart"></div></section>
+ <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart with live paper position entry stop and review levels"><div id="chart"></div><div id="paper-position-overlay" class="paper-position-overlay" aria-label="Verified open paper position and estimated live P&L"></div></section>
  <section id="agents-dashboard" aria-label="Four AI agent collaboration and paper trading account">Loading agent state…</section>
  <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is derived from Gate Futures quote turnover and the corresponding trade price; values are approximate. The VWAP resets at 00:00 UTC. The JavaScript signal scanner does not run the four Azure AI agents, does not place paper trades, and operates only while this browser page is active. Data and indicator values are informational, not trade recommendations. Gate Futures is the preferred market feed; Binance Futures is the fallback. The chart indicates connection failures and stale quotes.</footer>
 </main>
 <script type="module">
 import { createChart, CrosshairMode } from 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/+esm';
 import {analyzeClosedMinutes} from './paper-trading/browser-scanner.js?v=1';
+import {createPaperPositionOverlay} from './paper-trading/position-overlay.js?v=1';
 
 const SYMBOL='XAUTUSDT';
 const CONTRACT='XAUT_USDT';
@@ -85,7 +97,10 @@ const makeLine=(color,width=2)=>chart.addLineSeries({color,lineWidth:width,price
 const ema9Line=makeLine('#f0bb5e'),ema21Line=makeLine('#79b3ff'),vwapLine=makeLine('#bc91ed');
 const volume=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',priceLineVisible:false,lastValueVisible:false});
 volume.priceScale().applyOptions({scaleMargins:{top:.82,bottom:0}});
-const resizeObserver=new ResizeObserver(entries=>{const r=entries[0].contentRect;chart.applyOptions({width:Math.max(1,r.width),height:Math.max(1,r.height)});});
+const positionOverlay=createPaperPositionOverlay({chart,candles,mount:el('paper-position-overlay')});
+window.__xautApplyPaperState=account=>positionOverlay.setPaperState(account);
+if(window.__xautLatestPaperAccount)positionOverlay.setPaperState(window.__xautLatestPaperAccount);
+const resizeObserver=new ResizeObserver(entries=>{const r=entries[0].contentRect;chart.applyOptions({width:Math.max(1,r.width),height:Math.max(1,r.height)});positionOverlay.render();});
 resizeObserver.observe(el('chart'));
 el('fit').onclick=()=>chart.timeScale().fitContent();
 
@@ -210,6 +225,8 @@ function draw(){
  const e9=emaSeries(rows,9),e21=emaSeries(rows,21),vw=vwapSeries(rows);
  ema9Line.setData(e9);ema21Line.setData(e21);vwapLine.setData(vw);
  const latest=rows.at(-1),prior=rows.at(-2);
+ positionOverlay.setMarketQuote({price:latest.close,provider:state.provider,
+   receivedAt:state.lastDataAt,candleTime:latest.time});
  el('price').textContent=fmt(latest.close);
  const pc=prior?(latest.close/prior.close-1)*100:null;
  el('change').textContent=pc===null?'—':(pc>=0?'+':'')+fmt(pc)+'%';
@@ -377,9 +394,10 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{
  state.stopped=true;clearTimeout(state.retry);clearInterval(state.poll);
- clearInterval(state.health);closeSocket();resizeObserver.disconnect();
+ clearInterval(state.health);closeSocket();resizeObserver.disconnect();positionOverlay.destroy();
+  delete window.__xautApplyPaperState;
 });
 </script>
-<script type="module" src="./paper-trading/agents-panel.js?v=12"></script>
+<script type="module" src="./paper-trading/agents-panel.js?v=13"></script>
 </body>
 </html>
