@@ -1976,15 +1976,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1252298,
-    "output_tokens": 99716,
+    "input_tokens": 1259562,
+    "output_tokens": 100108,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 433,
+    "calls": 435,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1509,
         "output_tokens": 173,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3559,
+        "output_tokens": 150,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3705,
+        "output_tokens": 242,
         "cached_input_tokens": 0
       }
     },
@@ -1996,16 +2006,16 @@
         "calls": 106
       },
       "Market Finder": {
-        "input_tokens": 402421,
-        "output_tokens": 26542,
+        "input_tokens": 405980,
+        "output_tokens": 26692,
         "cached_input_tokens": 0,
-        "calls": 105
+        "calls": 106
       },
       "Technical Reader": {
-        "input_tokens": 433086,
-        "output_tokens": 30399,
+        "input_tokens": 436791,
+        "output_tokens": 30641,
         "cached_input_tokens": 0,
-        "calls": 105
+        "calls": 106
       },
       "Trader": {
         "input_tokens": 250777,
@@ -2045,14 +2055,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T01:08:30.529116+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T01:08:37.304646+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.78,
         "reason": "Price remains above EMA9 and EMA21, with RSI at 59.94. The snapshot shows no stop breach or reversal confirmation, and price is below the 3617.08 cost-adjusted breakeven. Cached macro headlines are unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.82,
+        "reason": "Keep the long; leave the stop unchanged. The earlier wick reclaimed VWAP/EMAs, but the 1.42x-volume push to 3617.35 faded. Price still holds 3608.59. A 2m bearish cross, stale 5m lead and no verified setup argue against adding or flipping after 0.12% costs."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.76,
+        "reason": "Keep the long and stop at 3601.1839; no add. At 1796087160, the 2m close held 3608.59 and VWAP/EMAs on 1.42x volume, but faded from 3617.35 with a bearish Stoch cross. No verified fresh setup to assess after 0.12% costs."
       }
     ],
     "decision": null
