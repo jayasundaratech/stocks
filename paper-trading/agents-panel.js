@@ -388,10 +388,23 @@ function render(s, sourceLabel='GitHub API'){
     const review=p.profit_review_price??p.target;
     const trail=p.trailing_active?'Active ('+fmt(p.trailing_distance_pct??0,3)+'% distance)':'Not activated';
     position.append(element('p','',p.side+' · Qty '+fmt(p.quantity,5)+' · Entry '+fmt(p.entry)+' · Protective stop '+fmt(p.stop)));
-    position.append(element('p','agent-meta','Profit review at +0.60%: '+fmt(review)+' · Trailing stop: '+trail+' · No fixed take-profit exit.'));
-    if(p.trailing_active)position.append(element('p','agent-meta','Position may continue beyond +0.60% while the AI monitors momentum and a rising/falling protective stop limits giveback.'));
+    position.append(element('p','agent-meta','Early profit-protection trigger: +0.32% · Additional review at +0.60%: '+fmt(review)+' · Trailing stop: '+trail+' · No fixed take-profit exit.'));
+    if(p.trailing_active)position.append(element('p','agent-meta','Trailing protection begins after a qualifying favorable move; confirmed divergence can independently close a profitable paper trade. Stops may still slip or gap.'));
   }else position.append(element('p','','No active paper position'));
   root.append(position);
+  const lastReversal=s.last_exit_reversal_review;
+  if(lastReversal){
+    const reversalPanel=element('section','agent-panel');
+    reversalPanel.append(element('h3','','Confirmed RSI / Stochastic RSI reversal exit monitor'));
+    reversalPanel.append(element('p','agent-meta',
+      'Last position check: '+String(lastReversal.at||'unknown')+
+      ' · '+String(lastReversal.result||'unknown').replace(/_/g,' ')));
+    const confirmed=lastReversal.signal?.confirmed_divergences||[];
+    if(confirmed.length)reversalPanel.append(element('p','agent-meta',
+      'Confirmed divergence: '+confirmed.map(d=>d.timeframe+' '+d.type.replace(/_/g,' ')).join(' · ')+
+      ' · Price and momentum confirmations also required.'));
+    root.append(reversalPanel);
+  }
   const chat=element('section','agent-panel');
   chat.append(element('h3','','Latest collaborative agent conversation'));
   const last=(s.conversations||[]).at(-1);
@@ -414,17 +427,17 @@ function render(s, sourceLabel='GitHub API'){
   else{
     const table=element('table','agent-table');
     const tr=element('tr');
-    ['Closed (UTC)','Side','Entry','Exit','Net exit P&L','Reason'].forEach(v=>tr.append(element('th','',v)));
+    ['Closed (UTC)','Side','Entry','Exit','Net P&L all fees','Best move %','Giveback %','Reason'].forEach(v=>tr.append(element('th','',v)));
     table.append(tr);
     trades.forEach(t=>{
       const row=element('tr');
-      [new Date(t.closed_at).toISOString?.()||String(t.closed_at),t.side,fmt(t.entry),fmt(t.exit),money(t.net_after_exit_fee),t.reason].forEach(v=>row.append(element('td','',v)));
+      [new Date(t.closed_at).toISOString?.()||String(t.closed_at),t.side,fmt(t.entry),fmt(t.exit),money(t.net_after_all_fees??t.net_after_exit_fee),fmt(t.max_favorable_excursion_pct,3),fmt(t.giveback_from_best_pct,3),t.reason].forEach(v=>row.append(element('td','',v)));
       table.append(row);
     });
     const scroller=element('div','agent-table-wrap');scroller.append(table);ledger.append(scroller);
   }
   root.append(ledger);
-  const info=element('p','agent-meta','Estimated 0.04% taker fee per side and 0.02% adverse execution slippage per side are modeled. Stops and targets are evaluated on completed 1-minute bars, conservatively checking stops first. Results are hypothetical and not verified exchange fills.');
+  const info=element('p','agent-meta','Estimated 0.04% taker fee per side and 0.02% adverse execution slippage per side are modeled. Stops are checked first on completed 1-minute bars; divergence exits use closed 2/3/5-minute candles. Best-price excursions are historical extremes, not achievable guaranteed fills. Results are hypothetical.');
   root.append(info);
   if(window.__xautScalpCandles && typeof window.__xautScalpCandles.setMarkers==='function'){
     const marks=[];
