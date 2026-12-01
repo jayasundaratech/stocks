@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const code=fs.readFileSync(new URL('./position-overlay.js',import.meta.url),'utf8');
-const {estimatedNetForExit,computePositionView,createPaperPositionOverlay} =
+const {estimatedNetForExit,pricePnlBreakdown,computePositionView,createPaperPositionOverlay} =
   await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const now=Date.parse('2026-11-30T23:30:00.000Z');
 const age=secs=>now-secs*1000;
@@ -37,6 +37,18 @@ assert.equal(long.currentNet,estimatedNetForExit(pos('LONG'),100.5));
 assert.equal(short.currentNet,estimatedNetForExit(pos('SHORT'),99.5));
 assert(estimatedNetForExit(pos('LONG'),100)<0);
 assert(estimatedNetForExit(pos('SHORT'),100)<0);
+// The XAUT screenshot looked "wrong" only because 0.1614 XAUT exposure,
+// 0.04% fee per side and 0.02% slippage reduce the gross price-gap gain.
+const recorded={side:'SHORT',entry:3633.783098,quantity:.1614035,entry_fee:.234602};
+const actual=pricePnlBreakdown(recorded,3625.46);
+assert(Math.abs(actual.priceGap-8.323098)<1e-6);
+assert(Math.abs(actual.ticks-832.3098)<.001);
+assert(Math.abs(actual.gross-1.343377148)<1e-6);
+assert(Math.abs(actual.costs-.585745973)<.00001);
+assert(Math.abs(actual.net-.757631175)<.00001);
+assert(Math.abs(estimatedNetForExit(recorded,3625.46)-actual.net)<1e-8);
+const review=pricePnlBreakdown(recorded,3611.980399412);
+assert(Math.abs(review.net-2.934591456)<.00001);
 assert(!computePositionView(pos('LONG'),{...feed(100.5),provider:'binance'},settings).live);
 assert(!computePositionView(pos('LONG'),{...feed(100.5),receivedAt:age(80)},settings).live);
 assert(!computePositionView(pos('LONG'),feed(100.5),
@@ -84,7 +96,8 @@ assert.equal(lines.length,3);
 assert.deepEqual(lines.map(x=>x.title),['ENTRY','STOP','REVIEW']);
 assert.equal(mount.children.length,2);
 assert.equal(mount.children[1].hidden,false);
-assert(mount.children[1].children[2].textContent.includes('no auto take-profit'));
+assert(mount.children[1].children[2].textContent.includes('not an order'));
+assert(mount.children[1].children[3].textContent.includes('Awaiting matching fresh'));
 overlay.setPaperState({position:null,last_run:new Date().toISOString()});
 assert.equal(lines.length,0);
 assert.equal(mount.children[1].hidden,true);
