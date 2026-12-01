@@ -33,7 +33,10 @@ RISK = 0.01           # 1% equity risk per trade, including estimated costs
 DAY_LIMIT = 0.03      # 3% equity loss vs start-of-day
 LEVERAGE = 5.0
 PROFIT_REVIEW_PCT = 0.006  # +0.60% remains review-only; never a fixed take-profit.
-EARLY_TRAIL_PCT = 0.0032  # +0.32% favorable movement starts profit protection.
+EARLY_TRAIL_PCT = 0.0032  # Legacy threshold for positions opened before this fix.
+PROFIT_GUARD_ARM_MARGIN = 0.0010  # +0.10% beyond conservative modeled round-trip friction.
+PROFIT_GUARD_RETAIN_NET = 0.50  # Preserve half the best observed after-cost paper gain.
+PROFIT_GUARD_VERSION = "fee_aware_v1"  # New positions only.
 MIN_TRAIL_PCT = 0.002
 MAX_TRAIL_PCT = 0.0045
 TRAIL_ATR_MULTIPLIER = 1.8
@@ -494,9 +497,42 @@ def exit_position(s, mark, when, reason, slot="position"):
                         "stop_at_exit": pos.get("stop"),
                         "max_favorable_excursion_pct": round(best_move_pct, 4),
                         "giveback_from_best_pct": round(max(0, best_move_pct - exit_move_pct), 4),
+                        "profit_guard_version": pos.get("profit_guard_version"),
+                        "profit_guard_activated_at": pos.get("profit_guard_activated_at"),
+                        "profit_guard_max_net": pos.get("profit_guard_max_net"),
+                        "profit_guard_floor_net": pos.get("profit_guard_floor_net"),
                         "exit_signal_evidence": pos.get("last_exit_signal")})
     s[slot] = None
     return True
+
+
+def estimated_close_net(position, reference_mark):
+    """Estimated PAPER close net of BOTH fees and modeled exit slippage."""
+    if not position or not math.isfinite(reference_mark) or reference_mark <= 0:
+        return None
+    long = position["side"] == "LONG"
+    direction = 1 if long else -1
+    qty = position["quantity"]
+    fill = reference_mark * (1 - SLIPPAGE if long else 1 + SLIPPAGE)
+    entry_fee = position.get("entry_fee", position["entry"] * qty * FEE)
+    return direction * (fill-position["entry"]) * qty - fill * qty * FEE - entry_fee
+
+
+def stop_for_target_net(position, target_net):
+    """Invert exact exit accounting to calculate a protective mark level."""
+    if not math.isfinite(target_net) or target_net < 0:
+        return None
+    qty = position["quantity"]
+    if not isinstance(qty, (int, float)) or qty <= 0:
+        return None
+    entry = position["entry"]
+    entry_fee = position.get("entry_fee", entry * qty * FEE)
+    per_unit = (target_net + entry_fee) / qty
+    if position["side"] == "LONG":
+        return (entry + per_unit) / ((1 - SLIPPAGE) * (1 - FEE))
+    if position["side"] == "SHORT":
+        return (entry - per_unit) / ((1 + SLIPPAGE) * (1 + FEE))
+    return None
 
 
 def trailing_distance(bars):
@@ -626,7 +662,9 @@ def enter_position(s, side, price, when, risk_fraction=RISK, slot=None,
                "profit_review_price": review_price,
                "trailing_active": False, "best_price": entry,
                "opened_at": when, "entry_fee": round(cost, 6),
-               "position_slot": slot}
+               "position_slot": slot,
+               # Never backfill older live positions with a past high/low.
+               "profit_guard_version": PROFIT_GUARD_VERSION}
     if stop_override is not None:
         s[slot]["strategy_version"] = "structure_v2"
         s[slot]["entry_structure"] = structure_plan or {}
