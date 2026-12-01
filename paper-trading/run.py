@@ -502,62 +502,48 @@ def trailing_distance(bars):
 
 
 def process_stops(s, minutes):
-    """Check an existing stop BEFORE modifying it using this candle's high/low.
+    """Manage both independent paper legs on each completed one-minute candle.
 
-    Avoid pretending to know the intrabar order of a high and a low.
-    Profit protection activates before the separate 0.60% review-only level.
-    Updated stops apply only to FUTURE candles (never an impossible retroactive fill).
+    A stop is checked before any same-candle favorable high/low ratchet.
+    Gap fills use worse-of-open/stop, as in the original single-leg simulator.
     """
     last = int(s.get("last_processed_minute") or 0)
     for i, bar in enumerate(minutes):
         if bar["time"] <= last:
             continue
-        pos = s.get("position")
-        if pos:
+        for slot, pos in active_positions(s):
             long = pos["side"] == "LONG"
-            # Legacy positions may have a 'target' from earlier deployments:
-            # it is informational only, NOT a sell/buy-to-cover limit.
             stop = pos["stop"]
             stop_hit = bar["low"] <= stop if long else bar["high"] >= stop
             if stop_hit:
-                # For price gaps, use the worse open rather than an impossible
-                # fill at the stop price. Slippage is added by exit_position.
                 fill_reference = min(stop, bar["open"]) if long else max(stop, bar["open"])
                 exit_position(s, fill_reference, bar["time"],
-                              "trailing_stop" if pos.get("trailing_active") else "stop_loss")
-            else:
-                # Only after stop checks do we use this candle's favorable extreme
-                # to move a stop for FUTURE candles; never retroactively trigger it.
-                best = bar["high"] if long else bar["low"]
-                peak = pos.get("best_price", pos["entry"])
-                peak = max(peak, best) if long else min(peak, best)
-                pos["best_price"] = peak
-                review = pos.get("profit_review_price", pos.get("target"))
-                if review is None:
-                    review = pos["entry"] * (1 + PROFIT_REVIEW_PCT if long else 1 - PROFIT_REVIEW_PCT)
-                pos["profit_review_price"] = review
-                # Activate trailing before the older 0.60% milestone:
-                # the Nov 30 SHORT reached ~0.55% and surrendered the gain.
-                early = pos["entry"] * (1 + EARLY_TRAIL_PCT if long else 1 - EARLY_TRAIL_PCT)
-                if (long and peak >= early) or (not long and peak <= early):
-                    pos["trailing_active"] = True
-                    pos.setdefault("early_trail_activated_at", bar["time"])
-                if (long and peak >= review) or (not long and peak <= review):
-                    pos.setdefault("profit_review_at", bar["time"])
-                if pos.get("trailing_active"):
-                    distance = trailing_distance(minutes[max(0, i-15):i+1])
-                    # Ratchet behind the best observed price with a small
-                    # fee-and-slippage buffer. Never loosen the protective stop.
-                    proposed = peak * (1 - distance if long else 1 + distance)
-                    # Include both estimated fees and both sides of slippage,
-                    # plus a small cushion. A stop fill can still gap/slip.
-                    buffer = pos["entry"] * (2 * FEE + 2 * SLIPPAGE + 0.0001)
-                    break_even = pos["entry"] + buffer if long else pos["entry"] - buffer
-                    proposed = max(proposed, break_even) if long else min(proposed, break_even)
-                    pos["stop"] = max(stop, proposed) if long else min(stop, proposed)
-                    pos["trailing_distance_pct"] = round(distance * 100, 4)
+                              "trailing_stop" if pos.get("trailing_active") else "stop_loss",
+                              slot=slot)
+                continue
+            best = bar["high"] if long else bar["low"]
+            peak = pos.get("best_price", pos["entry"])
+            peak = max(peak, best) if long else min(peak, best)
+            pos["best_price"] = peak
+            review = pos.get("profit_review_price", pos.get("target"))
+            if review is None:
+                review = pos["entry"] * (1 + PROFIT_REVIEW_PCT if long else 1 - PROFIT_REVIEW_PCT)
+            pos["profit_review_price"] = review
+            early = pos["entry"] * (1 + EARLY_TRAIL_PCT if long else 1 - EARLY_TRAIL_PCT)
+            if (long and peak >= early) or (not long and peak <= early):
+                pos["trailing_active"] = True
+                pos.setdefault("early_trail_activated_at", bar["time"])
+            if (long and peak >= review) or (not long and peak <= review):
+                pos.setdefault("profit_review_at", bar["time"])
+            if pos.get("trailing_active"):
+                distance = trailing_distance(minutes[max(0, i-15):i+1])
+                proposed = peak * (1 - distance if long else 1 + distance)
+                buffer = pos["entry"] * (2 * FEE + 2 * SLIPPAGE + 0.0001)
+                break_even = pos["entry"] + buffer if long else pos["entry"] - buffer
+                proposed = max(proposed, break_even) if long else min(proposed, break_even)
+                pos["stop"] = max(stop, proposed) if long else min(stop, proposed)
+                pos["trailing_distance_pct"] = round(distance * 100, 4)
         s["last_processed_minute"] = bar["time"]
-
 
 def start_day(s, mark):
     day = utcnow().strftime("%Y-%m-%d")
