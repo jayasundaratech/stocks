@@ -12,6 +12,7 @@ on:
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -38,6 +39,30 @@ jobs:
         with:
           # Upload entire repository
           path: '.'
+      - name: Verify uploaded Pages artifact is indexed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GitHub sometimes acknowledges upload before deployment's artifact
+          # metadata lookup sees it. Deploy ONLY when exactly one exists.
+          # Re-running an old job can retain duplicate artifacts with the same
+          # run ID; in that case fail safely and use a fresh workflow run.
+          for attempt in $(seq 1 12); do
+            count=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+              --jq '[.artifacts[] | select(.name=="github-pages" and .expired==false)] | length' \
+              2>/dev/null || echo 0)
+            if [ "$count" = "1" ]; then
+              sleep 10
+              exit 0
+            fi
+            if [ "$count" -gt 1 ] 2>/dev/null; then
+              echo "::error::Multiple Pages artifacts in same run; start a fresh deployment run"
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "::error::Pages artifact has not become visible"
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
