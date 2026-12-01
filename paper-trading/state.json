@@ -2146,15 +2146,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1352198,
-    "output_tokens": 107332,
+    "input_tokens": 1360986,
+    "output_tokens": 107876,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 465,
+    "calls": 467,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1503,
         "output_tokens": 195,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4321,
+        "output_tokens": 186,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4467,
+        "output_tokens": 358,
         "cached_input_tokens": 0
       }
     },
@@ -2166,16 +2176,16 @@
         "calls": 114
       },
       "Market Finder": {
-        "input_tokens": 434462,
-        "output_tokens": 28204,
+        "input_tokens": 438783,
+        "output_tokens": 28390,
         "cached_input_tokens": 0,
-        "calls": 113
+        "calls": 114
       },
       "Technical Reader": {
-        "input_tokens": 466295,
-        "output_tokens": 32967,
+        "input_tokens": 470762,
+        "output_tokens": 33325,
         "cached_input_tokens": 0,
-        "calls": 113
+        "calls": 114
       },
       "Trader": {
         "input_tokens": 273455,
@@ -2215,14 +2225,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T01:24:29.948733+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T01:24:37.327242+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.78,
         "reason": "Maintain the paper short; do not add. Price is below both EMAs and EMA9 is below EMA21, but candle completion is unconfirmed. The 0.03% gain is below 0.12% break-even, and 3581.9179 has not been reached. Macro headlines are cached and unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.88,
+        "reason": "Below VWAP/EMAs with lower highs/lows. SELL invalidation 3603.51 is valid, but room to 3602.17 nets -0.1117%. At 0.94x volume, the wick below range closed back inside: no confirmed breakdown or BUY reversal. Keep the existing short stop."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "Keep short and stop; no add. At 1796088120, price closed below VWAP/EMAs but reclaimed 3602.17 on 0.94x volume. SELL invalidation 3603.51 is valid; net room to support is -0.112%. 2m/3m bullish divergence and rising 15m RSI warn of a bounce; 30m RSI is weak."
       }
     ],
     "decision": null
