@@ -694,6 +694,25 @@ def main():
             setup_review, oscillators, s.get("position"),
             s.get("last_ai_review_at"), utcnow())
         append_scan(s, utcnow(), candle_time, eligible, selection_reason, setup_review)
+        # Every closed 2m candle receives an independent reversal EXIT review,
+        # even when the model budget is exhausted. Do not falsely attribute
+        # this deterministic paper exit to the four AI agent votes.
+        reversal, why = confirmed_reversal_exit(s.get("position"), oscillators, two, mark)
+        if s.get("position"):
+            s["last_exit_reversal_review"] = {
+                "at": now, "result": why, "signal": reversal,
+                "position": s["position"]["side"]}
+        if reversal and s.get("position"):
+            s["position"]["last_exit_signal"] = reversal
+            exit_position(s, mark, last["time"], "confirmed_divergence_reversal")
+            s["status"] = "closed_confirmed_divergence_reversal"
+            s["entry_signal_audit"]["review"] = s["status"]
+            s["entry_signal_audit"]["reason"] = (
+                "Independent PAPER exit: fresh confirmed opposing RSI/Stoch divergence, "
+                "closed 2m reversal, momentum improvement and positive modeled net P&L.")
+            record_review(s, setup_review, [], "RULE_EXIT", s["status"],
+                          s["entry_signal_audit"]["reason"])
+            return
         paper_probe, probe_reason = select_probe(
             s, setup_review, two, mark, provenance,
             int(utcnow().timestamp() * 1000), utcnow().strftime("%Y-%m-%d"))
