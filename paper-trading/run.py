@@ -762,19 +762,29 @@ def main():
         # Every closed 2m candle receives an independent reversal EXIT review,
         # even when the model budget is exhausted. Do not falsely attribute
         # this deterministic paper exit to the four AI agent votes.
-        reversal, why = confirmed_reversal_exit(s.get("position"), oscillators, two, mark)
-        if s.get("position"):
-            s["last_exit_reversal_review"] = {
-                "at": now, "result": why, "signal": reversal,
-                "position": s["position"]["side"]}
-        if reversal and s.get("position"):
-            s["position"]["last_exit_signal"] = reversal
-            exit_position(s, mark, last["time"], "confirmed_divergence_reversal")
+        # Independently inspect confirmed reversal exits for EACH open paper leg.
+        # A LONG and SHORT can each have different exit evidence on one candle.
+        reversal_exits = []
+        reversal_reviews = {}
+        for slot, pos in active_positions(s):
+            reversal, why = confirmed_reversal_exit(pos, oscillators, two, mark)
+            reversal_reviews[slot] = {"at": now, "result": why,
+                                     "signal": reversal, "position": pos["side"]}
+            if reversal:
+                pos["last_exit_signal"] = reversal
+                if exit_position(s, mark, last["time"],
+                                 "confirmed_divergence_reversal", slot=slot):
+                    reversal_exits.append({"slot": slot, "side": pos["side"]})
+        if reversal_reviews:
+            s["last_exit_reversal_reviews"] = reversal_reviews
+            s["last_exit_reversal_review"] = list(reversal_reviews.values())[-1]
+        if reversal_exits:
             s["status"] = "closed_confirmed_divergence_reversal"
             s["entry_signal_audit"]["review"] = s["status"]
             s["entry_signal_audit"]["reason"] = (
-                "Independent PAPER exit: fresh confirmed opposing RSI/Stoch divergence, "
-                "closed 2m reversal, momentum improvement and positive modeled net P&L.")
+                "Independent PAPER exits: fresh confirmed countertrend divergences, "
+                "completed price and oscillator reversal, and modeled net profit. "
+                "Closed slots: " + ", ".join(x["slot"] for x in reversal_exits))
             record_review(s, setup_review, [], "RULE_EXIT", s["status"],
                           s["entry_signal_audit"]["reason"])
             return
