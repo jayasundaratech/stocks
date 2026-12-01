@@ -19,6 +19,7 @@ from patterns import analyze_setups, audit_unreviewed_closed_candles
 from opportunity_audit import record_review, evaluate_matured_reviews
 from entry_gate import should_review_with_ai, append_scan
 from paper_probe import select_probe
+from exit_signals import confirmed_reversal_exit
 from historical_patterns import study_historical_sequences
 from history_review import analyze_history
 
@@ -29,7 +30,8 @@ SLIPPAGE = 0.0002     # simulated adverse execution slippage per side
 RISK = 0.01           # 1% equity risk per trade, including estimated costs
 DAY_LIMIT = 0.03      # 3% equity loss vs start-of-day
 LEVERAGE = 5.0
-PROFIT_REVIEW_PCT = 0.006  # +0.60% is a review threshold, never a limit take-profit.
+PROFIT_REVIEW_PCT = 0.006  # +0.60% remains review-only; never a fixed take-profit.
+EARLY_TRAIL_PCT = 0.0032  # +0.32% favorable movement starts profit protection.
 MIN_TRAIL_PCT = 0.002
 MAX_TRAIL_PCT = 0.0045
 TRAIL_ATR_MULTIPLIER = 1.8
@@ -89,7 +91,7 @@ def fresh_state():
                 "daily_loss_limit": DAY_LIMIT, "weekly_goal": 0.10,
                 "fee": FEE, "slippage": SLIPPAGE,
                 "profit_review_pct": PROFIT_REVIEW_PCT,
-                "exit_method": "AI market review + protective volatility trailing stop"}}
+                "exit_method": "Early profit lock, divergence exits, AI review and protective trailing stops"}}
 
 
 def load_state():
@@ -427,6 +429,9 @@ def exit_position(s, mark, when, reason):
     cost = px * pos["quantity"] * FEE
     net = gross - cost
     s["cash"] = round(s["cash"] + net, 8)
+    best = pos.get("best_price", pos["entry"])
+    best_move_pct = max(0.0, 100 * direction * (best / pos["entry"] - 1))
+    exit_move_pct = 100 * direction * (px / pos["entry"] - 1)
     s["trades"].append({"opened_at": pos["opened_at"], "closed_at": when,
                         "side": pos["side"], "entry": pos["entry"], "exit": px,
                         "quantity": pos["quantity"], "gross_pnl": round(gross, 6),
@@ -434,7 +439,10 @@ def exit_position(s, mark, when, reason):
                         "reason": reason, "entry_fee": pos.get("entry_fee", 0),
                         "net_after_all_fees": round(net - pos.get("entry_fee", 0), 6),
                         "entry_evidence": pos.get("entry_evidence"),
-                        "origin": pos.get("origin", "agent"), "stop_at_exit": pos.get("stop")})
+                        "origin": pos.get("origin", "agent"), "stop_at_exit": pos.get("stop"),
+                        "max_favorable_excursion_pct": round(best_move_pct, 4),
+                        "giveback_from_best_pct": round(max(0, best_move_pct - exit_move_pct), 4),
+                        "exit_signal_evidence": pos.get("last_exit_signal")})
     s["position"] = None
 
 
@@ -458,7 +466,8 @@ def process_stops(s, minutes):
     """Check an existing stop BEFORE modifying it using this candle's high/low.
 
     Avoid pretending to know the intrabar order of a high and a low.
-    The 0.60% mark activates a future trailing stop; it never closes a trade.
+    Profit protection activates before the separate 0.60% review-only level.
+    Updated stops apply only to FUTURE candles (never an impossible retroactive fill).
     """
     last = int(s.get("last_processed_minute") or 0)
     for i, bar in enumerate(minutes):
@@ -488,15 +497,22 @@ def process_stops(s, minutes):
                 if review is None:
                     review = pos["entry"] * (1 + PROFIT_REVIEW_PCT if long else 1 - PROFIT_REVIEW_PCT)
                 pos["profit_review_price"] = review
-                if (long and peak >= review) or (not long and peak <= review):
+                # Activate trailing before the older 0.60% milestone:
+                # the Nov 30 SHORT reached ~0.55% and surrendered the gain.
+                early = pos["entry"] * (1 + EARLY_TRAIL_PCT if long else 1 - EARLY_TRAIL_PCT)
+                if (long and peak >= early) or (not long and peak <= early):
                     pos["trailing_active"] = True
+                    pos.setdefault("early_trail_activated_at", bar["time"])
+                if (long and peak >= review) or (not long and peak <= review):
                     pos.setdefault("profit_review_at", bar["time"])
                 if pos.get("trailing_active"):
                     distance = trailing_distance(minutes[max(0, i-15):i+1])
                     # Ratchet behind the best observed price with a small
                     # fee-and-slippage buffer. Never loosen the protective stop.
                     proposed = peak * (1 - distance if long else 1 + distance)
-                    buffer = pos["entry"] * (2 * FEE + SLIPPAGE)
+                    # Include both estimated fees and both sides of slippage,
+                    # plus a small cushion. A stop fill can still gap/slip.
+                    buffer = pos["entry"] * (2 * FEE + 2 * SLIPPAGE + 0.0001)
                     break_even = pos["entry"] + buffer if long else pos["entry"] - buffer
                     proposed = max(proposed, break_even) if long else min(proposed, break_even)
                     pos["stop"] = max(stop, proposed) if long else min(stop, proposed)
@@ -678,6 +694,25 @@ def main():
             setup_review, oscillators, s.get("position"),
             s.get("last_ai_review_at"), utcnow())
         append_scan(s, utcnow(), candle_time, eligible, selection_reason, setup_review)
+        # Every closed 2m candle receives an independent reversal EXIT review,
+        # even when the model budget is exhausted. Do not falsely attribute
+        # this deterministic paper exit to the four AI agent votes.
+        reversal, why = confirmed_reversal_exit(s.get("position"), oscillators, two, mark)
+        if s.get("position"):
+            s["last_exit_reversal_review"] = {
+                "at": now, "result": why, "signal": reversal,
+                "position": s["position"]["side"]}
+        if reversal and s.get("position"):
+            s["position"]["last_exit_signal"] = reversal
+            exit_position(s, mark, last["time"], "confirmed_divergence_reversal")
+            s["status"] = "closed_confirmed_divergence_reversal"
+            s["entry_signal_audit"]["review"] = s["status"]
+            s["entry_signal_audit"]["reason"] = (
+                "Independent PAPER exit: fresh confirmed opposing RSI/Stoch divergence, "
+                "closed 2m reversal, momentum improvement and positive modeled net P&L.")
+            record_review(s, setup_review, [], "RULE_EXIT", s["status"],
+                          s["entry_signal_audit"]["reason"])
+            return
         paper_probe, probe_reason = select_probe(
             s, setup_review, two, mark, provenance,
             int(utcnow().timestamp() * 1000), utcnow().strftime("%Y-%m-%d"))
@@ -743,7 +778,23 @@ def main():
                                   "unrealized_pnl": round(unrealized(current_position, mark), 4),
                                   "unrealized_price_pct": round(100 * ((mark/current_position["entry"] - 1) * (1 if current_position["side"] == "LONG" else -1)), 3)}
                                   if current_position else None)}
+        exit_risk = None
+        if current_position:
+            direction = 1 if current_position["side"] == "LONG" else -1
+            best = current_position.get("best_price", current_position["entry"])
+            peak_pct = max(0.0, direction * 100 * (best / current_position["entry"] - 1))
+            move_pct = direction * 100 * (mark / current_position["entry"] - 1)
+            exit_risk = {
+                "max_favorable_excursion_pct": round(peak_pct, 4),
+                "current_directional_price_move_pct": round(move_pct, 4),
+                "profit_giveback_pct": round(max(0.0, peak_pct - move_pct), 4),
+                "estimated_net_if_closed_pct": round(move_pct - 200 * (FEE + SLIPPAGE), 4),
+                "early_trailing_activation_pct": round(100 * EARLY_TRAIL_PCT, 2),
+                "profit_review_only_pct": round(100 * PROFIT_REVIEW_PCT, 2),
+                "last_deterministic_reversal_review": s.get("last_exit_reversal_review"),
+            }
         context_base = {"symbol": "XAUTUSDT", "timeframe": "2m",
+                        "position_exit_risk": exit_risk,
                         "market_source": provenance["provider"],
                         "market_type": provenance["market_type"],
                         "market": market, "portfolio": portfolio,
@@ -842,7 +893,7 @@ def main():
                               "candles_columns": "epoch_s,open,high,low,close,volume",
                               "relevant_memory": memory.retrieve("Technical Reader", top_k=1, max_chars=180)}
         messages.append(llm("Technical Reader",
-                            "Check each fresh volume-breakout / capitulation-reversal candidate against closed candle sequences, volume and RSI/Stoch momentum. Review risk and invalidation even when slower EMAs lag the turn; do not assume all large moves are enterable. Study past 5m RSI/StochRSI leads followed by 3m/2m reactions, AND archived setups where 2m/3m momentum came before 5m signals. Compare multiple prior outcomes, including losing and inconclusive examples; 5/15/30m price changes are retrospective, not trades. Compare current closed 2/3/5/15/30m readings, divergence, VWAP/EMA rejection, volume and invalidation. Require event timestamps; future confirmations were unavailable at lead. Explain counterexamples and small samples; no guaranteed pattern. For open trades examine momentum continuation/reversal.",
+                            "For an OPEN trade, look for RECENT closed-candle-confirmed opposing 2m/3m/5m RSI and Stochastic RSI divergence, oscillator crossover and price reversal. Evaluate max favorable excursion versus retained move. Avoid surrendering established profits just because the 0.60% review milestone was not reached, but do not infer divergences from unfinished bars. Check each fresh volume-breakout / capitulation-reversal candidate against closed candle sequences, volume and RSI/Stoch momentum. Review risk and invalidation even when slower EMAs lag the turn; do not assume all large moves are enterable. Study past 5m RSI/StochRSI leads followed by 3m/2m reactions, AND archived setups where 2m/3m momentum came before 5m signals. Compare multiple prior outcomes, including losing and inconclusive examples; 5/15/30m price changes are retrospective, not trades. Compare current closed 2/3/5/15/30m readings, divergence, VWAP/EMA rejection, volume and invalidation. Require event timestamps; future confirmations were unavailable at lead. Explain counterexamples and small samples; no guaranteed pattern. For open trades examine momentum continuation/reversal.",
                             technician_context, usage))
         publish_agent_progress(s, "trader_running", messages)
         trader_context = {**context_base, **common_trade_evidence, "previous_agents": [compact_previous_agent(x) for x in messages],
@@ -854,11 +905,13 @@ def main():
                               "archive_analogues": compact_history.get("archived_analogues")},
                           "relevant_memory": memory.retrieve("Trader", top_k=1, max_chars=180),
                           "recent_closed_results": [{"side": x["side"],
-                                                      "net": round(x["net_after_exit_fee"], 3),
+                                                      "net_after_all_fees": round(x.get("net_after_all_fees", x["net_after_exit_fee"]), 3),
+                                                      "max_favorable_excursion_pct": x.get("max_favorable_excursion_pct"),
+                                                      "giveback_from_best_pct": x.get("giveback_from_best_pct"),
                                                       "reason": x["reason"]}
                                                      for x in s["trades"][-2:]]}
         messages.append(llm("Trader",
-                            "If a fresh verified volume breakout or reversal exists, explicitly consider BUY/SELL without requiring lagging EMA cross or waiting for an extra breakdown candle; reject if stale, overstretched, poorly supported or fee/risk-adjusted edge absent. Decide BUY/SELL/HOLD/CLOSE from current 2-30m evidence, prior 5m-led/3m-2m sequences AND archived matched historical 2m/3m-before-5m setups. Include unsuccessful examples and uncertainty; do not turn observational correlation into automatic entries. Never use post-event outcomes as entry-time knowledge. Require contemporaneous candle/volume confirmation, invalidation and fees. +0.60% profit is review-only; retain independent protective/trailing stops. No forced trades.",
+                            "For an OPEN trade, consider early CLOSE on fresh confirmed opposing divergence plus price/oscillator confirmation; review profit giveback and costs instead of waiting for +0.60%. Learn from the recorded closed trade giveback figures, not hindsight. For a FLAT account, if a fresh verified volume breakout or reversal exists, explicitly consider BUY/SELL without requiring lagging EMA cross or waiting for an extra breakdown candle; reject if stale, overstretched, poorly supported or fee/risk-adjusted edge absent. Decide BUY/SELL/HOLD/CLOSE from current 2-30m evidence, prior 5m-led/3m-2m sequences AND archived matched historical 2m/3m-before-5m setups. Include unsuccessful examples and uncertainty; do not turn observational correlation into automatic entries. Never use post-event outcomes as entry-time knowledge. Require contemporaneous candle/volume confirmation, invalidation and fees. +0.60% profit is review-only; retain independent protective/trailing stops. No forced trades.",
                             trader_context, usage))
         publish_agent_progress(s, "risk_engine_running", messages, messages[-1]["stance"])
         action = messages[-1]["stance"]

@@ -181,5 +181,54 @@ class EngineTests(unittest.TestCase):
         self.assertIsNotNone(state["position"])
 
 
+    def test_short_early_profit_trail_preserves_after_fee_gain_on_later_pullback(self):
+        state = p.fresh_state()
+        p.enter_position(state, "SELL", 100, 60000)
+        state["last_processed_minute"] = 60000
+        p.process_stops(state, [{"time": 120000, "open": 99.98,
+                                 "high": 100.0, "low": 99.55,
+                                 "close": 99.62, "volume": 5}])
+        pos = state["position"]
+        self.assertTrue(pos["trailing_active"])
+        self.assertIn("early_trail_activated_at", pos)
+        self.assertNotIn("profit_review_at", pos)
+        stop = pos["stop"]
+        self.assertLess(stop, pos["entry"])
+        # A later candle may hit the ratcheted stop; we do not backdate
+        # a trailing exit to the candle that first produced the low.
+        p.process_stops(state, [{"time": 180000, "open": stop - 0.02,
+                                 "high": stop + 0.02, "low": stop - 0.15,
+                                 "close": stop, "volume": 5}])
+        self.assertIsNone(state["position"])
+        trade = state["trades"][-1]
+        self.assertEqual(trade["reason"], "trailing_stop")
+        self.assertGreater(trade["net_after_all_fees"], 0)
+        self.assertGreater(trade["max_favorable_excursion_pct"], 0.32)
+        self.assertGreater(trade["giveback_from_best_pct"], 0)
+
+    def test_long_early_profit_trail_and_subthreshold_inactive(self):
+        state = p.fresh_state()
+        p.enter_position(state, "BUY", 100, 60000)
+        state["last_processed_minute"] = 60000
+        p.process_stops(state, [{"time": 120000, "open": 100.03,
+                                 "high": 100.23, "low": 100.0,
+                                 "close": 100.2, "volume": 3}])
+        self.assertFalse(state["position"]["trailing_active"])
+        p.process_stops(state, [{"time": 180000, "open": 100.2,
+                                 "high": 100.50, "low": 100.15,
+                                 "close": 100.42, "volume": 4}])
+        pos = state["position"]
+        self.assertTrue(pos["trailing_active"])
+        self.assertNotIn("profit_review_at", pos)
+        stop = pos["stop"]
+        self.assertGreater(stop, pos["entry"])
+        p.process_stops(state, [{"time": 240000, "open": stop + 0.01,
+                                 "high": stop + 0.07, "low": stop - 0.04,
+                                 "close": stop - 0.02, "volume": 4}])
+        self.assertEqual(state["trades"][-1]["reason"], "trailing_stop")
+        self.assertGreater(state["trades"][-1]["net_after_all_fees"], 0)
+
+
+
 if __name__ == "__main__":
     unittest.main()
