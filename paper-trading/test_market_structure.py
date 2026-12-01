@@ -1,0 +1,98 @@
+"""Chronological, closed-candle tests for support/resistance and runner decisions."""
+import unittest
+
+from market_structure import (structure_snapshot, plan_structural_entry,
+                              trend_runner_distance)
+from run import enter_position, fresh_state, estimated_open_risk, RISK, equity
+
+
+class StructureTests(unittest.TestCase):
+    def bars(self, count=42, start=100.0, half_range=0.12):
+        result=[]
+        for i in range(count):
+            result.append({"time":i*120000, "open":start,
+                           "close":start, "high":start+half_range,
+                           "low":start-half_range, "volume":15})
+        return result
+
+    def test_confirmed_pivots_are_prior_closed_candles(self):
+        b=self.bars()
+        b[20]["low"]=99.5
+        b[28]["high"]=100.7
+        snap=structure_snapshot(b,100.0)
+        self.assertEqual(snap["status"],"ok")
+        self.assertEqual(snap["support"],99.5)
+        self.assertEqual(snap["resistance"],100.7)
+        self.assertEqual(snap["support_confirmed_at"],b[22]["time"])
+        self.assertEqual(snap["resistance_confirmed_at"],b[30]["time"])
+        # A high in the LAST closed bar is NOT yet a confirmed pivot.
+        b[-1]["high"]=105
+        self.assertEqual(structure_snapshot(b,100.0)["resistance"],100.7)
+
+    def test_structural_buy_and_sell_stop_plans(self):
+        for side in ("BUY","SELL"):
+            with self.subTest(side=side):
+                b=self.bars(43)
+                b[20]["low"]=99.5
+                b[28]["high"]=100.7
+                last=b[-1]
+                last["open"]=99.8 if side=="BUY" else 100.2
+                last["close"]=100
+                last["high"]=100.1 if side=="BUY" else 100.23
+                last["low"]=99.76 if side=="BUY" else 99.9
+                candidate={"side":side, "pattern":"bullish_ema_pullback" if side=="BUY" else "bearish_ema_pullback",
+                           "invalidation_level":99.74 if side=="BUY" else 100.26}
+                plan,reason=plan_structural_entry(candidate,b,100,1.25)
+                self.assertEqual(reason,"causal_structural_entry_verified")
+                self.assertIsNotNone(plan)
+                self.assertTrue(plan["initial_stop"]<100 if side=="BUY" else plan["initial_stop"]>100)
+                self.assertGreaterEqual(plan["stop_distance_pct"],0.27)
+                self.assertLessEqual(plan["stop_distance_pct"],0.85)
+
+    def test_entry_rejects_resistance_inside_trading_cost_room(self):
+        b=self.bars(43,half_range=0.06)
+        b[22]["high"]=100.12
+        b[-1].update({"open":99.92,"close":100,"high":100.05,"low":99.9})
+        candidate={"side":"BUY","pattern":"bullish_ema_pullback",
+                   "invalidation_level":99.7}
+        plan,reason=plan_structural_entry(candidate,b,100,1.1)
+        self.assertIsNone(plan)
+        self.assertEqual(reason,"nearby_opposing_confirmed_pivot_after_costs")
+
+    def test_structural_stop_wide_rejected_not_silently_capped(self):
+        b=self.bars(43)
+        b[-1].update({"open":99.8,"close":100,"high":100.1,"low":99.7})
+        candidate={"side":"BUY","pattern":"bullish_ema_pullback",
+                   "invalidation_level":98.0}
+        plan,reason=plan_structural_entry(candidate,b,100,1.3)
+        self.assertIsNone(plan)
+        self.assertEqual(reason,"stop_too_wide_for_structural_risk_cap")
+
+    def test_wider_stop_resizes_position_instead_of_increasing_dollar_risk(self):
+        old=fresh_state()
+        new=fresh_state()
+        self.assertTrue(enter_position(old,"BUY",100,10000,risk_fraction=0.0025))
+        self.assertTrue(enter_position(new,"BUY",100,10000,risk_fraction=0.0025,
+                                       stop_override=99.4,structure_plan={"support":99.6}))
+        self.assertLess(new["position"]["quantity"],old["position"]["quantity"])
+        self.assertEqual(new["position"]["strategy_version"],"structure_v2")
+        self.assertLessEqual(estimated_open_risk(new),equity(new,100)*RISK+.02)
+        self.assertFalse(enter_position(fresh_state(),"BUY",100,10000,
+                                        stop_override=98.0))
+
+    def test_trending_runner_widens_distance_but_not_choppy_trades(self):
+        candles=[]
+        for i in range(31):
+            price=100+i*.08
+            candles.append({"time":i*60000,"open":price-.03,
+                            "high":price+.01,"low":price-.05,
+                            "close":price,"volume":10})
+        base=.0035
+        self.assertGreater(trend_runner_distance(candles,"LONG",base),base)
+        self.assertEqual(trend_runner_distance(candles,"SHORT",base),base)
+        candles[-1]["close"]=100
+        self.assertEqual(trend_runner_distance(candles,"LONG",base),base)
+
+
+if __name__ == "__main__":
+    unittest.main()
