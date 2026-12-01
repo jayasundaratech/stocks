@@ -2146,15 +2146,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1501074,
-    "output_tokens": 118695,
+    "input_tokens": 1509648,
+    "output_tokens": 119111,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 513,
+    "calls": 515,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1487,
         "output_tokens": 194,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4214,
+        "output_tokens": 193,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4360,
+        "output_tokens": 223,
         "cached_input_tokens": 0
       }
     },
@@ -2166,16 +2176,16 @@
         "calls": 126
       },
       "Market Finder": {
-        "input_tokens": 482719,
-        "output_tokens": 31127,
+        "input_tokens": 486933,
+        "output_tokens": 31320,
         "cached_input_tokens": 0,
-        "calls": 125
+        "calls": 126
       },
       "Technical Reader": {
-        "input_tokens": 516304,
-        "output_tokens": 36581,
+        "input_tokens": 520664,
+        "output_tokens": 36804,
         "cached_input_tokens": 0,
-        "calls": 125
+        "calls": 126
       },
       "Trader": {
         "input_tokens": 306065,
@@ -2215,14 +2225,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T01:48:29.284104+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T01:48:35.516868+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.78,
         "reason": "Maintain the existing short without adding. Price is below EMA9 and EMA21, with EMA9 below EMA21. The 0.147% gross gain is only ~0.027% after modeled costs, and the 3581.9179 review level is unreached. No verified macro update."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.89,
+        "reason": "Both bearish VWAP and EMA rejections have valid 3602.31 invalidation, but 0.497x candle volume and -0.0886% net room to 3597.11 don't justify a 0.3% stop. Range intact; no confirmed breakout or capitulation-wick reversal. Keep existing short unchanged."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "1796089560: Hold short; keep stop, no add or trail. Below VWAP/EMAs, but both sell setups have 0.50x volume and -0.089% net to 3597.11 despite valid 3602.31 invalidation. 3m bearish cross, but 2m K>D, 5/15m rising Stoch and oversold 30m warn of a bounce."
       }
     ],
     "decision": null
