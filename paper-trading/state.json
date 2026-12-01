@@ -1812,15 +1812,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1178995,
-    "output_tokens": 94534,
+    "input_tokens": 1186697,
+    "output_tokens": 94989,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 409,
+    "calls": 411,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1509,
         "output_tokens": 158,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3679,
+        "output_tokens": 210,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4023,
+        "output_tokens": 245,
         "cached_input_tokens": 0
       }
     },
@@ -1832,16 +1842,16 @@
         "calls": 100
       },
       "Market Finder": {
-        "input_tokens": 379943,
-        "output_tokens": 25135,
+        "input_tokens": 383622,
+        "output_tokens": 25345,
         "cached_input_tokens": 0,
-        "calls": 99
+        "calls": 100
       },
       "Technical Reader": {
-        "input_tokens": 408742,
-        "output_tokens": 28762,
+        "input_tokens": 412765,
+        "output_tokens": 29007,
         "cached_input_tokens": 0,
-        "calls": 99
+        "calls": 100
       },
       "Trader": {
         "input_tokens": 233285,
@@ -1881,14 +1891,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T00:54:27.352419+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T00:54:34.755044+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.84,
         "reason": "Keep the existing short and leave the 3607.9916 stop unchanged. Price is below EMA21 but only 0.056% below the stop and has not reached 3601.6747 for profit review. No confirmed 2m close supports adding or reversing. Macro news is unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.9,
+        "reason": "Keep the short's trailing stop unchanged. The 2m higher-low BUY has valid invalidation at 3604.53, but nets -0.1189% to 3606.01. Price is still inside the range below VWAP and EMA21; mixed 2m/3m signals lack a fresh 5m lead."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "2m close 1796086320 stayed below VWAP/EMA21. BUY invalidation 3604.53 is valid, but room to 3606.01 is -0.1189% net. 2m bullish RSI divergence warns of a bounce, but 3m Stoch turned bearish and the 5m lead is stale. Keep the short stop at 3607.9916."
       }
     ],
     "decision": null
