@@ -18,8 +18,10 @@ def select_probe(state, setup, bars, mark, source, now_ms, utc_day):
     """(candidate, reason) using only candles closed as of this decision."""
     if source.get("market_type") != "linear_perpetual" or source.get("pair") != "XAUTUSDT":
         return None, "not_verified_xaut_perpetual"
-    if state.get("position"):
-        return None, "position_already_open"
+    held = [p for p in (state.get("position"), state.get("hedge_position")) if p]
+    if len(held) >= 2:
+        return None, "both_paper_sides_already_open"
+    occupied_sides = {p["side"] for p in held}
     if not math.isfinite(mark) or mark <= 0 or len(bars) < 21:
         return None, "invalid_mark_or_insufficient_bars"
     signal_time = setup.get("last_closed_candle")
@@ -51,6 +53,8 @@ def select_probe(state, setup, bars, mark, source, now_ms, utc_day):
         kind = candidate.get("pattern")
         if side not in ("BUY", "SELL"):
             continue
+        if ("LONG" if side == "BUY" else "SHORT") in occupied_sides:
+            continue
         price, invalid = candidate.get("price"), candidate.get("invalidation_level")
         if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (price, invalid)):
             continue
@@ -66,10 +70,13 @@ def select_probe(state, setup, bars, mark, source, now_ms, utc_day):
         trend_confirms = isinstance(ema9, (int, float)) and isinstance(ema21, (int, float)) and (ema9 > ema21 if bullish else ema9 < ema21)
         volume_confirms = vol >= 1.0
         confirmations = [name for name, ok in (("directional_candle", candle_confirms), ("ema_trend", trend_confirms), ("relative_volume", volume_confirms)) if ok]
-        if kind not in BREAKOUT | REVERSAL | FOLLOW or not confirmations:
+        # Opposite-side paper entries require two independent evidence families:
+        # a solitary EMA/candle signal must not automatically hedge positions.
+        required = 2 if held else 1
+        if kind not in BREAKOUT | REVERSAL | FOLLOW or len(confirmations) < required:
             continue
         category = "experimental_" + kind
         return {"confirmations": confirmations, "side": side, "pattern": kind, "category": category,
                 "signal_time": signal_time, "signal_price": price,
                 "relative_volume": vol, "prior_range_pct": round(range_pct, 4)}, "qualified_directional_paper_probe"
-    return None, "no_confirmed_directional_paper_probe"
+    return None, "no_opposite_side_setup_confirmed" if held else "no_confirmed_directional_paper_probe"

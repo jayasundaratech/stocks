@@ -89,11 +89,11 @@ function renderFlow(s){
    stage==='failed'?'Workflow failed — see engine status below':
    'No active agent workflow confirmed';
  bottom.append(element('span','flow-summary',result));
- const openProbe=s.position?.origin==='quantitative_paper_probe';
- if(openProbe){
+ const paperLegs=[s.position,s.hedge_position].filter(x=>x?.origin==='quantitative_paper_probe');
+ if(paperLegs.length){
    bottom.append(element('strong','flow-vote',
-     'Independent quantitative paper '+s.position.side+
-     ' opened · AI HOLD votes remain unchanged'));
+     paperLegs.map(x=>x.side).join(' + ')+
+     ' · independent paper entries; AI HOLD votes are unchanged'));
  }
  bottom.append(element('small','flow-disclaimer','Updates appear after GitHub Actions publishes each milestone; this is not a simulated live conversation or an exchange order feed.'));
  flowRoot.append(bottom);
@@ -114,8 +114,11 @@ function render(s, sourceLabel='GitHub API'){
   controls.append(refreshButton);
   head.append(controls);
   root.append(head);
-  const equity=Number(s.cash||0)+(s.position && Number.isFinite(Number(s.last_price))?
-     (s.position.side==='LONG'?1:-1)*(Number(s.last_price)-Number(s.position.entry))*Number(s.position.quantity):0);
+  const openLegs=[s.position,s.hedge_position].filter(Boolean);
+  const mark=Number(s.last_price);
+  const liveUnrealized=Number.isFinite(mark) ? openLegs.reduce((sum,p)=>
+    sum+(p.side==='LONG'?1:-1)*(mark-Number(p.entry))*Number(p.quantity),0) : 0;
+  const equity=Number(s.cash||0)+liveUnrealized;
   const stats=element('div','agent-stats');
   line(stats,'Account equity',money(equity));
   line(stats,'Net P&L',money(equity-Number(s.initial_capital||1000)));
@@ -426,14 +429,17 @@ function render(s, sourceLabel='GitHub API'){
   root.append(notes);
   if(s.error)root.append(element('p','agent-error',(stale?'Historical engine error':'Engine error (no new trade)')+': '+s.error));
   const position=element('section','agent-panel');
-  position.append(element('h3','','Open paper position'));
-  if(s.position){
-    const p=s.position;
-    const review=p.profit_review_price??p.target;
-    const trail=p.trailing_active?'Active ('+fmt(p.trailing_distance_pct??0,3)+'% distance)':'Not activated';
-    position.append(element('p','',p.side+' · Qty '+fmt(p.quantity,5)+' · Entry '+fmt(p.entry)+' · Protective stop '+fmt(p.stop)));
-    position.append(element('p','agent-meta','Early profit-protection trigger: +0.32% · Additional review at +0.60%: '+fmt(review)+' · Trailing stop: '+trail+' · No fixed take-profit exit.'));
-    if(p.trailing_active)position.append(element('p','agent-meta','Trailing protection begins after a qualifying favorable move; confirmed divergence can independently close a profitable paper trade. Stops may still slip or gap.'));
+  position.append(element('h3','','Independent open paper positions · LONG / SHORT'));
+  if(openLegs.length){
+    for(const p of openLegs){
+      const review=p.profit_review_price??p.target;
+      const trail=p.trailing_active?'Active ('+fmt(p.trailing_distance_pct??0,3)+'% distance)':'Not activated';
+      position.append(element('p','',p.side+' · Qty '+fmt(p.quantity,5)+
+        ' · Entry '+fmt(p.entry)+' · Protective stop '+fmt(p.stop)));
+      position.append(element('p','agent-meta','Side-specific trailing: '+trail+
+        ' · Profit-review only: '+fmt(review)+' · No fixed take-profit.'));
+    }
+    position.append(element('p','agent-meta','Shared portfolio risk cap 1% and gross exposure cap 5×. Each leg has independent exits.'));
   }else position.append(element('p','','No active paper position'));
   root.append(position);
   const lastReversal=s.last_exit_reversal_review;
@@ -489,8 +495,8 @@ function render(s, sourceLabel='GitHub API'){
       if(trade.opened_at)marks.push({time:Math.floor(Number(trade.opened_at)/120000)*120,position:trade.side==='LONG'?'belowBar':'aboveBar',color:'#eebc65',shape:trade.side==='LONG'?'arrowUp':'arrowDown',text:'OPEN '+trade.side});
       if(trade.closed_at)marks.push({time:Math.floor(Number(trade.closed_at)/120000)*120,position:'aboveBar',color:'#c994f5',shape:'circle',text:'CLOSE'});
     }
-    if(s.position?.opened_at){
-      const pos=s.position;
+    for(const pos of openLegs){
+      if(!pos.opened_at)continue;
       marks.push({time:Math.floor(Number(pos.opened_at)/120000)*120,
         position:pos.side==='LONG'?'belowBar':'aboveBar',
         color:'#6eb8ff',shape:pos.side==='LONG'?'arrowUp':'arrowDown',
