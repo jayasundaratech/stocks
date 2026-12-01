@@ -434,6 +434,16 @@ def available_position_slot(state, side):
     return next((slot for slot in POSITION_SLOTS if not state.get(slot)), None)
 
 
+def choose_ai_close_slot(state, requested_side):
+    """Never guess a CLOSE side when both independently managed legs are open."""
+    opened = active_positions(state)
+    if len(opened) == 1:
+        return opened[0][0]
+    if len(opened) == 2 and requested_side in ("LONG", "SHORT"):
+        return next((slot for slot, pos in opened if pos["side"] == requested_side), None)
+    return None
+
+
 def unrealized(position, mark):
     if not position:
         return 0.0
@@ -1046,11 +1056,7 @@ def main():
         active = active_positions(s)
         if active and action == "CLOSE" and messages[-1]["confidence"] >= .65:
             requested_side = messages[-1].get("close_side")
-            if len(active) == 1:
-                closing_slot = active[0][0]
-            else:
-                closing_slot = next(
-                    (slot for slot, pos in active if pos["side"] == requested_side), None)
+            closing_slot = choose_ai_close_slot(s, requested_side)
             if closing_slot is not None:
                 exit_position(s, mark, last["time"], "ai_close", slot=closing_slot)
                 outcome = "closed"
