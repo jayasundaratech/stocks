@@ -19,6 +19,7 @@ from patterns import analyze_setups, audit_unreviewed_closed_candles
 from opportunity_audit import record_review, evaluate_matured_reviews
 from entry_gate import should_review_with_ai, append_scan
 from paper_probe import select_probe
+from market_structure import structure_snapshot, trend_runner_distance
 from research_learning import cached_research, audit_pattern_hypotheses, compact_role_brief, METHOD_REFERENCES
 from exit_signals import confirmed_reversal_exit
 from historical_patterns import study_historical_sequences
@@ -549,7 +550,10 @@ def process_stops(s, minutes):
             if (long and peak >= review) or (not long and peak <= review):
                 pos.setdefault("profit_review_at", bar["time"])
             if pos.get("trailing_active"):
-                distance = trailing_distance(minutes[max(0, i-15):i+1])
+                history = minutes[max(0,i-35):i+1]
+                distance = trailing_distance(history)
+                if pos.get("strategy_version") == "structure_v2":
+                    distance = trend_runner_distance(history, pos["side"], distance)
                 proposed = peak * (1 - distance if long else 1 + distance)
                 buffer = pos["entry"] * (2 * FEE + 2 * SLIPPAGE + 0.0001)
                 break_even = pos["entry"] + buffer if long else pos["entry"] - buffer
@@ -569,7 +573,8 @@ def loss_lock(s, mark):
     return equity(s, mark) <= float(s["day_start_equity"]) * (1 - DAY_LIMIT)
 
 
-def enter_position(s, side, price, when, risk_fraction=RISK, slot=None):
+def enter_position(s, side, price, when, risk_fraction=RISK, slot=None,
+                   stop_override=None, structure_plan=None):
     """Open BUY/LONG or SELL/SHORT only in an unoccupied side-specific slot.
 
     Existing shared portfolio risk <=1% of current equity and combined gross
@@ -585,6 +590,17 @@ def enter_position(s, side, price, when, risk_fraction=RISK, slot=None):
     stop_pct = 0.003
     entry = price * (1 + SLIPPAGE if direction == 1 else 1 - SLIPPAGE)
     stop = price * (1 - stop_pct if direction == 1 else 1 + stop_pct)
+    if stop_override is not None:
+        if not isinstance(stop_override,(int,float)) or not math.isfinite(stop_override):
+            return False
+        # A structural stop must be outside normal noise but never create
+        # an unlimited-risk paper leg; quantity is resized to the same budget.
+        actual_pct = abs(stop_override / price - 1) * 100
+        if not (0.27 <= actual_pct <= 0.85):
+            return False
+        if not (stop_override < price if direction == 1 else stop_override > price):
+            return False
+        stop = stop_override
     review_price = entry * (1 + PROFIT_REVIEW_PCT if direction == 1 else 1 - PROFIT_REVIEW_PCT)
     one_unit_loss = abs(entry - stop) + price * (2 * FEE + SLIPPAGE)
     used_notional = sum(pos["entry"] * pos["quantity"] for _, pos in active_positions(s))
@@ -605,6 +621,9 @@ def enter_position(s, side, price, when, risk_fraction=RISK, slot=None):
                "trailing_active": False, "best_price": entry,
                "opened_at": when, "entry_fee": round(cost, 6),
                "position_slot": slot}
+    if stop_override is not None:
+        s[slot]["strategy_version"] = "structure_v2"
+        s[slot]["entry_structure"] = structure_plan or {}
     return True
 
 def open_paper_probe(state, candidate, mark, when, now):
@@ -615,7 +634,9 @@ def open_paper_probe(state, candidate, mark, when, now):
     if slot is None:
         return False
     if not enter_position(state, candidate["side"], mark, when,
-                          risk_fraction=0.0025, slot=slot):
+                          risk_fraction=0.0025, slot=slot,
+                          stop_override=candidate.get("initial_stop"),
+                          structure_plan=candidate.get("source_structure")):
         return False
     utc_day = now[:10]
     state["paper_probe_count_today"] = (
@@ -731,6 +752,7 @@ def main():
                   "candle_time": candle_time}
         setup_review = analyze_setups(minutes, two)
         s["latest_setup_review"] = setup_review
+        s["live_structure"] = structure_snapshot(two, mark)
         s["entry_signal_audit"] = {
             "at": now, "signal_candle": setup_review.get("last_closed_candle"),
             "candidates": [{"pattern": c["pattern"], "side": c["side"],
@@ -918,6 +940,8 @@ def main():
                 "last_deterministic_reversal_review": s.get("last_exit_reversal_review"),
             }
         context_base = {"symbol": "XAUTUSDT", "timeframe": "2m",
+                        "confirmed_two_minute_support_resistance": s.get("live_structure"),
+                        "structure_note": "Confirmed pivots are potential barriers, not fixed targets. Keep runners only while closed price and trend structure support them. Never assume a breakout must hold.",
                         "position_exit_risk": exit_risk,
                         "market_source": provenance["provider"],
                         "market_type": provenance["market_type"],
@@ -1072,7 +1096,10 @@ def main():
             else:
                 outcome = ("opened" if enter_position(
                     s, action, mark, last["time"], risk_fraction=0.0025,
-                    slot=opened_slot) else "rejected_size")
+                    slot=opened_slot,
+                    stop_override=paper_probe.get("initial_stop"),
+                    structure_plan=paper_probe.get("source_structure"))
+                    else "rejected_size")
                 if outcome != "opened":
                     opened_slot = None
         else:
