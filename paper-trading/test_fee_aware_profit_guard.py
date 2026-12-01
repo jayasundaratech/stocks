@@ -64,6 +64,21 @@ class FeeAwareProfitGuardTests(unittest.TestCase):
         self.assertFalse(s["position"]["trailing_active"])
         self.assertEqual(s["position"]["stop"],3645.41353)
 
+    def test_stop_exit_blocks_immediate_reversal_in_same_bar(self):
+        s=self.screenshot_position(enabled=False)
+        # Reproduce Dec 1: SHORT stops, then old code opened BUY at same time.
+        process_stops(s,[{"time":120000,"open":3646.0,"high":3648.0,
+                          "low":3644.8,"close":3647.0,"volume":6}])
+        self.assertEqual(s["trades"][-1]["reason"],"stop_loss")
+        self.assertEqual(s["last_stop_exit"]["at_ms"],120000)
+        self.assertFalse(enter_position(s,"BUY",3647.0,120000,
+                                        risk_fraction=.0025))
+        self.assertFalse(enter_position(s,"BUY",3647.0,300000,
+                                        risk_fraction=.0025))
+        self.assertTrue(enter_position(s,"BUY",3647.0,360000,
+                                       risk_fraction=.0025))
+        self.assertEqual(s["position"]["side"],"LONG")
+
     def test_new_long_protects_favorable_reversal_without_closing_early(self):
         s=fresh_state()
         self.assertTrue(enter_position(s,"BUY",100,60000,risk_fraction=.0025))
