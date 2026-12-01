@@ -137,7 +137,10 @@ export function createPaperPositionOverlay({chart, candles, mount}) {
     pnl.classList.toggle('paper-pnl-profit',view.live && view.currentNet>=0);
     pnl.classList.toggle('paper-pnl-loss',view.live && view.currentNet<0);
     const moneySigned=value=>value===null ? '—' :
-      (value>=0?'+':'−')+'
+      (value>=0?'+':'−')+'$'+textNumber(Math.abs(value));
+    prices.textContent='ENTRY '+textNumber(view.entry,3)+
+      '  ·  STOP '+textNumber(view.stop,3)+' ('+moneySigned(view.stopNet)+' est)' +
+      '  ·  REVIEW '+textNumber(view.review,3)+' ('+moneySigned(view.reviewNet)+' est; no auto take-profit)';
     status.textContent=view.label+
       (view.live?' · projected after simulated fees/slippage':' · levels from last saved paper trade')+
       (view.isTrailing?' · TRAILING STOP ACTIVE':'')+
