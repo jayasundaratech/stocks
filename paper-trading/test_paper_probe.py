@@ -101,7 +101,7 @@ class PaperProbeTests(unittest.TestCase):
         state["last_paper_probe_at_ms"] = 0
         state["position"] = {"side": "SHORT"}
         self.assertEqual(select_probe(state, review, bars, mark, venue,
-                                      now_ms, self.day)[1], "position_already_open")
+                                      now_ms, self.day)[1], "no_opposite_side_setup_confirmed")
 
 
 if __name__ == "__main__":
