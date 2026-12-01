@@ -2146,15 +2146,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1659577,
-    "output_tokens": 130131,
+    "input_tokens": 1668083,
+    "output_tokens": 130655,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 565,
+    "calls": 567,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1486,
         "output_tokens": 134,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4180,
+        "output_tokens": 188,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4326,
+        "output_tokens": 336,
         "cached_input_tokens": 0
       }
     },
@@ -2166,16 +2176,16 @@
         "calls": 139
       },
       "Market Finder": {
-        "input_tokens": 534022,
-        "output_tokens": 33866,
+        "input_tokens": 538202,
+        "output_tokens": 34054,
         "cached_input_tokens": 0,
-        "calls": 138
+        "calls": 139
       },
       "Technical Reader": {
-        "input_tokens": 569505,
-        "output_tokens": 40070,
+        "input_tokens": 573831,
+        "output_tokens": 40406,
         "cached_input_tokens": 0,
-        "calls": 138
+        "calls": 139
       },
       "Trader": {
         "input_tokens": 340736,
@@ -2215,14 +2225,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T02:14:29.904407+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T02:14:37.930541+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.84,
         "reason": "Keep the existing short: price < EMA9 < EMA21 and RSI is 38.91. The 0.405% gross gain clears 0.12% costs but is below the 0.60% review threshold. No confirmed reversal or fresh add setup is shown. Cached macro headlines are unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "Hold the short. The higher-low BUY has valid invalidation but 0.477x volume and -0.1077% net room to the nearest level. Price is below both EMAs and VWAP; the 5m bullish cross lacks 2m/3m follow-through, and the downside break lacks volume for a fresh SELL."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.85,
+        "reason": "Keep short and stop: price below EMAs/VWAP and prior low. BUY invalidation valid, but 0.477x volume and -0.108% net to first level reject entry. 2/3m bullish divergence, 5m bull cross and 30m oversold warn of a bounce; 2m/15m bear crosses temper it."
       }
     ],
     "decision": null
