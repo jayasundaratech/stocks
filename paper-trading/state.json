@@ -2446,15 +2446,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1976027,
-    "output_tokens": 154490,
+    "input_tokens": 1985704,
+    "output_tokens": 155099,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 661,
+    "calls": 663,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1848,
         "output_tokens": 208,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4735,
+        "output_tokens": 277,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4942,
+        "output_tokens": 332,
         "cached_input_tokens": 0
       }
     },
@@ -2466,16 +2476,16 @@
         "calls": 163
       },
       "Market Finder": {
-        "input_tokens": 634662,
-        "output_tokens": 39976,
+        "input_tokens": 639397,
+        "output_tokens": 40253,
         "cached_input_tokens": 0,
-        "calls": 162
+        "calls": 163
       },
       "Technical Reader": {
-        "input_tokens": 674694,
-        "output_tokens": 47750,
+        "input_tokens": 679636,
+        "output_tokens": 48082,
         "cached_input_tokens": 0,
-        "calls": 162
+        "calls": 163
       },
       "Trader": {
         "input_tokens": 412495,
@@ -2515,14 +2525,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T03:16:33.356709+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T03:16:44.038405+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.85,
         "reason": "Keep the paper short unchanged. Price is between EMA9 and EMA21, and the last review found no confirmed 2m reversal. The stop is intact, trailing is inactive, and estimated net P&L if closed is -0.2109%."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.82,
+        "reason": "Keep the paper short and its 3621.25 stop. The 2m close fell below EMA9 but held EMA21 and VWAP inside the prior range. No confirmed breakout or capitulation-wick reversal; the fresh 5m bullish cross lacks closed 2m/3m confirmation."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.78,
+        "reason": "Keep the short; don't add. At 1796094960 the 2m closed down on 2.12x volume, with no 2m/3m bullish follow-through to the 5m cross. The 15m bullish divergence warrants caution, not a close. MFE is 0%; est. net is -0.21%. Keep the 3621.2513 stop."
       }
     ],
     "decision": null
