@@ -675,7 +675,8 @@ def main():
     try:
         minutes, provenance = get_minutes()
         s["market_source"] = provenance
-        validate_open_position_market(s.get("position"), provenance)
+        for _, open_leg in active_positions(s):
+            validate_open_position_market(open_leg, provenance)
         last = minutes[-1]
         mark = last["close"]
         s["last_price"] = mark
@@ -684,8 +685,8 @@ def main():
         start_day(s, mark)
         s["last_run"], s["error"] = now, None
         if loss_lock(s, mark):
-            if s.get("position"):
-                exit_position(s, mark, last["time"], "daily_loss_halt")
+            for slot, _ in active_positions(s):
+                exit_position(s, mark, last["time"], "daily_loss_halt", slot=slot)
             s["status"] = "daily_loss_halt"
             return
         two = make_two_minute(minutes)
@@ -755,7 +756,7 @@ def main():
         s["historical_pattern_archive"] = long_history.pop("archive", [])
         s["historical_pattern_matches"] = long_history
         eligible, selection_reason = should_review_with_ai(
-            setup_review, oscillators, s.get("position"),
+            setup_review, oscillators, bool(active_positions(s)),
             s.get("last_ai_review_at"), utcnow())
         append_scan(s, utcnow(), candle_time, eligible, selection_reason, setup_review)
         # Every closed 2m candle receives an independent reversal EXIT review,
