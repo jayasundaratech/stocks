@@ -97,6 +97,8 @@ class DualDirectionTests(unittest.TestCase):
             price=100 - .007*i
             bars.append({"time":base+i*120000,"open":price,"close":price,
                          "high":price+.25,"low":price-.25,"volume":50})
+        bars[10]["low"]=97.4  # prior confirmed downside support
+        bars[12]["high"]=101.0  # prior confirmed counter-side resistance
         bars[-1].update({"open":100,"close":99,"high":100.06,"low":98.94})
         setup={"last_closed_candle":bars[-1]["time"],"ema9":99.5,"ema21":99.9,
                "candidates":[{"side":"SELL","pattern":"bearish_volume_breakdown",
