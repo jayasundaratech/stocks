@@ -2683,15 +2683,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2309467,
-    "output_tokens": 184000,
+    "input_tokens": 2319054,
+    "output_tokens": 184830,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 749,
+    "calls": 751,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1847,
         "output_tokens": 273,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4690,
+        "output_tokens": 362,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4897,
+        "output_tokens": 468,
         "cached_input_tokens": 0
       }
     },
@@ -2703,16 +2713,16 @@
         "calls": 185
       },
       "Market Finder": {
-        "input_tokens": 739362,
-        "output_tokens": 47533,
+        "input_tokens": 744052,
+        "output_tokens": 47895,
         "cached_input_tokens": 0,
-        "calls": 184
+        "calls": 185
       },
       "Technical Reader": {
-        "input_tokens": 783948,
-        "output_tokens": 55699,
+        "input_tokens": 788845,
+        "output_tokens": 56167,
         "cached_input_tokens": 0,
-        "calls": 184
+        "calls": 185
       },
       "Trader": {
         "input_tokens": 491531,
@@ -2752,14 +2762,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T04:02:31.028940+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T04:02:40.254856+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.88,
         "reason": "Keep the existing LONG and its 3631.5224 trailing stop unchanged. Price is above the stop, and the last review found no confirmed 2m reversal. RSI 81.13 alone is not an exit signal; 3639.7417 is a review level, not a target."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.88,
+        "reason": "Keep LONG with trail at 3631.5224. Bullish HH/HL and 3.43x volume confirm the breakout, but the fresh BUY at 3637.59 (invalidation 3636.17) lacks a reward level to justify 0.12% costs and a 0.30% stop. No closed 2m reversal or capitulation wick."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "Keep long; trail 3631.52. Retains 0.5405% of 0.574% peak. High-volume HH/HL above EMAs/VWAP; 2m/3m firm, 15m/30m RSI rising. No confirmed reversal or divergence; stale 5m bear cross unfollowed. No add: no target to assess reward after costs."
       }
     ],
     "decision": null
