@@ -79,7 +79,9 @@ def select_probe(state, setup, bars, mark, source, now_ms, utc_day):
         confirmations = [name for name, ok in (("directional_candle", candle_confirms), ("ema_trend", trend_confirms), ("relative_volume", volume_confirms)) if ok]
         # Opposite-side paper entries require two independent evidence families:
         # a solitary EMA/candle signal must not automatically hedge positions.
-        required = 2 if held else 1
+        # Two independent evidence families are required on both flat-account
+        # entries and opposite-side legs; one candle shape alone is not an edge.
+        required = 2
         if kind not in BREAKOUT | REVERSAL | FOLLOW or len(confirmations) < required:
             continue
         plan, plan_reason = plan_structural_entry(candidate, bars, mark, vol)
