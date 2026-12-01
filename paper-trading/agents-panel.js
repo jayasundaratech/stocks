@@ -99,6 +99,9 @@ function renderFlow(s){
  flowRoot.append(bottom);
 }
 function render(s, sourceLabel='GitHub API'){
+  // Ledger is authoritative; live candles only reprice a confirmed paper position.
+  window.__xautLatestPaperAccount=s;
+  if(typeof window.__xautApplyPaperState==='function')window.__xautApplyPaperState(s);
   renderFlow(s);
   root.replaceChildren();
   const head=element('div','agent-heading');
@@ -483,10 +486,18 @@ function render(s, sourceLabel='GitHub API'){
   if(window.__xautScalpCandles && typeof window.__xautScalpCandles.setMarkers==='function'){
     const marks=[];
     for(const trade of (s.trades||[]).slice(-30)){
-      if(trade.opened_at)marks.push({time:Math.floor(Number(trade.opened_at)/1000),position:trade.side==='LONG'?'belowBar':'aboveBar',color:'#eebc65',shape:trade.side==='LONG'?'arrowUp':'arrowDown',text:'OPEN '+trade.side});
-      if(trade.closed_at)marks.push({time:Math.floor(Number(trade.closed_at)/1000),position:'aboveBar',color:'#c994f5',shape:'circle',text:'CLOSE'});
+      if(trade.opened_at)marks.push({time:Math.floor(Number(trade.opened_at)/120000)*120,position:trade.side==='LONG'?'belowBar':'aboveBar',color:'#eebc65',shape:trade.side==='LONG'?'arrowUp':'arrowDown',text:'OPEN '+trade.side});
+      if(trade.closed_at)marks.push({time:Math.floor(Number(trade.closed_at)/120000)*120,position:'aboveBar',color:'#c994f5',shape:'circle',text:'CLOSE'});
     }
-    // 2-minute chart needs exact aligned time; omit markers on unavailable/odd minute bars.
+    if(s.position?.opened_at){
+      const pos=s.position;
+      marks.push({time:Math.floor(Number(pos.opened_at)/120000)*120,
+        position:pos.side==='LONG'?'belowBar':'aboveBar',
+        color:'#6eb8ff',shape:pos.side==='LONG'?'arrowUp':'arrowDown',
+        text:'OPEN PAPER '+pos.side});
+    }
+    // Map odd-minute fills onto their containing two-minute chart bar.
+    // Exact prices and timestamps remain in the paper ledger.
     const available=new Set((window.__xautScalpTimes||[]));
     window.__xautScalpCandles.setMarkers(marks.filter(x=>available.has(x.time)).sort((a,b)=>a.time-b.time));
   }
