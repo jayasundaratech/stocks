@@ -2285,15 +2285,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1785809,
-    "output_tokens": 139921,
+    "input_tokens": 1793607,
+    "output_tokens": 140334,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 605,
+    "calls": 607,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1624,
         "output_tokens": 126,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3789,
+        "output_tokens": 187,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4009,
+        "output_tokens": 226,
         "cached_input_tokens": 0
       }
     },
@@ -2305,16 +2315,16 @@
         "calls": 149
       },
       "Market Finder": {
-        "input_tokens": 574889,
-        "output_tokens": 36401,
+        "input_tokens": 578678,
+        "output_tokens": 36588,
         "cached_input_tokens": 0,
-        "calls": 148
+        "calls": 149
       },
       "Technical Reader": {
-        "input_tokens": 611906,
-        "output_tokens": 43262,
+        "input_tokens": 615915,
+        "output_tokens": 43488,
         "cached_input_tokens": 0,
-        "calls": 148
+        "calls": 149
       },
       "Trader": {
         "input_tokens": 368514,
@@ -2354,14 +2364,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T02:42:28.345786+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T02:42:36.085040+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.86,
         "reason": "Keep the long and leave the 3596.5379 stop unchanged. Price > EMA9 > EMA21, and the last review found no confirmed bearish divergence. Peak gain of 0.1557% missed the 0.32% trailing trigger; closing now nets an estimated -0.0358%."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.8,
+        "reason": "Keep the paper long; no add or short. Bullish structure holds above VWAP, but the latest 2m candle closed lower on 1.01x relative volume with a bearish Stoch RSI cross. No fresh setup or confirmed reversal; trailing is inactive and net exit is -0.0358%."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.79,
+        "reason": "Hold the long with the existing stop. The 02:40 UTC 2m bearish cross lacks confirmed bearish divergence or a price reversal; price remains above EMA9 and VWAP. Move fell from +0.1557% to +0.0842%; trailing is inactive and closing nets an estimated -0.0358%."
       }
     ],
     "decision": null
