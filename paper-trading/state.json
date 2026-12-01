@@ -2694,15 +2694,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2338945,
-    "output_tokens": 187056,
+    "input_tokens": 2348296,
+    "output_tokens": 187832,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 757,
+    "calls": 759,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1668,
         "output_tokens": 341,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4572,
+        "output_tokens": 452,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4779,
+        "output_tokens": 324,
         "cached_input_tokens": 0
       }
     },
@@ -2714,16 +2724,16 @@
         "calls": 187
       },
       "Market Finder": {
-        "input_tokens": 748651,
-        "output_tokens": 48165,
+        "input_tokens": 753223,
+        "output_tokens": 48617,
         "cached_input_tokens": 0,
-        "calls": 186
+        "calls": 187
       },
       "Technical Reader": {
-        "input_tokens": 793651,
-        "output_tokens": 56606,
+        "input_tokens": 798430,
+        "output_tokens": 56930,
         "cached_input_tokens": 0,
-        "calls": 186
+        "calls": 187
       },
       "Trader": {
         "input_tokens": 498501,
@@ -2763,14 +2773,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T04:06:32.099297+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T04:06:48.051691+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.84,
         "reason": "Price is above EMA9 and EMA21, but the snapshot shows neither a completed pullback reclaim nor a break above a prior high. Upside is unverified against the 0.42% modeled stop loss including roundtrip costs."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.91,
+        "reason": "Only fresh setup: SELL exhaustion. The 2m close broke 3633.96 on 1.60x volume, but broader HH/HL persists. Invalidation at 3638.80 is valid; the move to 3629.02 nets -0.0242% after costs. No fresh BUY trigger."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.91,
+        "reason": "The 3m bearish cross and 1.60× 2m volume show cooling, but price still holds above the prior 20m high in a higher-high/higher-low structure. The short's 3638.80 invalidation is valid; the move to 3629.02 nets −0.0242% after costs."
       }
     ],
     "decision": null
