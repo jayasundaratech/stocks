@@ -1795,13 +1795,13 @@
     }
   ],
   "last_cycle_candle": 1796086080000,
-  "last_processed_minute": 1796086140000,
+  "last_processed_minute": 1796086260000,
   "cycles_today": 25,
   "day": "2026-12-01",
   "day_start_equity": 1001.172003,
-  "status": "hold_or_consensus_rejected",
-  "last_run": "2026-12-01T00:50:34.321138+00:00",
-  "last_price": 3605.32,
+  "status": "analysis_in_progress",
+  "last_run": "2026-12-01T00:52:22.509755+00:00",
+  "last_price": 3604.41,
   "error": null,
   "configuration": {
     "leverage": 5,
@@ -1812,39 +1812,24 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1165093,
-    "output_tokens": 93236,
+    "input_tokens": 1166601,
+    "output_tokens": 93404,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 404,
+    "calls": 405,
     "last_cycle_by_agent": {
       "Analyst": {
-        "input_tokens": 1507,
-        "output_tokens": 110,
-        "cached_input_tokens": 0
-      },
-      "Market Finder": {
-        "input_tokens": 3549,
-        "output_tokens": 196,
-        "cached_input_tokens": 0
-      },
-      "Technical Reader": {
-        "input_tokens": 3893,
-        "output_tokens": 365,
-        "cached_input_tokens": 0
-      },
-      "Trader": {
-        "input_tokens": 2697,
-        "output_tokens": 293,
+        "input_tokens": 1508,
+        "output_tokens": 168,
         "cached_input_tokens": 0
       }
     },
     "by_agent": {
       "Analyst": {
-        "input_tokens": 138324,
-        "output_tokens": 16198,
+        "input_tokens": 139832,
+        "output_tokens": 16366,
         "cached_input_tokens": 0,
-        "calls": 98
+        "calls": 99
       },
       "Market Finder": {
         "input_tokens": 376147,
@@ -1880,14 +1865,14 @@
     "provider": "gate_futures",
     "market_type": "linear_perpetual",
     "pair": "XAUTUSDT",
-    "price": 3605.32,
-    "timestamp": 1796086140000,
+    "price": 3604.41,
+    "timestamp": 1796086260000,
     "validated_sources": [
       "gate_futures",
       "gate"
     ],
     "available_sources": 2,
-    "checked_at": 1796086234321,
+    "checked_at": 1796086342509,
     "fallback_errors": {
       "bybit": "HTTP Error 403: Forbidden",
       "binance": "HTTP Error 451: "
@@ -1896,47 +1881,52 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T00:50:52.810463+00:00",
-    "stage": "completed",
+    "updated_at": "2026-12-01T00:52:28.825723+00:00",
+    "stage": "market_finder_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.86,
-        "reason": "Maintain the paper short and keep the trailing stop at 3607.9916. Price is below both EMAs, with EMA9 below EMA21. The 0.499% gross gain is below the 0.6% review threshold. No verified macro update."
-      },
-      {
-        "agent": "Market Finder",
-        "stance": "HOLD",
-        "confidence": 0.8,
-        "reason": "Keep the short and its 3607.99 trailing stop. Price closed below VWAP and both EMAs, but remains in range on 0.58x volume. No confirmed breakout or wick reversal has verified trade levels. The 5m lead is stale; the 2m and 3m crosses conflict."
-      },
-      {
-        "agent": "Technical Reader",
-        "stance": "HOLD",
-        "confidence": 0.85,
-        "reason": "Keep short; stop 3607.99. At 1796086080000, 2m crossed bearish below VWAP/EMAs, but 0.58x volume, no range break and a 3m bull cross argue against adding. Range low 3602.30 is 0.084% away vs 0.12% costs. 5m lead at 1796085300000 is stale."
-      },
-      {
-        "agent": "Trader",
-        "stance": "HOLD",
-        "confidence": 0.86,
-        "reason": "Keep the short and trail at 3607.9916. Price is below VWAP/EMAs, but 0.58x volume, a 3m bullish cross and no verified setup argue against adding. The first 5m bullish lead failed; 7/10 archive matches fell at 15m, but one reversed up by 30m."
+        "reason": "Maintain the paper short and keep the 3607.9916 stop. Price (3604.41) is below EMA9 and EMA21 but has not reached the 3601.6747 profit-review level. The snapshot does not justify adding, and cached headlines are unverified."
       }
     ],
-    "decision": "HOLD"
+    "decision": null
   },
   "latest_setup_review": {
     "timeframe": "2m",
-    "last_closed_candle": 1796086080000,
-    "ema9": 3606.29,
-    "ema21": 3607.9021,
-    "utc_day_vwap": 3607.1652,
-    "upper_wick_fraction": 0.093,
-    "lower_wick_fraction": 0.16,
-    "relative_volume": 0.579,
+    "last_closed_candle": 1796086200000,
+    "ema9": 3605.914,
+    "ema21": 3607.5847,
+    "utc_day_vwap": 3607.0782,
+    "upper_wick_fraction": 0.981,
+    "lower_wick_fraction": 0.0,
+    "relative_volume": 1.302,
     "structure": "higher_highs_higher_lows",
-    "candidates": [],
+    "candidates": [
+      {
+        "pattern": "bearish_vwap_rejection",
+        "side": "SELL",
+        "time": 1796086200000,
+        "price": 3604.41,
+        "reference_level": 3607.0782,
+        "invalidation_level": 3606.01,
+        "relative_volume": 1.302,
+        "evidence": "Closed bearish 2m candle rejected UTC-day VWAP with upper wick",
+        "status": "review_only"
+      },
+      {
+        "pattern": "bearish_ema_pullback",
+        "side": "SELL",
+        "time": 1796086200000,
+        "price": 3604.41,
+        "reference_level": 3605.914,
+        "invalidation_level": 3606.01,
+        "relative_volume": 1.302,
+        "evidence": "Closed bearish 2m candle rejected EMA9/21 area",
+        "status": "review_only"
+      }
+    ],
     "note": "Candidates for AI review only; no guaranteed entry or automatic execution"
   },
   "latest_oscillators": {
@@ -1944,18 +1934,15 @@
       "timeframe": "2m",
       "status": "ok",
       "source": "gate_futures (aggregated 1m)",
-      "last_closed_candle": 1796086080000,
+      "last_closed_candle": 1796086200000,
       "candles": 249,
-      "rsi14": 39.89,
-      "rsi_previous": 43.82,
-      "stoch_k": 88.14,
-      "stoch_d": 94.54,
-      "stoch_k_previous": 97.73,
-      "stoch_d_previous": 87.38,
+      "rsi14": 38.01,
+      "rsi_previous": 39.89,
+      "stoch_k": 76.22,
+      "stoch_d": 87.37,
+      "stoch_k_previous": 88.14,
+      "stoch_d_previous": 94.54,
       "signals": [
-        "stoch_rsi_overbought",
-        "stoch_bearish_cross",
-        "stoch_bearish_cross_near_overbought",
         "bullish_rsi_divergence",
         "bearish_stoch_rsi_divergence"
       ],
@@ -1988,17 +1975,16 @@
       "timeframe": "3m",
       "status": "ok",
       "source": "gate_futures (aggregated 1m)",
-      "last_closed_candle": 1796085900000,
-      "candles": 165,
-      "rsi14": 39.98,
-      "rsi_previous": 37.44,
-      "stoch_k": 99.56,
-      "stoch_d": 93.17,
-      "stoch_k_previous": 89.75,
-      "stoch_d_previous": 90.05,
+      "last_closed_candle": 1796086080000,
+      "candles": 166,
+      "rsi14": 36.81,
+      "rsi_previous": 39.98,
+      "stoch_k": 95.29,
+      "stoch_d": 94.87,
+      "stoch_k_previous": 99.56,
+      "stoch_d_previous": 93.17,
       "signals": [
         "stoch_rsi_overbought",
-        "stoch_bullish_cross",
         "bullish_rsi_divergence",
         "bullish_stoch_rsi_divergence"
       ],
@@ -2102,12 +2088,12 @@
       "15m",
       "30m"
     ],
-    "as_of": 1796086200000,
-    "latest_lead_age_minutes": 15,
+    "as_of": 1796086320000,
+    "latest_lead_age_minutes": 17,
     "latest_lead_actionable_now": false,
     "history_sizes": {
       "2m": 218,
-      "3m": 134,
+      "3m": 135,
       "5m": 68,
       "15m": 88,
       "30m": 88
@@ -14256,29 +14242,13 @@
   },
   "unreviewed_2m_signal_audit": {
     "status": "ok",
-    "reviewed_since_candle": 1796085960000,
+    "reviewed_since_candle": 1796086080000,
     "audited_candles": 0,
     "count": 0,
     "candidates": [],
     "note": "Retrospective screening only. Historic orders are prohibited."
   },
   "unreviewed_2m_audit_history": [
-    {
-      "run_at": "2026-12-01T00:12:23.310143+00:00",
-      "status": "ok",
-      "audited_candles": 1,
-      "candidate_count": 1,
-      "sample": [
-        {
-          "time": 1796083680000,
-          "pattern": "bearish_lower_high_continuation",
-          "side": "SELL",
-          "price": 3605.58,
-          "source": "historical_closed_candle",
-          "reason": "No AI entry review was recorded for this candle; not an executed trade"
-        }
-      ]
-    },
     {
       "run_at": "2026-12-01T00:14:23.312575+00:00",
       "status": "ok",
@@ -14411,37 +14381,34 @@
       "audited_candles": 0,
       "candidate_count": 0,
       "sample": []
+    },
+    {
+      "run_at": "2026-12-01T00:52:22.509755+00:00",
+      "status": "ok",
+      "audited_candles": 0,
+      "candidate_count": 0,
+      "sample": []
     }
   ],
   "entry_signal_audit": {
-    "at": "2026-12-01T00:50:34.321138+00:00",
-    "signal_candle": 1796086080000,
-    "candidates": [],
-    "review": "hold_or_consensus_rejected",
-    "reason": "No confirmed current-candle setup; Trader chose HOLD.",
-    "agent_votes": [
+    "at": "2026-12-01T00:52:22.509755+00:00",
+    "signal_candle": 1796086200000,
+    "candidates": [
       {
-        "agent": "Analyst",
-        "stance": "HOLD",
-        "confidence": 0.86
+        "pattern": "bearish_vwap_rejection",
+        "side": "SELL",
+        "price": 3604.41,
+        "relative_volume": 1.302
       },
       {
-        "agent": "Market Finder",
-        "stance": "HOLD",
-        "confidence": 0.8
-      },
-      {
-        "agent": "Technical Reader",
-        "stance": "HOLD",
-        "confidence": 0.85
-      },
-      {
-        "agent": "Trader",
-        "stance": "HOLD",
-        "confidence": 0.86
+        "pattern": "bearish_ema_pullback",
+        "side": "SELL",
+        "price": 3604.41,
+        "relative_volume": 1.302
       }
     ],
-    "technical_supporters": []
+    "review": "pending_agent_consensus",
+    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
   },
   "entry_audit_history": [
     {
@@ -18999,6 +18966,12 @@
               "after_estimated_costs_pct": 0.015,
               "fixed_protective_stop_touched": false,
               "evaluation_only": true
+            },
+            "15m": {
+              "directional_mark_pct": 0.0554,
+              "after_estimated_costs_pct": -0.0646,
+              "fixed_protective_stop_touched": false,
+              "evaluation_only": true
             }
           }
         },
@@ -19012,6 +18985,12 @@
             "5m": {
               "directional_mark_pct": 0.135,
               "after_estimated_costs_pct": 0.015,
+              "fixed_protective_stop_touched": false,
+              "evaluation_only": true
+            },
+            "15m": {
+              "directional_mark_pct": 0.0554,
+              "after_estimated_costs_pct": -0.0646,
               "fixed_protective_stop_touched": false,
               "evaluation_only": true
             }
@@ -19190,7 +19169,14 @@
           "reference_price": 3606.72,
           "relative_volume": 0.303,
           "invalidation": 3607.56,
-          "future_observations": {}
+          "future_observations": {
+            "5m": {
+              "directional_mark_pct": 0.041,
+              "after_estimated_costs_pct": -0.079,
+              "fixed_protective_stop_touched": false,
+              "evaluation_only": true
+            }
+          }
         }
       ],
       "agent_votes": [
@@ -19280,34 +19266,27 @@
       "reason": "No confirmed current-candle setup; Trader chose HOLD."
     }
   ],
-  "last_scan_candle": 1796086080000,
-  "last_scanned_at": "2026-12-01T00:50:38.099159+00:00",
+  "last_scan_candle": 1796086200000,
+  "last_scanned_at": "2026-12-01T00:52:26.229022+00:00",
   "last_scanner_decision": {
-    "at": "2026-12-01T00:50:38.099159+00:00",
-    "candle_time": 1796086080000,
+    "at": "2026-12-01T00:52:26.229022+00:00",
+    "candle_time": 1796086200000,
     "agents_called": true,
     "reason": "active_position_requires_ai_review",
-    "patterns": []
+    "patterns": [
+      {
+        "pattern": "bearish_vwap_rejection",
+        "side": "SELL",
+        "relative_volume": 1.302
+      },
+      {
+        "pattern": "bearish_ema_pullback",
+        "side": "SELL",
+        "relative_volume": 1.302
+      }
+    ]
   },
   "scanner_history": [
-    {
-      "at": "2026-11-30T20:50:47.601238+00:00",
-      "candle_time": 1796071680000,
-      "agents_called": false,
-      "reason": "AI_daily_budget_exhausted",
-      "patterns": [
-        {
-          "pattern": "bearish_vwap_rejection",
-          "side": "SELL",
-          "relative_volume": 0.898
-        },
-        {
-          "pattern": "bearish_ema_pullback",
-          "side": "SELL",
-          "relative_volume": 0.898
-        }
-      ]
-    },
     {
       "at": "2026-11-30T20:52:26.079693+00:00",
       "candle_time": 1796071800000,
@@ -20690,12 +20669,30 @@
       "agents_called": true,
       "reason": "active_position_requires_ai_review",
       "patterns": []
+    },
+    {
+      "at": "2026-12-01T00:52:26.229022+00:00",
+      "candle_time": 1796086200000,
+      "agents_called": true,
+      "reason": "active_position_requires_ai_review",
+      "patterns": [
+        {
+          "pattern": "bearish_vwap_rejection",
+          "side": "SELL",
+          "relative_volume": 1.302
+        },
+        {
+          "pattern": "bearish_ema_pullback",
+          "side": "SELL",
+          "relative_volume": 1.302
+        }
+      ]
     }
   ],
   "last_ai_review_at": "2026-12-01T00:50:34.321138+00:00",
   "consecutive_ai_errors": 0,
   "paper_probe_screen": {
-    "at": "2026-12-01T00:50:34.321138+00:00",
+    "at": "2026-12-01T00:52:22.509755+00:00",
     "result": "position_already_open",
     "candidate": null
   },
