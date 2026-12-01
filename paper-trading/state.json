@@ -1810,15 +1810,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1052142,
-    "output_tokens": 83804,
+    "input_tokens": 1059802,
+    "output_tokens": 84660,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 365,
+    "calls": 367,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1502,
         "output_tokens": 187,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3658,
+        "output_tokens": 195,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4002,
+        "output_tokens": 661,
         "cached_input_tokens": 0
       }
     },
@@ -1830,16 +1840,16 @@
         "calls": 89
       },
       "Market Finder": {
-        "input_tokens": 341088,
-        "output_tokens": 22571,
+        "input_tokens": 344746,
+        "output_tokens": 22766,
         "cached_input_tokens": 0,
-        "calls": 88
+        "calls": 89
       },
       "Technical Reader": {
-        "input_tokens": 366103,
-        "output_tokens": 24909,
+        "input_tokens": 370105,
+        "output_tokens": 25570,
         "cached_input_tokens": 0,
-        "calls": 88
+        "calls": 89
       },
       "Trader": {
         "input_tokens": 204492,
@@ -1879,14 +1889,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T00:32:28.168276+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T00:32:38.748047+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.84,
         "reason": "Keep the short; don't add. Price is above EMA9 but below EMA21, with no confirmed 2m close to justify adding or exiting. The 3601.67 profit-review level hasn't been reached. Macro context is unverified."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "Keep the existing short; no add or reversal. Price bounced toward VWAP on 0.59x volume without confirming a break. The 5m lead is stale and historical reactions were mixed. A fresh short to 3602.30 offers only ~0.027% after costs."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.78,
+        "reason": "Hold short: 00:30 UTC close bounced above EMA9 but stayed below VWAP/EMA21 on 0.59x volume. 2m Stoch RSI is overbought; 3/5/15m RSI is oversold despite 30m bearish divergence. No verified add or exit signal. Stop unchanged; 3601.67 is review only."
       }
     ],
     "decision": null
