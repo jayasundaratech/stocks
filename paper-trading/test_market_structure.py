@@ -106,6 +106,47 @@ class StructureTests(unittest.TestCase):
         self.assertIsNone(plan)
         self.assertEqual(reason,"insufficient_net_reward_to_risk_at_nearest_pivot")
 
+    def test_december_first_late_short_has_no_verified_downside_support(self):
+        # Dec 1 paper SHORT opened at 3615.3968 after 2m price collapsed
+        # below previous 20-bar floor 3623.90. The prior code skipped
+        # reward/risk entirely when target-side support was absent.
+        b=self.bars(43,start=3638.0,half_range=1.5)
+        b[27]["high"]=3640.86
+        b[35]["low"]=3623.90
+        b[-1].update({"open":3623.2,"high":3623.3,
+                      "low":3615.5,"close":3616.12})
+        plan,reason=plan_structural_entry(
+            {"side":"SELL","pattern":"bearish_lower_high_continuation",
+             "invalidation_level":3640.0},b,3616.12,2.701)
+        self.assertIsNone(plan)
+        self.assertEqual(reason,"missing_confirmed_target_side_pivot")
+
+    def test_overextended_short_rejected_even_with_old_distant_support(self):
+        # Historical support well below entry is not enough to chase a
+        # breakout multiple ATRs past the recent range floor.
+        b=self.bars(43,start=3638.0,half_range=1.5)
+        b[6]["low"]=3579.0   # confirmed older 2m support outside last 20
+        b[27]["high"]=3640.86
+        b[35]["low"]=3623.90
+        b[-1].update({"open":3623.2,"high":3623.3,
+                      "low":3615.5,"close":3616.12})
+        plan,reason=plan_structural_entry(
+            {"side":"SELL","pattern":"bearish_lower_high_continuation",
+             "invalidation_level":3640.0},b,3616.12,2.701)
+        self.assertIsNone(plan)
+        self.assertEqual(reason,"overextended_beyond_prior_range_atr")
+
+    def test_overextended_long_symmetric_rejection(self):
+        b=self.bars(43,start=100.0,half_range=.12)
+        b[6]["high"]=102.0  # confirmed older resistance
+        b[25]["low"]=99.55
+        b[-1].update({"open":100.9,"high":101.8,"low":100.8,"close":101.7})
+        plan,reason=plan_structural_entry(
+            {"side":"BUY","pattern":"bullish_volume_breakout",
+             "invalidation_level":101.2},b,101.7,2.5)
+        self.assertIsNone(plan)
+        self.assertEqual(reason,"overextended_beyond_prior_range_atr")
+
     def test_trending_runner_widens_distance_but_not_choppy_trades(self):
         candles=[]
         for i in range(31):
