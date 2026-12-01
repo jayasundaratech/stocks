@@ -1812,15 +1812,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1154954,
-    "output_tokens": 92382,
+    "input_tokens": 1162396,
+    "output_tokens": 92943,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 401,
+    "calls": 403,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1507,
         "output_tokens": 110,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 3549,
+        "output_tokens": 196,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 3893,
+        "output_tokens": 365,
         "cached_input_tokens": 0
       }
     },
@@ -1832,16 +1842,16 @@
         "calls": 98
       },
       "Market Finder": {
-        "input_tokens": 372598,
-        "output_tokens": 24534,
+        "input_tokens": 376147,
+        "output_tokens": 24730,
         "cached_input_tokens": 0,
-        "calls": 97
+        "calls": 98
       },
       "Technical Reader": {
-        "input_tokens": 400709,
-        "output_tokens": 28037,
+        "input_tokens": 404602,
+        "output_tokens": 28402,
         "cached_input_tokens": 0,
-        "calls": 97
+        "calls": 98
       },
       "Trader": {
         "input_tokens": 227639,
@@ -1881,14 +1891,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T00:50:41.256987+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T00:50:48.796982+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.86,
         "reason": "Maintain the paper short and keep the trailing stop at 3607.9916. Price is below both EMAs, with EMA9 below EMA21. The 0.499% gross gain is below the 0.6% review threshold. No verified macro update."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.8,
+        "reason": "Keep the short and its 3607.99 trailing stop. Price closed below VWAP and both EMAs, but remains in range on 0.58x volume. No confirmed breakout or wick reversal has verified trade levels. The 5m lead is stale; the 2m and 3m crosses conflict."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.85,
+        "reason": "Keep short; stop 3607.99. At 1796086080000, 2m crossed bearish below VWAP/EMAs, but 0.58x volume, no range break and a 3m bull cross argue against adding. Range low 3602.30 is 0.084% away vs 0.12% costs. 5m lead at 1796085300000 is stale."
       }
     ],
     "decision": null
