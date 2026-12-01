@@ -19,6 +19,10 @@ class PaperProbeTests(unittest.TestCase):
                 "open": price, "close": price, "high": price + 0.25,
                 "low": price - 0.25, "volume": 50,
             })
+        # Confirmed historical pivots on both target sides keep this fixture
+        # eligible; a breakout without target-side support is now rejected.
+        bars[10]["high"] = 102.6
+        bars[12]["low"] = 97.4
         last = bars[-1]
         last["open"] = 100
         last["close"] = 101 if side == "BUY" else 99
