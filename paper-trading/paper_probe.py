@@ -7,7 +7,7 @@ import math
 from market_structure import plan_structural_entry
 
 MAX_SIGNAL_AGE_MS = 180000
-MAX_PRICE_CHASE_PCT = 0.10
+MAX_PRICE_CHASE_PCT = 0.035  # 0.035% signal-price drift; avoid chasing 2m scalps.
 
 BREAKOUT = {"bullish_volume_breakout", "bearish_volume_breakdown"}
 REVERSAL = {"bullish_capitulation_reversal", "bearish_exhaustion_reversal"}
@@ -50,6 +50,7 @@ def select_probe(state, setup, bars, mark, source, now_ms, utc_day):
     if len(available) > 1:
         return None, "conflicting_directions"
     ema9, ema21 = setup.get("ema9"), setup.get("ema21")
+    last_structural_rejection = None
     ordered = sorted(candidates, key=lambda c:
                      (c.get("pattern") in BREAKOUT,
                       c.get("pattern") in REVERSAL,
@@ -83,6 +84,7 @@ def select_probe(state, setup, bars, mark, source, now_ms, utc_day):
             continue
         plan, plan_reason = plan_structural_entry(candidate, bars, mark, vol)
         if plan is None:
+            last_structural_rejection = plan_reason
             continue
         category = "experimental_" + kind
         return {"confirmations": confirmations, "side": side, "pattern": kind,
@@ -90,4 +92,6 @@ def select_probe(state, setup, bars, mark, source, now_ms, utc_day):
                 "signal_price": price, "relative_volume": vol,
                 "prior_range_pct": round(range_pct, 4),
                 "stop_plan": plan_reason, **plan}, "qualified_directional_paper_probe"
+    if last_structural_rejection:
+        return None, "structural_entry_rejected:" + last_structural_rejection
     return None, "no_opposite_side_setup_confirmed" if held else "no_confirmed_directional_paper_probe"
