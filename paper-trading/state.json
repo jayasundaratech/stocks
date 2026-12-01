@@ -2434,15 +2434,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 1931212,
-    "output_tokens": 150412,
+    "input_tokens": 1940807,
+    "output_tokens": 151087,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 649,
+    "calls": 651,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1847,
         "output_tokens": 164,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4694,
+        "output_tokens": 375,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4901,
+        "output_tokens": 300,
         "cached_input_tokens": 0
       }
     },
@@ -2454,16 +2464,16 @@
         "calls": 160
       },
       "Market Finder": {
-        "input_tokens": 620561,
-        "output_tokens": 38996,
+        "input_tokens": 625255,
+        "output_tokens": 39371,
         "cached_input_tokens": 0,
-        "calls": 159
+        "calls": 160
       },
       "Technical Reader": {
-        "input_tokens": 659972,
-        "output_tokens": 46652,
+        "input_tokens": 664873,
+        "output_tokens": 46952,
         "cached_input_tokens": 0,
-        "calls": 159
+        "calls": 160
       },
       "Trader": {
         "input_tokens": 402047,
@@ -2503,14 +2513,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-01T03:10:28.939710+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-01T03:10:38.209954+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.84,
         "reason": "Keep the existing short and its 3621.2513 stop. Price is above both EMAs, but the latest review found no confirmed 2m countertrend close. Estimated net exit is -0.2907%; trailing is inactive."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.79,
+        "reason": "2m higher highs/lows above VWAP and both EMAs pressure the short, but no confirmed exit signal. The 3615.86 close is below 3617.49 on 0.92x relative volume; no breakout or capitulation-wick reversal qualifies. Keep the 3621.2513 stop."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.78,
+        "reason": "Keep the paper short; don't add or widen the stop at 3621.2513. The 2m close (1796094480) is above both EMAs and VWAP, but no closed 2m/3m/5m bullish reversal is confirmed. The 5m bearish cross is stale. MFE was 0%; net exit is estimated at -0.29%."
       }
     ],
     "decision": null
