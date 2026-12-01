@@ -773,6 +773,31 @@ def main():
         news, news_status = memory.cached_news(read_news)
         memory.add([{"kind": "news", "text": h["title"] + " (" + h["published"] + ")",
                      "url": h["url"]} for h in news if h.get("title")])
+        # Strategy literature is distinct from macro headlines and live signals.
+        # Publisher feeds refresh at most once per 12 hours, NOT each 2m scan.
+        try:
+            research, research_freshness = cached_research(memory)
+        except Exception as exc:
+            research = {"items": [], "errors": [type(exc).__name__],
+                        "methodology": list(METHOD_REFERENCES)}
+            research_freshness = "unavailable"
+        pattern_diagnostics = audit_pattern_hypotheses(
+            s.get("entry_audit_history", []))
+        role_research = {
+            role: compact_role_brief(role, research, pattern_diagnostics,
+                                     s.get("trades", []))
+            for role in ("Analyst", "Market Finder", "Technical Reader", "Trader")
+        }
+        s["strategy_learning"] = {
+            "checked_at": now, "freshness": research_freshness,
+            "research_fetched_at": research.get("fetched_at"),
+            "publisher_items": research.get("items", [])[:4],
+            "source_errors": research.get("errors", []),
+            "methodology_references": research.get("methodology", []),
+            "pattern_diagnostics": pattern_diagnostics,
+            "promotion": "NONE: descriptive research and held-out diagnostics only; "
+                         "no autonomous executable strategy changes",
+        }
         current_position = s.get("position")
         portfolio = {"equity": round(equity(s, mark), 2),
                      "position": ({"side": current_position["side"],
