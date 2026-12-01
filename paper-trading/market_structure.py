@@ -14,6 +14,7 @@ MIN_NET_ROOM_PCT = 0.10
 MIN_STOP_PCT = 0.27
 MAX_STOP_PCT = 0.85
 MIN_NET_REWARD_RISK = 1.0
+MAX_BREAKOUT_EXTENSION_ATR = 0.75  # Hypothesis; verify against walk-forward paper data.
 EXECUTION_FEE = 0.0004
 EXIT_SLIPPAGE = 0.0002
 
@@ -146,17 +147,34 @@ def plan_structural_entry(candidate, signal_bars, mark, volume):
         return None, "stop_too_wide_for_structural_risk_cap"
     stop=mark-desired if long else mark+desired
     ahead=snapshot["resistance"] if long else snapshot["support"]
-    gross_room=100*abs(ahead-mark)/mark if ahead is not None else None
+
+    # A continuation entry at an unconfirmed extreme has NO verified target
+    # against which fees and loss can be evaluated. Previous code simply
+    # skipped the 1:1 rule when ahead was None, opening a SHORT at 3615.40
+    # below the earlier 20-candle low of 3623.90. Fail closed until a
+    # confirmed pivot exists; a future measured-move theory is not a pivot.
+    if ahead is None:
+        return None, "missing_confirmed_target_side_pivot"
+
+    # Prevent chasing far beyond the most recent established 2m range.
+    # This guard is symmetrical: it rejects extended breakdown SHORTs and
+    # breakout LONGs, but still permits fresh close-to-range breakouts.
+    prior_edge = snapshot["range_high_20"] if long else snapshot["range_low_20"]
+    extension = max(0.0, mark - prior_edge if long else prior_edge - mark)
+    extension_atr = extension / atr
+    if extension_atr > MAX_BREAKOUT_EXTENSION_ATR:
+        return None, "overextended_beyond_prior_range_atr"
+
+    gross_room=100*abs(ahead-mark)/mark
     # An immediate confirmed barrier can make a scalp unprofitable after
     # spread/slippage/fees. Do not treat absence of pivots as guaranteed room.
     if gross_room is not None and gross_room < ROUNDTRIP_COST_PCT + MIN_NET_ROOM_PCT:
         return None,"nearby_opposing_confirmed_pivot_after_costs"
-    reward_risk = modeled_reward_to_risk(side, mark, stop, ahead) if ahead else None
+    reward_risk = modeled_reward_to_risk(side, mark, stop, ahead)
     # A high-volume breakout does NOT justify a structurally unfavorable
     # trade. This specifically rejects the Dec 1 BUY (net R:R ~0.55)
     # at resistance 3663.11 vs structural stop 3629.23.
-    if ahead is not None and (
-            reward_risk is None or
+    if (reward_risk is None or
             reward_risk["net_reward_to_risk"] < MIN_NET_REWARD_RISK):
         return None, "insufficient_net_reward_to_risk_at_nearest_pivot"
     # The last signal body must CLOSE toward its own directional extreme.
@@ -175,6 +193,8 @@ def plan_structural_entry(candidate, signal_bars, mark, volume):
         "estimated_net_room_to_pivot_pct": round(gross_room-ROUNDTRIP_COST_PCT,4)
             if gross_room is not None else None,
         "nearest_pivot_net_reward_risk": reward_risk,
+        "extension_beyond_prior_range_atr": round(extension_atr, 3),
+        "maximum_allowed_range_extension_atr": MAX_BREAKOUT_EXTENSION_ATR,
         "minimum_required_net_reward_risk": MIN_NET_REWARD_RISK,
         "source_structure": snapshot,
         "close_strength": round(close_strength,3),
