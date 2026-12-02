@@ -75,8 +75,8 @@ class RulesOnlyModeTests(unittest.TestCase):
         self.assertEqual(len(result["strategy_catalog_scan"]["evaluations"]),100)
         self.assertEqual(result["strategy_catalog_scan"]["coverage"]["registered"],100)
         self.assertEqual(result["strategy_lab"]["version"],"100_strategy_ohlcv_paper_v2_net_2r")
-        self.assertEqual(len(result["strategy_lab"]["by_strategy"])>0,
-                         result["strategy_lab"]["total_opened"]>0)
+        self.assertGreater(result["strategy_lab"]["total_opened"],0,
+                           "Deterministic simulator should open observed signals")
         self.assertEqual(result["last_scanner_decision"]["catalog_signal_count"],
                          result["strategy_catalog_scan"]["signal_count"])
         # Historic chat remains audit data but is no longer a live agent vote.
