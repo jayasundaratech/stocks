@@ -27,5 +27,10 @@ jobs:
         run: python -m unittest discover -s paper-trading/tests -p 'test_agentic_autonomy.py' -v
       - name: Test one hundred strategy scans and high-frequency virtual paper ledger
         run: python -m unittest discover -s paper-trading/tests -p 'test_multi_strategy.py' -v
+      - name: Verify chart markers for real paper fills and lab trades
+        run: |
+          node --check paper-trading/agents-panel.js
+          node --check paper-trading/trade-markers.mjs
+          node paper-trading/test-trade-markers.mjs
       - name: Test four-agent role isolation
         run: python -m unittest discover -s paper-trading/tests -p 'test_role_contract.py' -v
