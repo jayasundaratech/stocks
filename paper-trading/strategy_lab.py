@@ -70,7 +70,7 @@ def _finish(lab, trade, when_ms, reference_price, reason):
     return record
 
 
-def _close_open_trials(lab, minute_bars):
+def _close_open_trials(lab, minute_bars, now_ms):
     """Use ONLY minute bars whose closes occurred after each entry."""
     if not minute_bars:
         return []
@@ -78,7 +78,8 @@ def _close_open_trials(lab, minute_bars):
     for strategy_id,trade in list(lab["open"].items()):
         for b in minute_bars:
             time_ms=b["time"]+60000
-            if time_ms<=trade["opened_at_ms"] or time_ms<=trade["last_checked_ms"]:
+            if (time_ms<=trade["opened_at_ms"] or time_ms<=trade["last_checked_ms"]
+                    or time_ms>now_ms):
                 continue
             trade["last_checked_ms"]=time_ms
             long=trade["side"]=="BUY"
@@ -127,7 +128,7 @@ def update_strategy_lab(state, scan, bars_2m, minute_bars, mark, now_ms, provena
             provenance.get("pair") != "XAUTUSDT"):
         lab["last_scan"]={"candle":candle,"status":"no_verified_xaut_perpetual_feed"}
         return lab
-    finished=_close_open_trials(lab,minute_bars)
+    finished=_close_open_trials(lab,minute_bars,now_ms)
     if lab["last_evaluated_candle"]==candle:
         lab["last_scan"]={"candle":candle,"status":"duplicate_not_opened",
                           "closed":len(finished),"new":0}
