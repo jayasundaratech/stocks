@@ -8,7 +8,10 @@ consensus and position-risk constraints.
 import datetime as dt
 import math
 
-IDLE_REVIEW_MINUTES = 120
+# Proactive market scouting even without a predefined scanner pattern.
+# Fifteen minutes between costly AI cycles when there is no setup.
+# Per-day API budget/cooldown still applies; only paper entries are possible.
+IDLE_REVIEW_MINUTES = 15
 
 
 def oscillator_support(frames, side):

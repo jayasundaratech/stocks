@@ -1,0 +1,29 @@
+name: XAUT Agentic Paper Test Suite
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'paper-trading/**'
+      - '.github/workflows/xaut-agentic-tests.yml'
+  pull_request:
+    paths:
+      - 'paper-trading/**'
+      - '.github/workflows/xaut-agentic-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile paper code
+        run: python -m compileall -q paper-trading
+      - name: Test agentic research, entry validation and trade feedback
+        run: python -m unittest discover -s paper-trading/tests -p 'test_agentic_autonomy.py' -v
+      - name: Test four-agent role isolation
+        run: python -m unittest discover -s paper-trading/tests -p 'test_role_contract.py' -v

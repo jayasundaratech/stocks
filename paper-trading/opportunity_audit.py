@@ -32,8 +32,14 @@ def record_review(state, setup_review, agent_votes, decision, outcome, reason):
                              if setup_review.get("last_closed_candle") is not None else None),
         "entries": entries,
         "agent_votes": [
-            {"agent": x.get("agent"), "stance": x.get("stance"),
-             "confidence": x.get("confidence")} for x in agent_votes],
+            {"agent": "Trader", "stance": x.get("stance"),
+             "confidence": x.get("confidence")}
+            for x in agent_votes if x.get("agent") == "Trader"],
+        "agent_findings": [
+            {"role": x.get("agent"), "macro_bias": x.get("macro_bias"),
+             "opportunity_side": x.get("opportunity_side"),
+             "validation_result": x.get("validation_result")}
+            for x in agent_votes],
         "decision": decision, "outcome": outcome,
         "reason": str(reason or "")[:240],
     }

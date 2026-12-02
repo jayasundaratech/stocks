@@ -3,7 +3,7 @@
 const API_SOURCE='https://api.github.com/repos/jayasundaratech/stocks/contents/paper-trading/state.json?ref=paper-state';
 const RAW_SOURCE='https://raw.githubusercontent.com/jayasundaratech/stocks/paper-state/paper-trading/state.json';
 const POLL_MS=75000;
-const ROLE_CONTRACT='macro_market_technical_trader_v3'; // Branch-aware polling: ~48 GitHub API reads/hour per open page.
+const ROLE_CONTRACT='macro_market_technical_trader_v4_agentic'; // Branch-aware polling: ~48 GitHub API reads/hour per open page.
 let latestRun=0;
 let latestProgress=0;
 let lastFetchedAt=null;
@@ -94,7 +94,7 @@ function renderFlow(s){
    card.append(element('strong','flow-vote',finding.title));
    card.append(element('small','flow-reason',finding.detail+'. '+
       (record.reason||'Response recorded')+ (item.key==='Trader'? 
-      ' Self-rated decision confidence '+Math.round(Number(record.confidence||0)*100)+'% (not win probability).':'')));
+      ' Self-rated decision confidence '+Math.round(Number(record.confidence||0)*100)+'% (UNCALIBRATED; NOT win probability).':'')));
   }else if(running){
    card.append(element('span','flow-processing','● Analyzing market…'));
   }else{
@@ -191,6 +191,12 @@ function render(s, sourceLabel='GitHub API'){
        '. Diagnostic comparisons only, not trades or executable P&L.'));
     root.append(p);
   }
+  const agentic=s.agentic_entry_screen;
+  if(agentic){root.append(element('p','agent-meta','AI setup check: '+String(agentic.result||'unknown')));}
+  const agentResearch=s.agentic_research;
+  if(agentResearch)root.append(element('p','agent-meta','Agent researched: '+String(agentResearch.focus||'NONE')+'; status '+String(agentResearch.status||'unknown')));
+  const agentFeedback=s.agent_learning;
+  if(agentFeedback)root.append(element('p','agent-meta','Learning: '+Number(agentFeedback.closed_trade_count||0)+' closed trades; '+Number(agentFeedback.recent_wins||0)+' wins in last eight'));
   const probe=s.last_paper_probe;
   if(probe){
     const panel=element('section','agent-panel');
@@ -200,7 +206,7 @@ function render(s, sourceLabel='GitHub API'){
       ' · Entry '+fmt(probe.entry)+' · UTC '+String(probe.at||'unknown')+
       ' · Volume '+fmt(probe.relative_volume)+'× · '+String(probe.mode)));
     panel.append(element('p','agent-meta',
-      'Exploratory paper trade only. This is NOT an AI BUY/SELL vote, a guaranteed profitable setup, or an exchange order. Maximum four probes per UTC day with a 20-minute spacing limit.'));
+      'Exploratory paper trade only. This is NOT an AI BUY/SELL vote, a guaranteed profitable setup, or an exchange order. No hard daily trade-count limit in the current engine; portfolio risk limits remain active.'));
     const gate=s.paper_probe_screen;
     if(gate)panel.append(element('p','agent-meta',
       'Latest probe screen: '+String(gate.result||'unknown').replace(/_/g,' ')));
