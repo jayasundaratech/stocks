@@ -25,6 +25,13 @@ button{background:#22344b;border:1px solid #415675;color:#e9f2fd;border-radius:7
 .paper-position-hud{position:absolute;top:14px;right:90px;display:flex;flex-direction:column;gap:5px;padding:11px 14px;border:1px solid #4a647d;border-radius:9px;background:rgba(12,26,42,.93);box-shadow:0 4px 18px rgba(0,0,0,.22);max-width:min(500px,calc(100% - 104px));font-variant-numeric:tabular-nums}
 .paper-position-hud[hidden]{display:none}
 .paper-position-overlay.secondary{z-index:5}
+.paper-position-overlay.lab{z-index:6}
+.paper-position-overlay.lab .paper-position-hud{top:290px;border-color:#53d9ad}
+.paper-position-overlay.lab .paper-position-title{color:#9ff4d4}
+.lab-overlay-toolbar{gap:8px;align-items:center}
+#lab-position-select{background:#152336;color:#e8f2ff;border:1px solid #52708d;border-radius:6px;padding:7px 9px;max-width:min(100%,410px)}
+#lab-overlay-status{color:#a9bed2;font-size:12px}
+@media(max-width:650px){.paper-position-overlay.lab .paper-position-hud{top:255px;right:9px}}
 .paper-position-overlay.secondary .paper-position-hud{top:155px;border-color:#6d4ba9}
 .paper-position-overlay.secondary .paper-position-title{color:#e3c9ff}
 .paper-position-title{font-weight:650;font-size:12px;color:#dbeafe;letter-spacing:.03em}
@@ -67,7 +74,11 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
  </section>
  <section id="agent-live-flow" aria-label="Live synchronized four-agent workflow" aria-live="polite">Connecting to agent workflow…</section>
  <div class="toolbar" id="trade-marker-status" role="status" aria-live="polite">Loading paper trades onto chart...</div>
- <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart with recorded main-account and experimental paper-trade entry and exit markers"><div id="chart"></div><div id="paper-position-overlay" class="paper-position-overlay" aria-label="Primary open paper position"></div><div id="paper-hedge-overlay" class="paper-position-overlay secondary" aria-label="Independent opposite-side paper position"></div></section>
+ <div class="toolbar lab-overlay-toolbar"><label for="lab-position-select">Show risk/reward zones for</label>
+ <select id="lab-position-select" aria-label="Choose experimental strategy trade to show entry stop and target"><option value="auto">Automatically select an active LAB trade</option><option value="none">Hide experimental trade zones</option></select>
+ <span id="lab-overlay-status" role="status">Loading open virtual positions…</span></div>
+ <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart with recorded paper trades and selected entry stop target risk-reward zones"><div id="chart"></div><div id="paper-position-overlay" class="paper-position-overlay" aria-label="Primary open paper position"></div><div id="paper-hedge-overlay" class="paper-position-overlay secondary" aria-label="Independent opposite-side paper position"></div>
+ <div id="paper-lab-overlay" class="paper-position-overlay lab" aria-label="Selected experimental strategy paper trial entry stop and target risk reward zones"></div></section>
  <section id="agents-dashboard" aria-label="Four AI agent collaboration and paper trading account">Loading agent state…</section>
  <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is derived from Gate Futures quote turnover and the corresponding trade price; values are approximate. The VWAP resets at 00:00 UTC. The JavaScript signal scanner does not run the four Azure AI agents, does not place paper trades, and operates only while this browser page is active. Data and indicator values are informational, not trade recommendations. Gate Futures is the preferred market feed; Binance Futures is the fallback. The chart indicates connection failures and stale quotes.</footer>
 </main>
@@ -75,7 +86,7 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
 import { createChart, CrosshairMode } from 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/+esm';
 import {analyzeClosedMinutes} from './paper-trading/browser-scanner.js?v=1';
 import {createPaperPositionOverlay} from './paper-trading/position-overlay.js?v=1';
-import {buildTradeMarkers} from './paper-trading/trade-markers.mjs?v=1';
+import {buildTradeMarkers,getLabOverlayState} from './paper-trading/trade-markers.mjs?v=2';
 
 const SYMBOL='XAUTUSDT';
 const CONTRACT='XAUT_USDT';
@@ -135,12 +146,54 @@ const volume=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:
 volume.priceScale().applyOptions({scaleMargins:{top:.82,bottom:0}});
 const positionOverlay=createPaperPositionOverlay({chart,candles,mount:el('paper-position-overlay')});
 const hedgeOverlay=createPaperPositionOverlay({chart,candles,mount:el('paper-hedge-overlay')});
+const labOverlay=createPaperPositionOverlay({chart,candles,mount:el('paper-lab-overlay')});
+let labAutoId=null,latestPositionAccount=window.__xautLatestPaperAccount||null;
+let labOptionsSignature='';
+const labSelect=el('lab-position-select');
+function updateLabTradeSelection(account){
+ const choices=Object.values(account?.strategy_lab?.open||{}).filter(t=>
+   t&&t.strategy_id&&(t.side==='BUY'||t.side==='SELL'))
+   .sort((a,b)=>Number(b.opened_at_ms||0)-Number(a.opened_at_ms||0)||
+     String(a.strategy_id).localeCompare(String(b.strategy_id)));
+ const signature=choices.map(t=>String(t.strategy_id)+':'+String(t.opened_at_ms)).join('|');
+ if(signature!==labOptionsSignature){
+   const old=labSelect.value||'auto';
+   const options=[new Option('Auto: show a current active lab trade','auto'),
+                  new Option('Hide LAB risk/reward zones','none')];
+   for(const t of choices)options.push(new Option(
+     String(t.strategy_id)+' '+(t.side==='BUY'?'LONG':'SHORT')+
+     ' · Entry '+fmt(Number(t.entry),2)+' · '+String(t.name||''),String(t.strategy_id)));
+   labSelect.replaceChildren(...options);
+   labSelect.value=options.some(x=>x.value===old)?old:'auto';
+   labOptionsSignature=signature;
+ }
+ const requested=labSelect.value||'auto';
+ if(requested==='auto'){
+   // Keep the same visualized trial through repeated scans, until it closes.
+   if(!choices.some(t=>t.strategy_id===labAutoId))labAutoId=choices[0]?.strategy_id||null;
+ }else if(requested!=='none'&&!choices.some(t=>t.strategy_id===requested)){
+   labSelect.value='auto';
+   labAutoId=choices[0]?.strategy_id||null;
+ }
+ const selected=(labSelect.value==='auto'?labAutoId:labSelect.value);
+ const source=getLabOverlayState(account,selected||'none');
+ labOverlay.setPaperState(source);
+ el('lab-overlay-status').textContent=source.position
+   ? 'Showing '+source.position.strategy_id+' '+source.position.side+
+     ' · Entry '+fmt(source.position.entry)+' · STOP '+fmt(source.position.stop)+
+     ' · TARGET '+fmt(source.position.target)+' · experimental $100 virtual trade'
+   : choices.length ? 'Experimental zones hidden · '+choices.length+' active virtual trades'
+     : 'No active experimental trade to display; past trade arrows remain';
+}
+labSelect.onchange=()=>{if(latestPositionAccount)updateLabTradeSelection(latestPositionAccount);};
 window.__xautApplyPaperState=account=>{
+ latestPositionAccount=account;
  positionOverlay.setPaperState(account);
  hedgeOverlay.setPaperState({...account,position:account?.hedge_position||null});
+ updateLabTradeSelection(account);
 };
-if(window.__xautLatestPaperAccount)window.__xautApplyPaperState(window.__xautLatestPaperAccount);
-const resizeObserver=new ResizeObserver(entries=>{const r=entries[0].contentRect;chart.applyOptions({width:Math.max(1,r.width),height:Math.max(1,r.height)});positionOverlay.render();hedgeOverlay.render();});
+if(latestPositionAccount)window.__xautApplyPaperState(latestPositionAccount);
+const resizeObserver=new ResizeObserver(entries=>{const r=entries[0].contentRect;chart.applyOptions({width:Math.max(1,r.width),height:Math.max(1,r.height)});positionOverlay.render();hedgeOverlay.render();labOverlay.render();});
 resizeObserver.observe(el('chart'));
 el('fit').onclick=()=>chart.timeScale().fitContent();
 
@@ -271,6 +324,7 @@ function draw(){
    receivedAt:state.lastDataAt,candleTime:latest.time};
  positionOverlay.setMarketQuote(quote);
  hedgeOverlay.setMarketQuote(quote);
+ labOverlay.setMarketQuote(quote);
  el('price').textContent=fmt(latest.close);
  const pc=prior?(latest.close/prior.close-1)*100:null;
  el('change').textContent=pc===null?'—':(pc>=0?'+':'')+fmt(pc)+'%';
@@ -438,11 +492,11 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{
  state.stopped=true;clearTimeout(state.retry);clearInterval(state.poll);
- clearInterval(state.health);closeSocket();resizeObserver.disconnect();positionOverlay.destroy();hedgeOverlay.destroy();
+ clearInterval(state.health);closeSocket();resizeObserver.disconnect();positionOverlay.destroy();hedgeOverlay.destroy();labOverlay.destroy();
   delete window.__xautApplyPaperState;
   delete window.__xautRenderTradeMarkers;
 });
 </script>
-<script type="module" src="./paper-trading/agents-panel.js?v=18"></script>
+<script type="module" src="./paper-trading/agents-panel.js?v=19"></script>
 </body>
 </html>
