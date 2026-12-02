@@ -191,6 +191,12 @@ function render(s, sourceLabel='GitHub API'){
        '. Diagnostic comparisons only, not trades or executable P&L.'));
     root.append(p);
   }
+  const agentic=s.agentic_entry_screen;
+  if(agentic){root.append(element('p','agent-meta','AI setup check: '+String(agentic.result||'unknown')));}
+  const agentResearch=s.agentic_research;
+  if(agentResearch)root.append(element('p','agent-meta','Agent researched: '+String(agentResearch.focus||'NONE')+'; status '+String(agentResearch.status||'unknown')));
+  const agentFeedback=s.agent_learning;
+  if(agentFeedback)root.append(element('p','agent-meta','Learning: '+Number(agentFeedback.closed_trade_count||0)+' closed trades; '+Number(agentFeedback.recent_wins||0)+' wins in last eight'));
   const probe=s.last_paper_probe;
   if(probe){
     const panel=element('section','agent-panel');
