@@ -131,6 +131,7 @@ function render(s, sourceLabel='GitHub API'){
   // Ledger is authoritative; live candles only reprice a confirmed paper position.
   window.__xautLatestPaperAccount=s;
   if(typeof window.__xautApplyPaperState==='function')window.__xautApplyPaperState(s);
+  if(typeof window.__xautRenderTradeMarkers==='function')window.__xautRenderTradeMarkers(s);
   renderFlow(s);
   root.replaceChildren();
   const head=element('div','agent-heading');
@@ -163,6 +164,23 @@ function render(s, sourceLabel='GitHub API'){
     pane.append(element('h3','','100-strategy high-frequency PAPER lab'));
     if(strategyCatalog)pane.append(element('p','agent-meta','Registered '+strategyCatalog.coverage.registered+' | OHLCV-ready '+strategyCatalog.coverage.executable_with_current_data+' | Need specialist feeds '+strategyCatalog.coverage.waiting_for_verified_data+' | Latest candidate signals '+strategyCatalog.signal_count));
     if(trialLab)pane.append(element('p','agent-meta','Today virtual entries '+trialLab.day_opened+' | Closed '+trialLab.day_closed+' | Active '+Object.keys(trialLab.open).length+' | All-time '+trialLab.total_opened+' | Net modeled PnL $'+fmt(trialLab.total_net_usdt)));
+    if(trialLab){
+      const recent=element('details','');
+      recent.append(element('summary','','Individual recent virtual trades (strategy, side and price)'));
+      const open=Object.values(trialLab.open||{}).sort((a,b)=>
+        Number(b.opened_at_ms||0)-Number(a.opened_at_ms||0)).slice(0,16);
+      for(const trade of open)recent.append(element('p','agent-meta',
+        'OPEN '+String(trade.strategy_id||'')+' '+String(trade.name||'')+
+        ' '+String(trade.side||'')+' at '+fmt(trade.entry,3)+
+        ' | '+new Date(trade.opened_at_ms).toISOString().slice(0,16)+' UTC'));
+      const closed=(trialLab.recent_closed||[]).slice(-16).reverse();
+      for(const trade of closed)recent.append(element('p','agent-meta',
+        'CLOSE '+String(trade.strategy_id||'')+' '+String(trade.side||'')+
+        ' at '+fmt(trade.exit,3)+' | Net '+money(trade.net_usdt)+
+        ' | '+String(trade.reason||'')+
+        ' | '+new Date(trade.closed_at_ms).toISOString().slice(0,16)+' UTC'));
+      if(open.length||closed.length)pane.append(recent);
+    }
     pane.append(element('p','agent-meta','Independent virtual $100 notional per strategy; modeled fees/slippage. Does not affect the main $1000 account, and signals are not exchange fills. Correlated strategy variants count separately.'));
     root.append(pane);
   }
@@ -540,24 +558,9 @@ function render(s, sourceLabel='GitHub API'){
   root.append(ledger);
   const info=element('p','agent-meta','Estimated 0.04% taker fee per side and 0.02% adverse execution slippage per side are modeled. Stops are checked first on completed 1-minute bars; divergence exits use closed 2/3/5-minute candles. Best-price excursions are historical extremes, not achievable guaranteed fills. Results are hypothetical.');
   root.append(info);
-  if(window.__xautScalpCandles && typeof window.__xautScalpCandles.setMarkers==='function'){
-    const marks=[];
-    for(const trade of (s.trades||[]).slice(-30)){
-      if(trade.opened_at)marks.push({time:Math.floor(Number(trade.opened_at)/120000)*120,position:trade.side==='LONG'?'belowBar':'aboveBar',color:'#eebc65',shape:trade.side==='LONG'?'arrowUp':'arrowDown',text:'OPEN '+trade.side});
-      if(trade.closed_at)marks.push({time:Math.floor(Number(trade.closed_at)/120000)*120,position:'aboveBar',color:'#c994f5',shape:'circle',text:'CLOSE'});
-    }
-    for(const pos of openLegs){
-      if(!pos.opened_at)continue;
-      marks.push({time:Math.floor(Number(pos.opened_at)/120000)*120,
-        position:pos.side==='LONG'?'belowBar':'aboveBar',
-        color:'#6eb8ff',shape:pos.side==='LONG'?'arrowUp':'arrowDown',
-        text:'OPEN PAPER '+pos.side});
-    }
-    // Map odd-minute fills onto their containing two-minute chart bar.
-    // Exact prices and timestamps remain in the paper ledger.
-    const available=new Set((window.__xautScalpTimes||[]));
-    window.__xautScalpCandles.setMarkers(marks.filter(x=>available.has(x.time)).sort((a,b)=>a.time-b.time));
-  }
+  // Chart module owns all paper markers (main account and experimental lab).
+  // Do NOT issue setMarkers here: doing so erased 100-strategy signals and
+  // sometimes ran before chart candles finished loading.
 }
 async function fetchState(){
   const nonce=Date.now().toString();

@@ -56,7 +56,7 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
  </section>
  <div id="error" class="error" role="alert"></div>
  <div class="toolbar"><div class="legend">
-   <span style="--dot:#f0bb5e">EMA 9</span><span style="--dot:#79b3ff">EMA 21</span><span style="--dot:#bc91ed">VWAP</span><span style="--dot:#3bcfa7">Volume</span>
+   <span style="--dot:#f0bb5e">EMA 9</span><span style="--dot:#79b3ff">EMA 21</span><span style="--dot:#bc91ed">VWAP</span><span style="--dot:#3bcfa7">Volume</span><span style="--dot:#53d9ad">Lab LONG</span><span style="--dot:#ffa76f">Lab SHORT</span><span style="--dot:#b494f2">Lab EXIT</span>
   </div><button id="fit" type="button">Fit chart</button><span id="updated">Waiting for candles…</span></div>
  <section id="browser-scanner" aria-label="Browser live two-minute market scanner" class="browser-scanner">
   <div class="scanner-head"><div><strong>2-minute live JavaScript scanner</strong><small>Runs in this browser · No API key · No AI trading orders</small></div><span id="scan-status">Waiting for closed candles…</span></div>
@@ -66,7 +66,8 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
   <p class="scan-disclaimer">This is an independent browser-side market screener, not the four Azure AI agents. It runs only while the page is open and active; historical results and GitHub paper trading remain separate.</p>
  </section>
  <section id="agent-live-flow" aria-label="Live synchronized four-agent workflow" aria-live="polite">Connecting to agent workflow…</section>
- <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart with live paper position entry stop and review levels"><div id="chart"></div><div id="paper-position-overlay" class="paper-position-overlay" aria-label="Primary open paper position"></div><div id="paper-hedge-overlay" class="paper-position-overlay secondary" aria-label="Independent opposite-side paper position"></div></section>
+ <div class="toolbar" id="trade-marker-status" role="status" aria-live="polite">Loading paper trades onto chart...</div>
+ <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart with recorded main-account and experimental paper-trade entry and exit markers"><div id="chart"></div><div id="paper-position-overlay" class="paper-position-overlay" aria-label="Primary open paper position"></div><div id="paper-hedge-overlay" class="paper-position-overlay secondary" aria-label="Independent opposite-side paper position"></div></section>
  <section id="agents-dashboard" aria-label="Four AI agent collaboration and paper trading account">Loading agent state…</section>
  <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is derived from Gate Futures quote turnover and the corresponding trade price; values are approximate. The VWAP resets at 00:00 UTC. The JavaScript signal scanner does not run the four Azure AI agents, does not place paper trades, and operates only while this browser page is active. Data and indicator values are informational, not trade recommendations. Gate Futures is the preferred market feed; Binance Futures is the fallback. The chart indicates connection failures and stale quotes.</footer>
 </main>
@@ -74,6 +75,7 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
 import { createChart, CrosshairMode } from 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/+esm';
 import {analyzeClosedMinutes} from './paper-trading/browser-scanner.js?v=1';
 import {createPaperPositionOverlay} from './paper-trading/position-overlay.js?v=1';
+import {buildTradeMarkers} from './paper-trading/trade-markers.mjs?v=1';
 
 const SYMBOL='XAUTUSDT';
 const CONTRACT='XAUT_USDT';
@@ -97,6 +99,36 @@ const chart=createChart(el('chart'),{
 });
 const candles=chart.addCandlestickSeries({upColor:'#23be98',downColor:'#ed6a78',borderVisible:false,wickUpColor:'#23be98',wickDownColor:'#ed6a78',priceFormat:{type:'price',precision:2,minMove:.01}});
 window.__xautScalpCandles=candles;
+// One marker owner: the live candle chart. Its state and OHLCV history can load
+// in either order; redraw from the latest authoritative paper ledger each time.
+let chartPaperAccount=window.__xautLatestPaperAccount||null;
+window.__xautRenderTradeMarkers=(account)=>{
+ if(account!==undefined)chartPaperAccount=account;
+ const available=window.__xautScalpTimes||[];
+ if(!chartPaperAccount||!available.length)return;
+ const source=chartPaperAccount.market_source?.provider||'';
+ const current=state.provider;
+ const sameVenue=(current==='gate'&&source==='gate_futures')||
+                 (current==='binance'&&source==='binance_futures');
+ const note=el('trade-marker-status');
+ if(source&&!sameVenue){
+  candles.setMarkers([]);
+  note.textContent='Trade arrows hidden: chart venue '+current+
+    ' differs from recorded paper venue '+source+
+    '. Switch to the matching contract feed for valid price alignment.';
+  return;
+ }
+ const {markers,summary}=buildTradeMarkers(chartPaperAccount,available);
+ candles.setMarkers(markers);
+ note.textContent='Recorded markers on loaded chart: '+summary.visibleMarkers+
+  ' grouped arrows/circles | Lab entries '+summary.labEntriesOnChart+
+  ' | Lab exits '+summary.labExitsOnChart+
+  ' | Main entries '+summary.mainEntriesOnChart+
+  ' | Main exits '+summary.mainExitsOnChart+
+  ' | Active virtual trials '+summary.activeLab+
+  (summary.offChartEvents?' | '+summary.offChartEvents+' older events outside loaded candles':'')+
+  '. Multiple strategies on the same candle appear as one marker with a count.';
+};
 const makeLine=(color,width=2)=>chart.addLineSeries({color,lineWidth:width,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false});
 const ema9Line=makeLine('#f0bb5e'),ema21Line=makeLine('#79b3ff'),vwapLine=makeLine('#bc91ed');
 const volume=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',priceLineVisible:false,lastValueVisible:false});
@@ -229,6 +261,8 @@ function draw(){
  const rows=aggregate();if(!rows.length)return;
  window.__xautScalpTimes=rows.map(x=>x.time);
  candles.setData(rows.map(({time,open,high,low,close})=>({time,open,high,low,close})));
+ // Reload markers after EACH candle/history refresh, not only state polling.
+ window.__xautRenderTradeMarkers();
  volume.setData(rows.map(x=>({time:x.time,value:x.volume,color:x.close>=x.open?'#1d826c80':'#a9445680'})));
  const e9=emaSeries(rows,9),e21=emaSeries(rows,21),vw=vwapSeries(rows);
  ema9Line.setData(e9);ema21Line.setData(e21);vwapLine.setData(vw);
@@ -406,8 +440,9 @@ window.addEventListener('pagehide',()=>{
  state.stopped=true;clearTimeout(state.retry);clearInterval(state.poll);
  clearInterval(state.health);closeSocket();resizeObserver.disconnect();positionOverlay.destroy();hedgeOverlay.destroy();
   delete window.__xautApplyPaperState;
+  delete window.__xautRenderTradeMarkers;
 });
 </script>
-<script type="module" src="./paper-trading/agents-panel.js?v=17"></script>
+<script type="module" src="./paper-trading/agents-panel.js?v=18"></script>
 </body>
 </html>
