@@ -12,7 +12,7 @@ export function computeLabPnl(lab, referencePrice){
   const open=Object.values(state.open||{});
   const priceOk=finitePositive(referencePrice);
   if(!priceOk){
-    return {realized,unrealized:null,total:null,active:open.length,
+    return {realized,unrealized:open.length?null:0,total:open.length?null:realized,active:open.length,
       priced:0,unpriced:open.length,winOpen:0,loseOpen:0,
       totalOpened:Number(state.total_opened||0),totalClosed:Number(state.total_closed||0)};
   }
@@ -43,6 +43,8 @@ export function computeLabPnl(lab, referencePrice){
 export function chooseLabMark(state,chartQuote,now=Date.now()){
   const last=state?.last_run?Date.parse(state.last_run):NaN;
   const recorded=state?.market_source;
+  if(recorded?.market_type!=='linear_perpetual'||recorded?.pair!=='XAUTUSDT')
+    return {price:null,kind:'wrong_market',at:null};
   const chartProvider=chartQuote?.provider==='gate'?'gate_futures':
                       chartQuote?.provider==='binance'?'binance_futures':null;
   const age=now-Number(chartQuote?.receivedAt);
