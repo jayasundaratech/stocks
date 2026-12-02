@@ -3691,16 +3691,26 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 3078539,
-    "output_tokens": 255637,
+    "input_tokens": 3086616,
+    "output_tokens": 256591,
     "cached_input_tokens": 2292,
     "cache_creation_input_tokens": 0,
-    "calls": 949,
+    "calls": 951,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1565,
         "output_tokens": 318,
         "cached_input_tokens": 1146
+      },
+      "Market Finder": {
+        "input_tokens": 2251,
+        "output_tokens": 351,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 5826,
+        "output_tokens": 603,
+        "cached_input_tokens": 0
       }
     },
     "by_agent": {
@@ -3711,16 +3721,16 @@
         "calls": 235
       },
       "Market Finder": {
-        "input_tokens": 978259,
-        "output_tokens": 66029,
+        "input_tokens": 980510,
+        "output_tokens": 66380,
         "cached_input_tokens": 0,
-        "calls": 234
+        "calls": 235
       },
       "Technical Reader": {
-        "input_tokens": 1036614,
-        "output_tokens": 74797,
+        "input_tokens": 1042440,
+        "output_tokens": 75400,
         "cached_input_tokens": 0,
-        "calls": 234
+        "calls": 235
       },
       "Trader": {
         "input_tokens": 677734,
@@ -3760,8 +3770,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T01:18:29.908777+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T01:18:40.634439+00:00",
+    "stage": "trader_running",
     "role_contract_version": "macro_market_technical_trader_v3",
     "completed": [
       {
@@ -3773,6 +3783,26 @@
         "opportunity_side": "NONE",
         "validation_result": "INCONCLUSIVE",
         "trend_direction": "UNKNOWN"
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.84,
+        "reason": "The 2m close at 3576.96 broke the prior 20-bar low of 3578.25 on 2.15x volume, just 0.27 ATR beyond it. Resistance is 3585.75 and short invalidation is 3588.12, but no confirmed support or validated target establishes reward after costs.",
+        "macro_bias": "UNKNOWN",
+        "opportunity_side": "NONE",
+        "validation_result": "INCONCLUSIVE",
+        "trend_direction": "BEARISH"
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.88,
+        "reason": "2m closed 0.27 ATR below prior low 3578.25 on 2.15x volume; price < EMA9 < EMA21 and below VWAP. Resistance 3585.75; valid stop 3588.12 (0.312%). No confirmed support or net R:R. 3m/5m/15m RSI oversold; 2m/3m bullish StochRSI divergence warns of bounce.",
+        "macro_bias": "UNKNOWN",
+        "opportunity_side": "NONE",
+        "validation_result": "INCONCLUSIVE",
+        "trend_direction": "BEARISH"
       }
     ],
     "decision": null
