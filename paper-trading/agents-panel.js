@@ -156,6 +156,16 @@ function render(s, sourceLabel='GitHub API'){
   line(stats,'Exposure cap','5×');
   line(stats,'Trade risk budget','1%');
   root.append(stats);
+  const trialLab=s.strategy_lab;
+  const strategyCatalog=s.strategy_catalog_scan;
+  if(trialLab||strategyCatalog){
+    const pane=element('section','agent-panel');
+    pane.append(element('h3','','100-strategy high-frequency PAPER lab'));
+    if(strategyCatalog)pane.append(element('p','agent-meta','Registered '+strategyCatalog.coverage.registered+' | OHLCV-ready '+strategyCatalog.coverage.executable_with_current_data+' | Need specialist feeds '+strategyCatalog.coverage.waiting_for_verified_data+' | Latest candidate signals '+strategyCatalog.signal_count));
+    if(trialLab)pane.append(element('p','agent-meta','Today virtual entries '+trialLab.day_opened+' | Closed '+trialLab.day_closed+' | Active '+Object.keys(trialLab.open).length+' | All-time '+trialLab.total_opened+' | Net modeled PnL $'+fmt(trialLab.total_net_usdt)));
+    pane.append(element('p','agent-meta','Independent virtual $100 notional per strategy; modeled fees/slippage. Does not affect the main $1000 account, and signals are not exchange fills. Correlated strategy variants count separately.'));
+    root.append(pane);
+  }
   const src=s.market_source;
   if(src){
     const box=element('section','agent-panel');
