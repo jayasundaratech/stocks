@@ -26,6 +26,8 @@ from historical_patterns import study_historical_sequences
 from agentic_research import research_for_focus
 from agentic_entry import validate_agent_entry
 from agent_learning import summarize_learning
+from strategy_scanner import scan_strategies
+from strategy_lab import update_strategy_lab
 from history_review import analyze_history
 
 STATE = pathlib.Path(os.environ.get("PAPER_STATE_PATH", "paper-trading/state.json"))
@@ -868,12 +870,29 @@ def main():
         s["agent_learning"] = summarize_learning(s)
         start_day(s, mark)
         s["last_run"], s["error"] = now, None
+        # EXPERIMENTAL HIGH-FREQUENCY LAB: scan ALL 100 registered strategy
+        # specs on every completed 2m candle, independent of AI HOLD, account
+        # drawdown, AI daily budget, and the primary $1k trading ledger.
+        # This is a separate virtual paper ledger, NOT real market fills.
+        two = make_two_minute(minutes)
+        catalog_scan = scan_strategies(two)
+        now_ms = int(utcnow().timestamp()*1000)
+        experiment = update_strategy_lab(
+            s, catalog_scan, two, minutes, mark, now_ms, provenance)
+        s["strategy_catalog_scan"] = {
+            "at": now,"candle":two[-1]["time"],
+            "coverage":catalog_scan["coverage"],
+            "signal_count":catalog_scan["signal_count"],
+            "candidate_count":len(catalog_scan["candidates"]),
+            "top_candidates":catalog_scan["candidates"][:10],
+            "evaluations":catalog_scan["evaluations"],
+            "lab_result":experiment.get("last_scan"),
+        }
         if loss_lock(s, mark):
             for slot, _ in active_positions(s):
                 exit_position(s, mark, last["time"], "daily_loss_halt", slot=slot)
             s["status"] = "daily_loss_halt"
             return
-        two = make_two_minute(minutes)
         if len(two) < 30:
             raise RuntimeError("Not enough completed 2-minute candles")
         candle_time = two[-1]["time"]
@@ -943,6 +962,12 @@ def main():
         eligible, selection_reason = should_review_with_ai(
             setup_review, oscillators, bool(active_positions(s)),
             s.get("last_ai_review_at"), utcnow())
+        # Catalog matches trigger Agent 2 to review newly detected strategies.
+        # The paper-trial lab itself opens/settles WITHOUT waiting for AI calls.
+        if not eligible and catalog_scan["signal_count"] and (
+                s.get("cycles_today",0) < MAX_AGENT_CYCLES_PER_DAY):
+            eligible=True
+            selection_reason="multi_strategy_catalog_signal"
         # Run one ordinary, budget-limited AI verification cycle after role upgrades.
         # This does not force an entry: all existing risk/entry gates remain in place.
         # Without this, the scanner may retain PRE-FIX agent outputs for many hours.
@@ -1227,6 +1252,9 @@ def main():
                           "closed_candle_setup_review": compact_setups,
                           "candles_2m": compact_bars(two, 8),
                           "paper_trade_feedback": s["agent_learning"],
+                          "catalog_signal_count": catalog_scan["signal_count"],
+                          "catalog_opportunity_shortlist": catalog_scan["candidates"][:12],
+                          "catalog_paper_lab": experiment.get("last_scan"),
                           "candles_columns": "epoch_s,open,high,low,close,volume",
                           "relevant_memory": memory.retrieve("Market Finder", top_k=1, max_chars=180)}
         messages.append(llm("Market Finder",
@@ -1239,6 +1267,7 @@ def main():
                               "historical_5m_lead_3m_2m_follow": compact_history,
                               "candles_2m": compact_bars(two, 12),
                               "paper_trade_feedback": s["agent_learning"],
+                              "catalog_opportunity_shortlist": catalog_scan["candidates"][:12],
                               "candles_columns": "epoch_s,open,high,low,close,volume",
                               "relevant_memory": memory.retrieve("Technical Reader", top_k=1, max_chars=180)}
         messages.append(llm("Technical Reader",
@@ -1254,6 +1283,13 @@ def main():
                               "archive_analogues": compact_history.get("archived_analogues")},
                           "relevant_memory": memory.retrieve("Trader", top_k=1, max_chars=180),
                           "paper_trade_feedback": s["agent_learning"],
+                          "catalog_opportunity_shortlist": catalog_scan["candidates"][:8],
+                          "multi_strategy_paper_lab_feedback": {
+                              "day_opened":experiment.get("day_opened"),
+                              "day_closed":experiment.get("day_closed"),
+                              "net_usdt":experiment.get("total_net_usdt"),
+                              "last_scan":experiment.get("last_scan"),
+                          },
                           "recent_closed_results": [{"side": x["side"],
                                                       "net_after_all_fees": round(x.get("net_after_all_fees", x["net_after_exit_fee"]), 3),
                                                       "max_favorable_excursion_pct": x.get("max_favorable_excursion_pct"),
