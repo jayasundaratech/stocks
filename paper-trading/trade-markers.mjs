@@ -105,3 +105,36 @@ export function buildTradeMarkers(state, availableTimes){
   };
   return {markers,summary};
 }
+
+
+// Turn one REAL, currently-open experimental trial into the existing live
+// stop/entry/target overlay shape. Keep the main account untouched.
+// Never create a position from scanner candidates or from already-closed trials.
+export function getLabOverlayState(state, requestedId="auto") {
+  const s=state||{};
+  const trials=Object.values(s.strategy_lab?.open||{}).filter(x=>{
+    const valid=n=>typeof n==="number"&&Number.isFinite(n)&&n>0;
+    return (x.side==="BUY"||x.side==="SELL")&&
+      valid(x.entry)&&valid(x.stop)&&valid(x.target)&&
+      valid(x.quantity)&&valid(x.opened_at_ms)&&
+      ((x.side==="BUY"&&x.stop<x.entry&&x.target>x.entry)||
+       (x.side==="SELL"&&x.stop>x.entry&&x.target<x.entry));
+  });
+  trials.sort((a,b)=>b.opened_at_ms-a.opened_at_ms||
+    String(a.strategy_id).localeCompare(String(b.strategy_id)));
+  const selected=requestedId==="none"?null:
+    (trials.find(x=>x.strategy_id===requestedId)||trials[0]||null);
+  if(!selected)return {...s,position:null,hedge_position:null};
+  const side=selected.side==="BUY"?"LONG":"SHORT";
+  return {...s,position:{
+    side,entry:selected.entry,stop:selected.stop,
+    target:selected.target,profit_review_price:selected.target,
+    quantity:selected.quantity,opened_at:selected.opened_at_ms,
+    entry_fee:Number((selected.entry*selected.quantity*0.0004).toFixed(8)),
+    origin:"strategy_lab_paper_trial",
+    strategy_id:selected.strategy_id,
+    strategy_name:selected.name||selected.strategy_id,
+    market_source:s.market_source?.provider||"unknown",
+    trailing_active:false
+  },hedge_position:null};
+}

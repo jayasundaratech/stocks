@@ -87,6 +87,8 @@ export function computePositionView(position, quote, options={}) {
   else if (!quoteFresh) label = 'WAITING FOR FRESH MARKET PRICE';
 
   return {side, direction, entry, stop, review, qty, openedAt, price,
+    origin:position.origin, strategyId:position.strategy_id,
+    strategyName:position.strategy_name, isLab:position.origin==='strategy_lab_paper_trial',
     live, stateFresh, quoteFresh, sameVenue, label, currentNet,
     breakdown,quoteAt:quote?.receivedAt,
     stopNet, reviewNet, isTrailing: Boolean(position.trailing_active),
@@ -127,17 +129,18 @@ export function createPaperPositionOverlay({chart, candles, mount}) {
   });
   function updatePriceLines(view) {
     const sr=latestState?.live_structure;
-    const showStructure=mount.id!=='paper-hedge-overlay' && sr?.status==='ok' && !!view;
+    const showStructure=mount.id!=='paper-hedge-overlay' && !view?.isLab && sr?.status==='ok' && !!view;
     const supp=showStructure && sr.support && Math.abs(sr.support/view.entry-1)<=0.015 ? sr.support : null;
     const res=showStructure && sr.resistance && Math.abs(sr.resistance/view.entry-1)<=0.015 ? sr.resistance : null;
-    const signature=view ? [view.openedAt,view.side,view.entry,view.stop,view.review,supp,res].join('|') : '';
+    const signature=view ? [view.openedAt,view.side,view.entry,view.stop,view.review,supp,res,view.isLab,view.strategyId].join('|') : '';
     if (signature===lineIdentity)return;
     for(const item of lines)candles.removePriceLine(item);
     lines=[];lineIdentity=signature;
     if (!view)return;
-    lines.push(line(view.entry,'#66b4ff','ENTRY'));
-    lines.push(line(view.stop,'#ef6874','STOP'));
-    lines.push(line(view.review,'#35bd88','REVIEW',true));
+    const label=view.isLab?'LAB ':'';
+    lines.push(line(view.entry,'#66b4ff',label+'ENTRY'));
+    lines.push(line(view.stop,'#ef6874',label+'STOP'));
+    lines.push(line(view.review,'#35bd88',label+(view.isLab?'TARGET':'REVIEW'),true));
     if(supp)lines.push(line(supp,'#c6ac70','S 2m',true));
     if(res)lines.push(line(res,'#b88ace','R 2m',true));
   }
@@ -157,7 +160,9 @@ export function createPaperPositionOverlay({chart, candles, mount}) {
       hud.hidden=true;svg.replaceChildren();return;
     }
     hud.hidden=false;
-    title.textContent=view.side+' · OPEN PAPER POSITION · '+textNumber(view.qty,5)+' XAUT';
+    title.textContent=view.isLab
+      ? 'LAB '+view.strategyId+' · '+view.side+' · VIRTUAL $100 STRATEGY TRIAL'
+      : view.side+' · OPEN PAPER POSITION · '+textNumber(view.qty,5)+' XAUT';
     pnl.textContent=view.live
       ? (view.currentNet>=0?'+':'−')+'$'+textNumber(Math.abs(view.currentNet))+' estimated net'
       : 'Net P&L unavailable';
@@ -167,25 +172,29 @@ export function createPaperPositionOverlay({chart, candles, mount}) {
       (value>=0?'+':'−')+'$'+textNumber(Math.abs(value));
     prices.textContent='ENTRY '+textNumber(view.entry,3)+
       '  ·  STOP '+textNumber(view.stop,3)+' ('+moneySigned(view.stopNet)+' est)' +
-      '  ·  REVIEW '+textNumber(view.review,3)+' ('+moneySigned(view.reviewNet)+' est; not an order)';
+      '  ·  '+(view.isLab?'TARGET':'REVIEW')+' '+textNumber(view.review,3)+
+      ' ('+moneySigned(view.reviewNet)+(view.isLab?' est; virtual target)':' est; not an order)');
     if(view.live){
       const b=view.breakdown;
       const movement=(b.priceGap>=0?'+':'−')+textNumber(Math.abs(b.priceGap),4);
       const gross=(b.gross>=0?'+':'−')+'$'+textNumber(Math.abs(b.gross));
-      const stamp=new Date(view.quoteAt-7*3600000).toISOString().slice(11,19);
+      const stamp=new Date(view.quoteAt).toISOString().slice(11,19);
       breakdown.textContent='QUOTE '+textNumber(view.price,2)+' @ '+stamp+
-        ' UTC−7 · price move '+movement+' USDT (~'+textNumber(Math.abs(b.ticks),0)+
+        ' UTC · price move '+movement+' USDT (~'+textNumber(Math.abs(b.ticks),0)+
         ' ticks × $0.01) · gross '+gross+' − modeled fees/slip $'+
         textNumber(b.costs)+' = net '+moneySigned(b.net);
     }else breakdown.textContent='Awaiting matching fresh same-venue quote; P&L not current.';
     const sr=latestState?.live_structure;
-    levels.textContent=sr?.status==='ok'
-      ? 'Confirmed 2m pivots · Support '+(sr.support?textNumber(sr.support,2):'unconfirmed')+
-        ' · Resistance '+(sr.resistance?textNumber(sr.resistance,2):'unconfirmed')+
-        ' · ATR '+textNumber(sr.atr_2m,2)
-      : '2m support/resistance pending verified closed-candle pivots';
+    levels.textContent=view.isLab
+      ? 'Experimental strategy '+String(view.strategyName||view.strategyId)+
+        ' · Virtual target/stop from saved ledger · No exchange order'
+      : sr?.status==='ok'
+        ? 'Confirmed 2m pivots · Support '+(sr.support?textNumber(sr.support,2):'unconfirmed')+
+          ' · Resistance '+(sr.resistance?textNumber(sr.resistance,2):'unconfirmed')+
+          ' · ATR '+textNumber(sr.atr_2m,2)
+        : '2m support/resistance pending verified closed-candle pivots';
     const guardFloor=latestState?.position?.profit_guard_floor_net;
-    status.textContent=view.label+
+    status.textContent=(view.isLab?'INDEPENDENT VIRTUAL STRATEGY EXPERIMENT · ':'')+view.label+
       (view.live?' · projected after simulated fees/slippage':' · levels from last saved paper trade')+
       (view.isTrailing?' · TRAILING STOP ACTIVE':'')+
       (guardFloor != null ? ' · PAPER profit guard floor +'+String.fromCharCode(36)+
