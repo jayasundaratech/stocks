@@ -297,6 +297,16 @@ def _signal(spec,bars):
         previous,now=will(bars[:-1]),will(bars)
         if previous<-100+cut<=now and direction=="BUY":side="BUY"
         elif previous>-cut>=now and direction=="SELL":side="SELL"
+    elif rule=="micro_momentum":
+        # Deliberately frequent experimental entry: follow the actual latest
+        # completed directional candle, optionally requiring 2/3/4 same-side
+        # bars. No fabricated volatility, volume or promised profitability.
+        sample=bars[-max(1,look):]
+        aligned=all(x["close"]>x["open"] for x in sample) if direction=="BUY" else all(
+            x["close"]<x["open"] for x in sample)
+        if (aligned and body>=float(prm.get("min_body",0.10)) and relvol>0):
+            side=direction
+            level=before
     elif rule=="obv_confirm":
         delta=[(x["volume"] if x["close"]>y["close"] else
                 -x["volume"] if x["close"]<y["close"] else 0)
