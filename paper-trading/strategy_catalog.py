@@ -87,7 +87,7 @@ VARIANTS = [
     ("Williams %R reversal", "reversal", "williams_turn", "lookback", [7, 10, 14, 21], "threshold", [10, 15, 20, 25]),
     ("OBV momentum", "volume", "obv_confirm", "lookback", [4, 6, 9, 14], "volume_min", [0.7, 0.9, 1.1, 1.3]),
     ("Breakout retest", "breakout", "retest", "lookback", [5, 8, 12, 20], "tolerance_atr", [0.18, 0.25, 0.35, 0.45]),
-    ("Exhaustion wick reversal", "reversal", "exhaustion", "lookback", [8, 12, 16, 24], "volume_min", [0.9, 1.2, 1.5, 1.8]),
+    ("Closed-bar micro momentum", "momentum", "micro_momentum", "lookback", [1, 2, 3, 4], "min_body", [0.08, 0.12, 0.18, 0.25]),
 ]
 
 def build_catalog():
