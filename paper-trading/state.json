@@ -4047,16 +4047,26 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 3299379,
-    "output_tokens": 272445,
+    "input_tokens": 3310058,
+    "output_tokens": 273076,
     "cached_input_tokens": 16044,
     "cache_creation_input_tokens": 0,
-    "calls": 1003,
+    "calls": 1005,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1658,
         "output_tokens": 181,
         "cached_input_tokens": 1146
+      },
+      "Market Finder": {
+        "input_tokens": 4047,
+        "output_tokens": 348,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 6632,
+        "output_tokens": 283,
+        "cached_input_tokens": 0
       }
     },
     "by_agent": {
@@ -4067,16 +4077,16 @@
         "calls": 250
       },
       "Market Finder": {
-        "input_tokens": 1023817,
-        "output_tokens": 69888,
+        "input_tokens": 1027864,
+        "output_tokens": 70236,
         "cached_input_tokens": 0,
-        "calls": 247
+        "calls": 248
       },
       "Technical Reader": {
-        "input_tokens": 1124250,
-        "output_tokens": 80451,
+        "input_tokens": 1130882,
+        "output_tokens": 80734,
         "cached_input_tokens": 0,
-        "calls": 247
+        "calls": 248
       },
       "Trader": {
         "input_tokens": 741336,
@@ -4116,8 +4126,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T02:06:28.779722+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T02:06:40.175205+00:00",
+    "stage": "trader_running",
     "role_contract_version": "macro_market_technical_trader_v4_agentic",
     "completed": [
       {
@@ -4131,6 +4141,30 @@
         "opportunity_side": "NONE",
         "validation_result": "INCONCLUSIVE",
         "trend_direction": "UNKNOWN"
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "The latest 2m bar swept 3584.00 and closed back below 3582.53, interrupting the higher-low sequence without breaking the prior 20-bar range. The short has only 0.074% to confirmed support at 3578.25 versus 0.12% costs. Macro is unverified, not a veto.",
+        "macro_bias": "UNKNOWN",
+        "research_focus": "NONE",
+        "setup_proposal": null,
+        "opportunity_side": "NONE",
+        "validation_result": "INCONCLUSIVE",
+        "trend_direction": "RANGE"
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "No Finder proposal to validate. Price closed below EMA9, EMA21 and VWAP but inside the prior 2m range. The tagged shorts offer only 0.074% to confirmed support versus 0.12% round-trip costs; 3588.41 is correctly above entry but only 0.21% away.",
+        "macro_bias": "UNKNOWN",
+        "research_focus": "NONE",
+        "setup_proposal": null,
+        "opportunity_side": "NONE",
+        "validation_result": "INCONCLUSIVE",
+        "trend_direction": "BEARISH"
       }
     ],
     "decision": null
