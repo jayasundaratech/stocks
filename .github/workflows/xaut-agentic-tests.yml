@@ -32,5 +32,10 @@ jobs:
           node --check paper-trading/agents-panel.js
           node --check paper-trading/trade-markers.mjs
           node paper-trading/test-trade-markers.mjs
+      - name: Verify lab P&L ledger, fees and live chart quote integration
+        run: |
+          node --check paper-trading/lab-pnl.mjs
+          node --check paper-trading/agents-panel.js
+          node paper-trading/test-lab-pnl.mjs
       - name: Test four-agent role isolation
         run: python -m unittest discover -s paper-trading/tests -p 'test_role_contract.py' -v
