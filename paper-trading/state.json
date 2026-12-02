@@ -3599,15 +3599,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2820954,
-    "output_tokens": 232767,
+    "input_tokens": 2831568,
+    "output_tokens": 233319,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 885,
+    "calls": 887,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1883,
         "output_tokens": 328,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 5204,
+        "output_tokens": 278,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 5410,
+        "output_tokens": 274,
         "cached_input_tokens": 0
       }
     },
@@ -3619,16 +3629,16 @@
         "calls": 219
       },
       "Market Finder": {
-        "input_tokens": 899608,
-        "output_tokens": 59463,
+        "input_tokens": 904812,
+        "output_tokens": 59741,
         "cached_input_tokens": 0,
-        "calls": 218
+        "calls": 219
       },
       "Technical Reader": {
-        "input_tokens": 951231,
-        "output_tokens": 69092,
+        "input_tokens": 956641,
+        "output_tokens": 69366,
         "cached_input_tokens": 0,
-        "calls": 218
+        "calls": 219
       },
       "Trader": {
         "input_tokens": 612998,
@@ -3668,14 +3678,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T00:04:34.197520+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T00:04:41.897451+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.91,
         "reason": "Price 3600.20 sits between confirmed pivots 3599.36 and 3600.53 with mixed EMAs. The 20-bar high is only 2.76 away versus 4.32 in round-trip costs; the low is 7.01 away, leaving just 2.69 net versus about 15.12 stop risk including costs."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "VWAP/EMA reclaim and wick rebound lack follow-through (0.92x vol). Both closes held 3599.36 but stayed below 3600.53; wick rejection alone doesn't confirm a short. Net room is -0.111% to pivot and -0.043% to 3602.96; no confirmed range extension."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "2m close at 1796169720000 reclaimed VWAP but stayed below 3600.53 on 0.916x volume. Even 3602.96 offers only 0.077% gross vs 0.12% costs. The 5m remains oversold with no fresh lead, and no closed bearish reversal qualifies a short."
       }
     ],
     "decision": null
