@@ -16,6 +16,7 @@ const pos=(side,extra={})=>({
   ...extra,
 });
 const source=position=>({position,last_run:new Date(age(30)).toISOString()});
+const liveSource=position=>({position,last_run:new Date().toISOString()});
 const feed=price=>({price,provider:'gate',receivedAt:age(2),candleTime:Math.floor(age(30)/120000)*120});
 const settings={nowMs:now,stateLastRun:new Date(age(30)).toISOString()};
 
@@ -89,19 +90,25 @@ const timeScale={
 };
 const chart={timeScale(){return timeScale;}};
 const overlay=createPaperPositionOverlay({chart,candles:series,mount});
-overlay.setPaperState(source(pos('LONG')));
+overlay.setPaperState(liveSource(pos('LONG')));
 overlay.setMarketQuote({...feed(100.5),receivedAt:Date.now()});
-// Date.now differs from the fixed synthetic test timestamp, so quote is NOT live.
-// Exact status and stop/review lines should still show.
+// A current ledger snapshot and a fresh same-venue quote permit the active zones.
 assert.equal(lines.length,3);
 assert.deepEqual(lines.map(x=>x.title),['ENTRY','STOP','REVIEW']);
 assert.equal(mount.children.length,2);
 assert.equal(mount.children[1].hidden,false);
 assert(mount.children[1].children[2].textContent.includes('not an order'));
-assert(mount.children[1].children[3].textContent.includes('Awaiting matching fresh'));
-overlay.setPaperState(source(pos('LONG',{profit_guard_floor_net:0.42})));
+assert(mount.children[1].children[3].textContent.includes('QUOTE '));
+overlay.setPaperState(liveSource(pos('LONG',{profit_guard_floor_net:0.42})));
 assert(mount.children[1].children[5].textContent.includes('PAPER profit guard floor +$0.42'));
 assert(mount.children[1].children[5].textContent.includes('not guaranteed'));
+// A stale ledger must NOT keep displaying a green profit zone or trade lines.
+overlay.setPaperState(source(pos('LONG')));
+assert.equal(lines.length,0,'Stale active positions must not leave price lines');
+assert.equal(mount.children[0].children.length,0,'Stale positions must not leave risk/reward rectangles');
+assert(mount.children[1].children[3].textContent.includes('TRADING ENGINE STATE STALE'));
+assert(mount.children[1].children[3].textContent.includes('historic'));
+assert(mount.children[1].children[1].textContent.includes('Net P&L unavailable'));
 overlay.setPaperState({position:null,last_run:new Date().toISOString()});
 assert.equal(lines.length,0);
 assert.equal(mount.children[1].hidden,true);
@@ -111,7 +118,7 @@ const labTrade={
   side:'SELL',entry:100,stop:100.3,target:99.4,quantity:1,
   opened_at_ms:age(120),strategy_id:'S088',name:'EMA paper trial'
 };
-const labState={...source(null),
+const labState={...liveSource(null),
   market_source:{provider:'gate_futures',market_type:'linear_perpetual',pair:'XAUTUSDT'},
   strategy_lab:{open:{S088:labTrade},recent_closed:[]}};
 const adapted=getLabOverlayState(labState,'S088');
