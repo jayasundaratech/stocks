@@ -881,6 +881,14 @@ def main():
         eligible, selection_reason = should_review_with_ai(
             setup_review, oscillators, bool(active_positions(s)),
             s.get("last_ai_review_at"), utcnow())
+        # Run one ordinary, budget-limited AI verification cycle after role upgrades.
+        # This does not force an entry: all existing risk/entry gates remain in place.
+        # Without this, the scanner may retain PRE-FIX agent outputs for many hours.
+        progress = s.get("agent_progress") or {}
+        if (not eligible and progress.get("stage") == "completed"
+                and progress.get("role_contract_version") != "macro_market_technical_trader_v2"):
+            eligible = True
+            selection_reason = "one_time_agent_role_contract_refresh"
         append_scan(s, utcnow(), candle_time, eligible, selection_reason, setup_review)
         # Every closed 2m candle receives an independent reversal EXIT review,
         # even when the model budget is exhausted. Do not falsely attribute
