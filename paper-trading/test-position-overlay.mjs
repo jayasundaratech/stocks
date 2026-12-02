@@ -98,7 +98,7 @@ assert.deepEqual(lines.map(x=>x.title),['ENTRY','STOP','REVIEW']);
 assert.equal(mount.children.length,2);
 assert.equal(mount.children[1].hidden,false);
 assert(mount.children[1].children[2].textContent.includes('not an order'));
-assert(mount.children[1].children[3].textContent.includes('Awaiting matching fresh'));
+assert(mount.children[1].children[3].textContent.includes('QUOTE '));
 overlay.setPaperState(liveSource(pos('LONG',{profit_guard_floor_net:0.42})));
 assert(mount.children[1].children[5].textContent.includes('PAPER profit guard floor +$0.42'));
 assert(mount.children[1].children[5].textContent.includes('not guaranteed'));
