@@ -115,4 +115,8 @@ assert(html.includes("positionOverlay.setMarketQuote"));
 assert(panel.includes("window.__xautLatestPaperAccount=s"));
 assert(panel.includes("Math.floor(Number(trade.opened_at)/120000)*120"));
 assert(panel.includes("Math.floor(Number(trade.closed_at)/120000)*120"));
+assert(panel.includes("UNCALIBRATED; NOT win probability"));
+assert(panel.includes("Closed 2m EMA trend: "));
+assert(!panel.includes("stance+' · '+confidence+'%'"));
+
 console.log('Paper overlay math, venue/freshness checks, price-lines and UI wiring passed.');
