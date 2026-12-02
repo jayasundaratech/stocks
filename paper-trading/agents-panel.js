@@ -43,6 +43,8 @@ function renderFlow(s){
  const votes=new Map(records.map(a=>[a.agent,a]));
  // An older workflow version has only a complete conversation, not milestones.
  if(!progress&&last){for(const a of (last.agents||[]))votes.set(a.agent,a);}
+ const modelTrend=(s.live_structure?.ema_trend==='down'?'BEARISH':
+    s.live_structure?.ema_trend==='up'?'BULLISH':'MIXED / UNKNOWN');
  const title=element('div','flow-header');
  const h=element('div','');
  h.append(element('strong','','AI agent collaboration · synchronized workflow'));
@@ -51,6 +53,9 @@ function renderFlow(s){
      stage==='failed'?'Last agent workflow failed':
      last?'Last recorded agent discussion':'Waiting for first agent cycle';
  h.append(element('small','flow-subtitle',subtitle));
+ h.append(element('small','flow-subtitle',
+   'Closed 2m EMA trend: '+modelTrend+
+   ' · Trend direction is separate from entry permission, not a profit prediction.'));
  title.append(h);
  const controls=element('div','flow-header-actions');
  const ageText=Number.isFinite(updated)?'Updated '+(age<60?age+'s':Math.floor(age/60)+'m')+' ago':'No progress timestamp yet';
@@ -70,8 +75,13 @@ function renderFlow(s){
   if(finished){
    const stance=String(record.stance||'HOLD');
    const confidence=Math.round(Number(record.confidence||0)*100);
-   card.append(element('strong','flow-vote',''+stance+' · '+confidence+'%'));
-   card.append(element('small','flow-reason',record.reason||'Response recorded'));
+   const selfBias=['BULLISH','BEARISH','RANGE'].includes(record.trend_direction)
+     ? record.trend_direction : modelTrend;
+   card.append(element('strong','flow-vote',stance+' · '+selfBias+' TREND'));
+   card.append(element('small','flow-reason',
+     'Self-reported '+confidence+'% in '+stance+
+     ' (UNCALIBRATED; NOT win probability). '+
+     (record.reason||'Response recorded')));
   }else if(running){
    card.append(element('span','flow-processing','● Analyzing market…'));
   }else{
@@ -463,7 +473,12 @@ function render(s, sourceLabel='GitHub API'){
     for(const a of (last.agents||[])){
       const card=element('article','agent-message');
       const label=element('div','agent-message-title');
-      label.append(element('strong','',a.agent),element('span','',''+a.stance+' · '+Math.round(100*Number(a.confidence||0))+'% confidence'));
+      const selfBias=['BULLISH','BEARISH','RANGE'].includes(a.trend_direction)
+        ? a.trend_direction : (s.live_structure?.ema_trend==='down'?'BEARISH':
+          s.live_structure?.ema_trend==='up'?'BULLISH':'UNCLASSIFIED');
+      label.append(element('strong','',a.agent),
+        element('span','',a.stance+' · '+selfBias+' trend · self-rating '+
+          Math.round(100*Number(a.confidence||0))+'% (uncalibrated)'));
       card.append(label,element('p','',a.reason||'No reason provided'));
       if(a.question_to_team)card.append(element('small','','To the team: '+a.question_to_team));
       chat.append(card);

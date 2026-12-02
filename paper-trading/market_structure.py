@@ -63,6 +63,13 @@ def structure_snapshot(closed_bars, price):
     atr = sum(true_ranges)/len(true_ranges)
     closes=[x["close"] for x in bars]
     fast, slow = _ema(closes,9), _ema(closes,21)
+    # Range breakout MUST compare the current closed bar against the
+    # PRIOR 20 closed bars. Including itself in the range makes every
+    # new high/low look as if price merely 'matched' that range extreme.
+    preceding = bars[-21:-1]
+    prior_high = max(x["high"] for x in preceding)
+    prior_low = min(x["low"] for x in preceding)
+    last_close = bars[-1]["close"]
     trend = ("up" if fast > slow and closes[-1] > fast else
              "down" if fast < slow and closes[-1] < fast else "mixed")
     return {
@@ -74,6 +81,10 @@ def structure_snapshot(closed_bars, price):
         "resistance_confirmed_at": resistance["confirmed_at"] if resistance else None,
         "range_high_20": round(max(b["high"] for b in bars[-20:]),4),
         "range_low_20": round(min(b["low"] for b in bars[-20:]),4),
+        "prior_range_high_20": round(prior_high,4),
+        "prior_range_low_20": round(prior_low,4),
+        "closed_breakout_up": last_close > prior_high,
+        "closed_breakout_down": last_close < prior_low,
         "atr_2m": round(atr,5),
         "atr_pct": round(100*atr/price,4),
         "ema_trend": trend,
@@ -107,6 +118,81 @@ def modeled_reward_to_risk(side, mark, stop, target):
     return {"net_reward_per_unit": round(reward, 6),
             "net_loss_per_unit": round(risk, 6),
             "net_reward_to_risk": round(reward / risk, 4)}
+
+
+def price_discovery_breakout_plan(candidate, signal_bars, mark, volume, snapshot):
+    """Experimental as-of CLOSED-bar continuation; NOT a profit prediction.
+
+    Unlike range trades, the target is a declared volatility/range projection,
+    never invented confirmed support/resistance. Only accepts a FRESH strong
+    break, near the broken prior 20-bar edge, with conservative modeled costs.
+    Do not chase a mature decline. No intrabar entry, no hindsight retest.
+    """
+    side = candidate.get("side")
+    bullish = side == "BUY"
+    pattern = candidate.get("pattern")
+    if pattern not in ("bullish_volume_breakout", "bearish_volume_breakdown",
+                       "bullish_higher_low_continuation",
+                       "bearish_lower_high_continuation"):
+        return None, "price_discovery_requires_confirmed_breakout_family"
+    if not _number(volume) or volume < 1.8:
+        return None, "price_discovery_insufficient_break_volume"
+    atr = snapshot["atr_2m"]
+    if atr <= 0:
+        return None, "price_discovery_missing_volatility"
+    latest = signal_bars[-1]
+    previous = signal_bars[-21:-1]  # NEVER include the signal candle.
+    upper = max(x["high"] for x in previous)
+    lower = min(x["low"] for x in previous)
+    edge = upper if bullish else lower
+    direction = 1 if bullish else -1
+    close_break = direction * (latest["close"] - edge)
+    if close_break <= atr * 0.10:
+        return None, "price_discovery_no_prior_20bar_close_break"
+    # Avoid orders after a large vertical move or jump from the signal close.
+    extension_atr = direction * (mark - edge) / atr
+    if extension_atr < 0 or extension_atr > MAX_BREAKOUT_EXTENSION_ATR:
+        return None, "price_discovery_chasing_overextended_price"
+    if snapshot["ema_trend"] != ("up" if bullish else "down"):
+        return None, "price_discovery_trend_not_confirmed"
+    width = max(1e-9, latest["high"] - latest["low"])
+    directional_close = ((latest["close"] - latest["low"]) / width if bullish
+                         else (latest["high"] - latest["close"]) / width)
+    body_fraction = abs(latest["close"] - latest["open"]) / width
+    if directional_close < 0.75 or body_fraction < 0.50:
+        return None, "price_discovery_weak_close_or_reversal_wick"
+    invalid = candidate.get("invalidation_level")
+    if not _number(invalid) or direction * (mark - invalid) <= 0:
+        return None, "price_discovery_invalid_invalidation"
+    distance = max(mark * MIN_STOP_PCT / 100, atr * 1.05,
+                   abs(mark - invalid) + atr * 0.12)
+    if distance / mark * 100 > MAX_STOP_PCT:
+        return None, "price_discovery_stop_too_wide"
+    stop = mark - direction * distance
+    # Range and ATR projection is HYPOTHETICAL, not a verified pivot.
+    # It may fail even when net reward/risk >= 1 at the projected target.
+    prior_range = upper - lower
+    projected_move = min(atr * 5, max(atr * 2.5, prior_range * 1.25))
+    target = mark + direction * projected_move
+    rr = modeled_reward_to_risk(side, mark, stop, target)
+    if rr is None or rr["net_reward_to_risk"] < MIN_NET_REWARD_RISK:
+        return None, "price_discovery_projection_below_net_reward_risk"
+    return {
+        "initial_stop": round(stop, 6),
+        "stop_distance_pct": round(100 * distance / mark, 4),
+        "risk_basis": "experimental_price_discovery_ATR_and_signal_invalidation",
+        "entry_mode": "experimental_price_discovery",
+        "nearest_opposing_pivot": None,
+        "hypothetical_projected_target": round(target, 4),
+        "projection_not_guaranteed": True,
+        "projected_target_net_reward_risk": rr,
+        "prior_range_edge": round(edge, 4),
+        "extension_beyond_prior_range_atr": round(extension_atr, 4),
+        "relative_volume": round(volume, 3),
+        "source_structure": snapshot,
+        "close_strength": round(directional_close, 3),
+        "observed_bar_at": latest["time"],
+    }, "experimental_price_discovery_breakout"
 
 
 def plan_structural_entry(candidate, signal_bars, mark, volume):
@@ -154,7 +240,13 @@ def plan_structural_entry(candidate, signal_bars, mark, volume):
     # below the earlier 20-candle low of 3623.90. Fail closed until a
     # confirmed pivot exists; a future measured-move theory is not a pivot.
     if ahead is None:
-        return None, "missing_confirmed_target_side_pivot"
+        # No confirmed opposing pivot: evaluate an explicit fresh price-
+        # discovery hypothesis instead of always vetoing the whole trend.
+        # It still must pass closed-bar volume, location, volatility,
+        # 1:1 *hypothetical* after-cost R:R and the ordinary risk engine.
+        plan, why = price_discovery_breakout_plan(
+            candidate, signal_bars, mark, volume, snapshot)
+        return plan, why
 
     # Prevent chasing far beyond the most recent established 2m range.
     # This guard is symmetrical: it rejects extended breakdown SHORTs and
