@@ -1,6 +1,7 @@
 // Offline regression tests for live paper-position overlay math and wiring.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {getLabOverlayState} from './trade-markers.mjs';
 
 const code=fs.readFileSync(new URL('./position-overlay.js',import.meta.url),'utf8');
 const {estimatedNetForExit,pricePnlBreakdown,computePositionView,createPaperPositionOverlay} =
@@ -104,6 +105,44 @@ assert(mount.children[1].children[5].textContent.includes('not guaranteed'));
 overlay.setPaperState({position:null,last_run:new Date().toISOString()});
 assert.equal(lines.length,0);
 assert.equal(mount.children[1].hidden,true);
+// The new high-frequency lab must restore the same entry/stop/green target
+// and red risk zone for a genuine active virtual strategy, not scanner ideas.
+const labTrade={
+  side:'SELL',entry:100,stop:100.3,target:99.4,quantity:1,
+  opened_at_ms:age(120),strategy_id:'S088',name:'EMA paper trial'
+};
+const labState={...source(null),
+  market_source:{provider:'gate_futures',market_type:'linear_perpetual',pair:'XAUTUSDT'},
+  strategy_lab:{open:{S088:labTrade},recent_closed:[]}};
+const adapted=getLabOverlayState(labState,'S088');
+assert.equal(adapted.position.side,'SHORT');
+assert.equal(adapted.position.entry,100);
+assert.equal(adapted.position.stop,100.3);
+assert.equal(adapted.position.target,99.4);
+assert.equal(adapted.position.strategy_id,'S088');
+assert.equal(adapted.position.origin,'strategy_lab_paper_trial');
+assert.equal(adapted.position.market_source,'gate_futures');
+const labView=computePositionView(adapted.position,feed(99.5),settings);
+assert.equal(labView.isLab,true);
+assert.equal(labView.review,99.4);
+assert(labView.stopNet<0);
+assert(labView.reviewNet>0);
+overlay.setPaperState(adapted);
+assert.deepEqual(lines.map(x=>x.title),['LAB ENTRY','LAB STOP','LAB TARGET']);
+assert(mount.children[1].children[0].textContent.includes('LAB S088'));
+assert(mount.children[1].children[2].textContent.includes('TARGET'));
+assert(!mount.children[1].children[2].textContent.includes('REVIEW'));
+assert(mount.children[1].children[4].textContent.includes('No exchange order'));
+const rectangles=mount.children[0].children.filter(x=>x.attributes.fill);
+assert.equal(rectangles.length,2,'Saved LAB SHORT stop/target must draw red and green risk/reward rectangles');
+assert(rectangles.some(x=>x.attributes.fill.includes('48,190,123')));
+assert(rectangles.some(x=>x.attributes.fill.includes('235,85,105')));
+const hidden=getLabOverlayState(labState,'none');
+assert.equal(hidden.position,null);
+overlay.setPaperState(hidden);
+assert.equal(lines.length,0);
+assert.equal(mount.children[1].hidden,true);
+assert.equal(getLabOverlayState({strategy_catalog_scan:{signal_count:80}}).position,null);
 overlay.destroy();
 assert.equal(rangeCallback,null);
 
@@ -111,6 +150,10 @@ const html=fs.readFileSync(new URL('../xaut-scalp.html',import.meta.url),'utf8')
 const panel=fs.readFileSync(new URL('./agents-panel.js',import.meta.url),'utf8');
 assert(html.includes("createPaperPositionOverlay"));
 assert(html.includes("window.__xautApplyPaperState"));
+assert(html.includes("paper-lab-overlay"));
+assert(html.includes("lab-position-select"));
+assert(html.includes("getLabOverlayState(account,selected||'none')"));
+assert(html.includes("labOverlay.setMarketQuote(quote)"));
 assert(html.includes("positionOverlay.setMarketQuote"));
 assert(panel.includes("window.__xautLatestPaperAccount=s"));
 assert(html.includes("trade-markers.mjs"));
