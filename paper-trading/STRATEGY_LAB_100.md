@@ -14,7 +14,13 @@ The original $1,000 paper account and its 1% shared position risk, 3% daily halt
 
 The high-frequency research lab is a SEPARATE paper-only ledger that can open one independent $100-notional virtual trial for each strategy signal on the same completed two-minute candle. It does not inherit the AI HOLD decision or the main account's daily loss halt. There is no 100-entries-per-day cap. Up to 100 strategy variants can have concurrent trials, and each may reopen after closure.
 
-Trials exit from later closed one-minute observations by stop, target or a 12-minute time limit. When both stop and target occur within one minute, the stop is selected. Modeled trading costs: 0.04% taker fees per side, 0.02% adverse execution slippage per side. These are assumed virtual fills, NOT real fills, backtested guarantees or achievable account P&L.
+Under the updated `net_2r_hold_60m` policy, new trials exit from subsequent completed one-minute bars by protective stop, a **planned 1:2 net reward:risk target**, or a **60-minute maximum hold**, whichever is reached first. A planned 1:2 ratio is **not** guaranteed on realized trades: time exits can lose, exchange gaps can worsen exits, and even simulated fills assume execution at the stop/target mark. When both stop and target occur in one minute, the stop is selected.
+
+The 2R target is computed from the **actual modeled entry after adverse entry slippage**, the fixed protective stop, both taker fees (0.04% per side), and adverse exit slippage (0.02% per side). Target price is inverted to yield at least two times the estimated net loss if the stop is hit. Consequently the gross target price must travel **further** than 2× the raw entry-to-stop distance to cover estimated costs.
+
+Existing open v1 trials are migrated **forward only**: the engine first processes previously completed minutes against their old stop/target/12-minute rule, then recalculates the 2R target and extends the time limit for survivors. Original targets and migration timestamps are retained for auditing. Already closed v1 results are never rewritten. Closed records include the applicable policy version and planned ratio. The original, independently managed $1,000 paper account is not modified by this lab-specific change.
+
+These are assumed virtual fills, NOT real fills, backtested guarantees or achievable account P&L.
 
 Variants are correlated and their separate simulated dollar outcomes MUST NOT be summed as real portfolio performance. Trial P&L and count never change the original account balance. A reported 100 trials is not equivalent to 100 independent profitable setups.
 
