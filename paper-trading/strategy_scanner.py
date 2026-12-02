@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 from strategy_catalog import CATALOG, coverage_summary
 
 MIN_CANDLES = 45
-MAX_CANDIDATES = 30
+MAX_CANDIDATES = 100
 
 def _ema(values, period):
     if not values or period < 2:
