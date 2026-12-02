@@ -181,7 +181,11 @@ function updateLabTradeSelection(account){
  el('lab-overlay-status').textContent=source.position
    ? 'Showing '+source.position.strategy_id+' '+source.position.side+
      ' · Entry '+fmt(source.position.entry)+' · STOP '+fmt(source.position.stop)+
-     ' · TARGET '+fmt(source.position.target)+' · experimental $100 virtual trade'
+     ' · TARGET '+fmt(source.position.target)+
+     (source.position.planned_net_rr===2
+       ? ' · planned 1:2 net R:R · max '+String(source.position.max_hold_minutes)+'m'
+       : ' · legacy target policy')+
+     ' · experimental $100 virtual trade'
    : choices.length ? 'Experimental zones hidden · '+choices.length+' active virtual trades'
      : 'No active experimental trade to display; past trade arrows remain';
 }
