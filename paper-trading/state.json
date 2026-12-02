@@ -3663,15 +3663,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 3047464,
-    "output_tokens": 252648,
+    "input_tokens": 3058550,
+    "output_tokens": 253581,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 941,
+    "calls": 943,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1476,
         "output_tokens": 166,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 5386,
+        "output_tokens": 600,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 5700,
+        "output_tokens": 333,
         "cached_input_tokens": 0
       }
     },
@@ -3683,16 +3693,16 @@
         "calls": 233
       },
       "Market Finder": {
-        "input_tokens": 970297,
-        "output_tokens": 65068,
+        "input_tokens": 975683,
+        "output_tokens": 65668,
         "cached_input_tokens": 0,
-        "calls": 232
+        "calls": 233
       },
       "Technical Reader": {
-        "input_tokens": 1024911,
-        "output_tokens": 74141,
+        "input_tokens": 1030611,
+        "output_tokens": 74474,
         "cached_input_tokens": 0,
-        "calls": 232
+        "calls": 233
       },
       "Trader": {
         "input_tokens": 669454,
@@ -3732,8 +3742,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T01:04:27.807742+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T01:04:38.275448+00:00",
+    "stage": "trader_running",
     "role_contract_version": "macro_market_technical_trader_v2",
     "completed": [
       {
@@ -3742,6 +3752,20 @@
         "confidence": 0.8,
         "reason": "Cached Dec 1, 2026 headlines cite a weaker USD early and stronger US jobs later; neither claim is verified. The Nov 24 Fed discount-rate minutes entry supplies only a title, not a policy signal. No dated real-yield data were supplied.",
         "trend_direction": "UNKNOWN"
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.86,
+        "reason": "2m broke 3582.09 by 0.14 ATR on 1.86x volume. VWAP/EMA shorts: 3586.74 invalidation is too tight; net R:R unverified. No confirmed support; 3589.67 untested this bar. No wick reclaim, failed upside break, or bullish pullback; 5m bull cross unconfirmed.",
+        "trend_direction": "BEARISH"
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.93,
+        "reason": "2m closed 0.14 ATR below prior low 3582.09 on 1.86x volume, below both EMAs and VWAP. The 3586.74 stop is 0.146% away (<0.27% minimum); net R:R is unverified. The 5m bullish cross lacks 2m/3m follow-through.",
+        "trend_direction": "BEARISH"
       }
     ],
     "decision": null
