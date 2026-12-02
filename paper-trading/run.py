@@ -364,7 +364,7 @@ def llm(role, rules, context, usage=None):
         raise RuntimeError("Missing Azure OpenAI API secret (AZURE_OPENAI_API_KEY); trading halted safely")
     # Independent responsibilities: macro news is not a fourth technical vote.
     role_missions = {
-        "Analyst": "You are the MACRO AND NEWS ANALYST ONLY. Analyze supplied dated gold-related economic news: Fed policy, real yields, US dollar, inflation, geopolitical risk, gold demand, and forecasts where a real cited source is provided. Identify source date and uncertainty. Never invent news or forecasts. Do not analyze candles, EMA, RSI, VWAP, ATR, support or resistance, stops or trade costs. BUY or SELL means macro directional bias, NOT permission to execute. HOLD means neutral/unknown macro context, NOT a veto of technical setups. Your reason must mention relevant macro evidence or explicitly state news unavailable.",
+        "Analyst": "You are the MACRO AND NEWS ANALYST ONLY. Analyze supplied dated gold-related economic news: Fed policy, real yields, US dollar, inflation, geopolitical risk, gold demand, and forecasts where a real cited source is provided. Identify source date and uncertainty. Never invent news or forecasts. Do not analyze candles, EMA, RSI, VWAP, ATR, support or resistance, stops or trade costs. Report directional context through macro_bias only, not BUY/SELL signals. Macro-neutral news must not veto technical setups. Your reason must mention relevant macro evidence or explicitly state news unavailable.",
         "Market Finder": "You are the MARKET OPPORTUNITY SCOUT. Identify trend regimes, bullish and bearish price structures, support, resistance, breakouts, failed breakouts and potential timely long/short setups using completed price action. Evaluate Analyst macro context but do not treat neutral news as a veto. Propose candidate direction and invalidation, not an order. Avoid duplicating all oscillator details of Technical Reader.",
         "Technical Reader": "You are the TECHNICAL VALIDATOR. Validate or reject Market Finder opportunities using completed candles, EMA, RSI, Stochastic RSI, VWAP, ATR, divergence, volume and multiple timeframes. Confirm levels, stop/invalidation and after-cost reward/risk. Explicitly challenge weak proposals. Your vote is technical evidence, never executed trade.",
         "Trader": "You are the PAPER TRADE DECISION MAKER, not another indicator reporter. Synthesize Analyst macro findings, Market Finder opportunities, Technical Reader confirmations, trade history and portfolio risk. Explain disagreements, costs and actual decision BUY/SELL/HOLD/CLOSE. No claim of execution; execution engine determines fills. Preserve protective risk limits.",
@@ -390,7 +390,7 @@ def llm(role, rules, context, usage=None):
           "macro_bias (BULLISH, BEARISH, NEUTRAL, UNKNOWN; Analyst only), "
           "opportunity_side (LONG, SHORT, NONE; Market Finder only), "
           "validation_result (CONFIRMED, REJECTED, INCONCLUSIVE; Technical Reader only), "
-          "reason (<=260 chars), question_to_team (<=180 chars), 
+          "reason (<=260 chars), question_to_team (<=180 chars), "
           "research_hypothesis (optional <=170 chars, empty if nothing new)."
     )
     response = request_json(OPENAI_ENDPOINT, headers={
@@ -451,7 +451,9 @@ def llm(role, rules, context, usage=None):
     elif role == "Market Finder":
         opportunity_side = {"BUY": "LONG", "SELL": "SHORT"}.get(stance, "NONE")
     elif role == "Technical Reader":
-        validation_result = "CONFIRMED" if stance in ("BUY", "SELL") else "INCONCLUSIVE"
+        validation_result = ("CONFIRMED" if stance in ("BUY", "SELL") else
+                             "REJECTED" if str(result.get("validation_result") or "").upper() == "REJECTED" else
+                             "INCONCLUSIVE")
     return {"agent": role, "stance": stance, "close_side": close_side,
             "macro_bias": macro_bias, "opportunity_side": opportunity_side,
             "validation_result": validation_result, "trend_direction": trend_direction,
