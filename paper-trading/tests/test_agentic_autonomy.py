@@ -27,7 +27,7 @@ def candles():
         base = 100 + i * .03
         out.append({
             "time": 1796100000000 + 120000 * i,
-            "open": base, "close": base + .02,
+            "open": base, "close": base + .04,
             "high": base + .06, "low": base - .04,
             "volume": 100 + i,
         })
