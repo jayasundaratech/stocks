@@ -134,6 +134,9 @@ export function getLabOverlayState(state, requestedId="auto") {
     origin:"strategy_lab_paper_trial",
     strategy_id:selected.strategy_id,
     strategy_name:selected.name||selected.strategy_id,
+    planned_net_rr:selected.planned_net_rr,
+    max_hold_minutes:selected.max_hold_minutes,
+    policy_version:selected.policy_version,
     market_source:s.market_source?.provider||"unknown",
     trailing_active:false
   },hedge_position:null};
