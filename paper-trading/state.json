@@ -3627,15 +3627,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2936655,
-    "output_tokens": 242475,
+    "input_tokens": 2947587,
+    "output_tokens": 243467,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 913,
+    "calls": 915,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1881,
         "output_tokens": 227,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 5363,
+        "output_tokens": 429,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 5569,
+        "output_tokens": 563,
         "cached_input_tokens": 0
       }
     },
@@ -3647,16 +3657,16 @@
         "calls": 226
       },
       "Market Finder": {
-        "input_tokens": 936124,
-        "output_tokens": 62226,
+        "input_tokens": 941487,
+        "output_tokens": 62655,
         "cached_input_tokens": 0,
-        "calls": 225
+        "calls": 226
       },
       "Technical Reader": {
-        "input_tokens": 989189,
-        "output_tokens": 71431,
+        "input_tokens": 994758,
+        "output_tokens": 71994,
         "cached_input_tokens": 0,
-        "calls": 225
+        "calls": 226
       },
       "Trader": {
         "input_tokens": 641052,
@@ -3696,14 +3706,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T00:36:33.421134+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T00:36:50.002009+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.92,
         "reason": "The 2m EMA trend is down, but the last close is only 0.62 USDT above confirmed support at 3593.57. A short to the 20-bar low offers 1.61 USDT of gross room versus about 4.31 USDT in roundtrip costs. No confirmed breakdown or long reversal."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.9,
+        "reason": "Below VWAP/EMAs; all 3 shorts face 3593.57/3592.58 (<0.05% room vs 0.12% cost). The high-volume wick reclaimed support, but confirms neither breakdown nor reversal. No failed upside break, bullish EMA pullback, or resistance exhaustion."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "2m close 1796171640000: bearish EMA/VWAP structure and 5.05x volume, but price wicked to 3592.58 and closed back above 3593.57 support. Only 0.045% to the wick low vs 0.12% costs; the 3595.74 invalidation is 0.043% away, below the 0.27% stop floor."
       }
     ],
     "decision": null
