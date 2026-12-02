@@ -24,6 +24,12 @@ def bars(count=85):
                         "low":base-.1,"volume":100+i})
     return samples
 
+def minute_samples(series):
+    last=series[-1]
+    return [{"time":last["time"],"open":last["open"],
+             "high":last["high"],"low":last["low"],
+             "close":last["close"],"volume":last["volume"]}]
+
 def probe_candidates(candle,count=100):
     return [
         {"strategy_id":"S"+str(i+1).zfill(3),
@@ -90,7 +96,7 @@ class AggressivePaperTrialTests(unittest.TestCase):
         catalog=dummy_scan(probe_candidates(candle,100))
         when=candle+120000+1000
         ledger=update_strategy_lab(
-            state,catalog,series,[],series[-1]["close"],when,PROVENANCE)
+            state,catalog,series,minute_samples(series),series[-1]["close"],when,PROVENANCE)
         self.assertEqual(ledger["total_opened"],100)
         self.assertEqual(ledger["day_opened"],100)
         self.assertEqual(len(ledger["open"]),100)
@@ -98,13 +104,13 @@ class AggressivePaperTrialTests(unittest.TestCase):
         self.assertEqual(ledger["version"],TRIAL_VERSION)
         self.assertEqual(ledger["total_net_usdt"],0.0)
         again=update_strategy_lab(
-            state,catalog,series,[],series[-1]["close"],when+15000,PROVENANCE)
+            state,catalog,series,minute_samples(series),series[-1]["close"],when+15000,PROVENANCE)
         self.assertEqual(again["total_opened"],100,"No duplicate entries per candle")
 
     def test_unavailable_spot_proxy_never_generates_trials(self):
         series=bars(85);candle=series[-1]["time"]
         book=update_strategy_lab(
-            {},dummy_scan(probe_candidates(candle,5)),series,[],
+            {},dummy_scan(probe_candidates(candle,5)),series,minute_samples(series),
             series[-1]["close"],candle+120000+1000,
             {"market_type":"spot_proxy","pair":"XAUTUSDT"})
         self.assertEqual(book["total_opened"],0)
@@ -115,7 +121,7 @@ class AggressivePaperTrialTests(unittest.TestCase):
         state={}
         start=candle+120000+1000
         scan=dummy_scan(probe_candidates(candle,1))
-        update_strategy_lab(state,scan,series,[],mark,start,PROVENANCE)
+        update_strategy_lab(state,scan,series,minute_samples(series),mark,start,PROVENANCE)
         entry=state["strategy_lab"]["open"]["S001"]
         late={"time":candle+120000,"open":mark,
               "high":entry["target"]+1,"low":entry["stop"]-1,
@@ -132,7 +138,7 @@ class AggressivePaperTrialTests(unittest.TestCase):
 
     def test_empty_signal_does_not_invent_a_trade(self):
         series=bars(85);when=series[-1]["time"]+120001
-        ledger=update_strategy_lab({},dummy_scan([]),series,[],
+        ledger=update_strategy_lab({},dummy_scan([]),series,minute_samples(series),
             series[-1]["close"],when,PROVENANCE)
         self.assertEqual(ledger["total_opened"],0)
 
