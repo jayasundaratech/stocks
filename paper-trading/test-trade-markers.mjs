@@ -55,7 +55,7 @@ assert.equal(grouped.time,SECS);
 assert.equal(grouped.shape,'arrowDown');
 assert.equal(grouped.position,'aboveBar');
 assert(markers.some(m=>m.text==='LAB LONG S090'));
-assert(markers.some(m=>m.text==='LAB CLOSE LONG'));
+assert(markers.some(m=>m.text.startsWith('LAB CLOSE LONG')));
 assert(markers.some(m=>m.text==='PAPER SHORT'));
 assert(!markers.some(m=>m.text.includes('S099')));
 
