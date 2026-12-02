@@ -4838,13 +4838,13 @@
     }
   ],
   "last_cycle_candle": 1796190480000,
-  "last_processed_minute": 1796190540000,
+  "last_processed_minute": 1796190660000,
   "cycles_today": 122,
   "day": "2026-12-02",
   "day_start_equity": 980.898766,
-  "status": "hold_or_consensus_rejected",
-  "last_run": "2026-12-02T05:50:23.554414+00:00",
-  "last_price": 3600.3,
+  "status": "analysis_in_progress",
+  "last_run": "2026-12-02T05:52:25.963708+00:00",
+  "last_price": 3595.78,
   "error": null,
   "configuration": {
     "leverage": 5,
@@ -4855,39 +4855,24 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 4972084,
-    "output_tokens": 390995,
-    "cached_input_tokens": 110847,
+    "input_tokens": 4973810,
+    "output_tokens": 391281,
+    "cached_input_tokens": 112061,
     "cache_creation_input_tokens": 0,
-    "calls": 1376,
+    "calls": 1377,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1726,
-        "output_tokens": 384,
+        "output_tokens": 286,
         "cached_input_tokens": 1214
-      },
-      "Market Finder": {
-        "input_tokens": 3339,
-        "output_tokens": 292,
-        "cached_input_tokens": 0
-      },
-      "Technical Reader": {
-        "input_tokens": 6929,
-        "output_tokens": 546,
-        "cached_input_tokens": 0
-      },
-      "Trader": {
-        "input_tokens": 5177,
-        "output_tokens": 353,
-        "cached_input_tokens": 0
       }
     },
     "by_agent": {
       "Analyst": {
-        "input_tokens": 556556,
-        "output_tokens": 73705,
-        "cached_input_tokens": 110847,
-        "calls": 347
+        "input_tokens": 558282,
+        "output_tokens": 73991,
+        "cached_input_tokens": 112061,
+        "calls": 348
       },
       "Market Finder": {
         "input_tokens": 1385799,
@@ -4923,14 +4908,14 @@
     "provider": "gate_futures",
     "market_type": "linear_perpetual",
     "pair": "XAUTUSDT",
-    "price": 3600.3,
-    "timestamp": 1796190540000,
+    "price": 3595.78,
+    "timestamp": 1796190660000,
     "validated_sources": [
       "gate_futures",
       "gate"
     ],
     "available_sources": 2,
-    "checked_at": 1796190623554,
+    "checked_at": 1796190745963,
     "fallback_errors": {
       "bybit": "HTTP Error 403: Forbidden",
       "binance": "HTTP Error 451: "
@@ -4939,81 +4924,56 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T05:50:48.022410+00:00",
-    "stage": "completed",
+    "updated_at": "2026-12-02T05:52:32.743023+00:00",
+    "stage": "market_finder_running",
     "role_contract_version": "macro_market_technical_trader_v4_agentic",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
-        "confidence": 0.25,
-        "reason": "Cached Dec 1–2, 2026 headlines cite a stronger USD and Fed hike bets, suggesting a gold headwind, but neither is verified. The Nov 24 Fed discount-rate minutes are supplied by title only and do not confirm rate repricing.",
-        "macro_bias": "UNKNOWN",
+        "confidence": 0.35,
+        "reason": "Cached FXStreet headlines (Nov 30 and Dec 2, 2026 UTC) cite dollar strength as a headwind for gold. This is a tentative bearish tilt: actual dollar and real-yield moves are unverified. The Nov 24 Fed minutes title does not establish a policy shift.",
+        "macro_bias": "BEARISH",
         "research_focus": "USD_YIELDS",
         "setup_proposal": null,
         "opportunity_side": "NONE",
         "validation_result": "INCONCLUSIVE",
         "trend_direction": "UNKNOWN"
-      },
-      {
-        "agent": "Market Finder",
-        "stance": "HOLD",
-        "confidence": 0.87,
-        "reason": "Lower highs/lows, then a bounce to 3600.30 without a close below the prior 20-bar low (3598.72). Room to support (3598.43) is 0.052%; room to resistance (3604.11) is 0.106%. Neither covers 0.12% costs. Prior paper shorts on this setup went 0/3.",
-        "macro_bias": "UNKNOWN",
-        "research_focus": "NONE",
-        "setup_proposal": null,
-        "opportunity_side": "NONE",
-        "validation_result": "INCONCLUSIVE",
-        "trend_direction": "BEARISH"
-      },
-      {
-        "agent": "Technical Reader",
-        "stance": "HOLD",
-        "confidence": 0.92,
-        "reason": "No Finder proposal. At 1796190480, 2m closed below both EMAs but above VWAP and prior low 3598.72. Short: 1.60x volume, but 0.015% stop gap is below 0.27% floor; nearest level nets -0.118%. 2m bullish cross vs 3/5m bearish divergence; 15/30m RSI >50.",
-        "macro_bias": "UNKNOWN",
-        "research_focus": "NONE",
-        "setup_proposal": null,
-        "opportunity_side": "NONE",
-        "validation_result": "INCONCLUSIVE",
-        "trend_direction": "BEARISH"
-      },
-      {
-        "agent": "Trader",
-        "stance": "HOLD",
-        "confidence": 0.96,
-        "reason": "Analyst: UNKNOWN; sources unverified. Finder: NONE; no close below 3598.72. Reader: INCONCLUSIVE; 2m bounce risk. Trend is bearish, but the short stop gap (0.015%) misses the 0.27% floor and the nearest level nets -0.118% after costs. Stay flat.",
-        "macro_bias": "UNKNOWN",
-        "research_focus": "NONE",
-        "setup_proposal": null,
-        "opportunity_side": "NONE",
-        "validation_result": "INCONCLUSIVE",
-        "trend_direction": "BEARISH"
       }
     ],
-    "decision": "HOLD"
+    "decision": null
   },
   "latest_setup_review": {
     "timeframe": "2m",
-    "last_closed_candle": 1796190480000,
-    "ema9": 3602.3632,
-    "ema21": 3603.1865,
-    "utc_day_vwap": 3587.3157,
-    "upper_wick_fraction": 0.354,
-    "lower_wick_fraction": 0.626,
-    "relative_volume": 1.596,
+    "last_closed_candle": 1796190600000,
+    "ema9": 3601.0465,
+    "ema21": 3602.5131,
+    "utc_day_vwap": 3587.4157,
+    "upper_wick_fraction": 0.112,
+    "lower_wick_fraction": 0.002,
+    "relative_volume": 1.428,
     "structure": "lower_highs_lower_lows",
     "candidates": [
       {
-        "pattern": "bearish_ema_pullback",
+        "pattern": "bearish_lower_high_continuation",
         "side": "SELL",
-        "time": 1796190480000,
-        "price": 3600.3,
-        "reference_level": 3602.3632,
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3616.71,
         "invalidation_level": 3600.85,
-        "relative_volume": 1.596,
-        "evidence": "Closed bearish 2m candle rejected EMA9/21 area",
+        "relative_volume": 1.428,
+        "evidence": "Prior closed candles have lower swing highs and lows; bearish continuation candle",
+        "status": "review_only"
+      },
+      {
+        "pattern": "bearish_volume_breakdown",
+        "side": "SELL",
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3598.72,
+        "invalidation_level": 3606.13,
+        "relative_volume": 1.428,
+        "evidence": "Two closed falling 2m bodies with volume confirmation broke the prior six-bar low",
         "status": "review_only"
       }
     ],
@@ -5024,18 +4984,16 @@
       "timeframe": "2m",
       "status": "ok",
       "source": "gate_futures (aggregated 1m)",
-      "last_closed_candle": 1796190480000,
+      "last_closed_candle": 1796190600000,
       "candles": 249,
-      "rsi14": 41.76,
-      "rsi_previous": 40.48,
+      "rsi14": 32.13,
+      "rsi_previous": 41.76,
       "stoch_k": 1.05,
-      "stoch_d": 0.35,
-      "stoch_k_previous": 0.0,
-      "stoch_d_previous": 0.0,
+      "stoch_d": 0.7,
+      "stoch_k_previous": 1.05,
+      "stoch_d_previous": 0.35,
       "signals": [
-        "stoch_rsi_oversold",
-        "stoch_bullish_cross",
-        "stoch_bullish_cross_near_oversold"
+        "stoch_rsi_oversold"
       ],
       "divergences": []
     },
@@ -5043,14 +5001,14 @@
       "timeframe": "3m",
       "status": "ok",
       "source": "gate_futures (aggregated 1m)",
-      "last_closed_candle": 1796190300000,
-      "candles": 165,
-      "rsi14": 47.0,
-      "rsi_previous": 47.35,
+      "last_closed_candle": 1796190480000,
+      "candles": 166,
+      "rsi14": 43.86,
+      "rsi_previous": 47.0,
       "stoch_k": 0.0,
       "stoch_d": 0.0,
       "stoch_k_previous": 0.0,
-      "stoch_d_previous": 1.33,
+      "stoch_d_previous": 0.0,
       "signals": [
         "stoch_rsi_oversold",
         "bearish_rsi_divergence",
@@ -5196,12 +5154,12 @@
       "15m",
       "30m"
     ],
-    "as_of": 1796190600000,
-    "latest_lead_age_minutes": 15,
+    "as_of": 1796190720000,
+    "latest_lead_age_minutes": 17,
     "latest_lead_actionable_now": false,
     "history_sizes": {
       "2m": 218,
-      "3m": 134,
+      "3m": 135,
       "5m": 68,
       "15m": 88,
       "30m": 88
@@ -21369,20 +21327,13 @@
   },
   "unreviewed_2m_signal_audit": {
     "status": "ok",
-    "reviewed_since_candle": 1796190360000,
+    "reviewed_since_candle": 1796190480000,
     "audited_candles": 0,
     "count": 0,
     "candidates": [],
     "note": "Retrospective screening only. Historic orders are prohibited."
   },
   "unreviewed_2m_audit_history": [
-    {
-      "run_at": "2026-12-02T05:12:21.849588+00:00",
-      "status": "ok",
-      "audited_candles": 0,
-      "candidate_count": 0,
-      "sample": []
-    },
     {
       "run_at": "2026-12-02T05:14:28.814484+00:00",
       "status": "ok",
@@ -21515,84 +21466,34 @@
       "audited_candles": 0,
       "candidate_count": 0,
       "sample": []
+    },
+    {
+      "run_at": "2026-12-02T05:52:25.963708+00:00",
+      "status": "ok",
+      "audited_candles": 0,
+      "candidate_count": 0,
+      "sample": []
     }
   ],
   "entry_signal_audit": {
-    "at": "2026-12-02T05:50:23.554414+00:00",
-    "signal_candle": 1796190480000,
+    "at": "2026-12-02T05:52:25.963708+00:00",
+    "signal_candle": 1796190600000,
     "candidates": [
       {
-        "pattern": "bearish_ema_pullback",
+        "pattern": "bearish_lower_high_continuation",
         "side": "SELL",
-        "price": 3600.3,
-        "relative_volume": 1.596
-      }
-    ],
-    "review": "hold_or_consensus_rejected",
-    "reason": "Trader chose HOLD after reviewing closed-candle candidates.",
-    "agent_votes": [
-      {
-        "agent": "Trader",
-        "stance": "HOLD",
-        "confidence": 0.96
-      }
-    ],
-    "role_findings": [
-      {
-        "agent": "Analyst",
-        "stance": "HOLD",
-        "confidence": 0.25,
-        "trend_direction": "UNKNOWN",
-        "macro_bias": "UNKNOWN",
-        "research_focus": "USD_YIELDS",
-        "setup_proposal": null,
-        "opportunity_side": "NONE",
-        "validation_result": "INCONCLUSIVE",
-        "reason": "Cached Dec 1–2, 2026 headlines cite a stronger USD and Fed hike bets, suggesting a gold headwind, but neither is verified. The Nov 24 Fed discount-rate minutes are supplied by titl",
-        "question": "Can we verify Dec 1–2, 2026 moves in the U.S. dollar index and 10-year Treasury real yield usin"
+        "price": 3595.78,
+        "relative_volume": 1.428
       },
       {
-        "agent": "Market Finder",
-        "stance": "HOLD",
-        "confidence": 0.87,
-        "trend_direction": "BEARISH",
-        "macro_bias": "UNKNOWN",
-        "research_focus": "NONE",
-        "setup_proposal": null,
-        "opportunity_side": "NONE",
-        "validation_result": "INCONCLUSIVE",
-        "reason": "Lower highs/lows, then a bounce to 3600.30 without a close below the prior 20-bar low (3598.72). Room to support (3598.43) is 0.052%; room to resistance (3604.11) is 0.106%. Neithe",
-        "question": "If a 2m candle closes below 3598.43, is there enough room before the next verified support for "
-      },
-      {
-        "agent": "Technical Reader",
-        "stance": "HOLD",
-        "confidence": 0.92,
-        "trend_direction": "BEARISH",
-        "macro_bias": "UNKNOWN",
-        "research_focus": "NONE",
-        "setup_proposal": null,
-        "opportunity_side": "NONE",
-        "validation_result": "INCONCLUSIVE",
-        "reason": "No Finder proposal. At 1796190480, 2m closed below both EMAs but above VWAP and prior low 3598.72. Short: 1.60x volume, but 0.015% stop gap is below 0.27% floor; nearest level nets",
-        "question": "The 5m lead at 1796189700 is stale; analogues returned -0.256% and +0.111% at 15m. If 2m closes"
-      },
-      {
-        "agent": "Trader",
-        "stance": "HOLD",
-        "confidence": 0.96,
-        "trend_direction": "BEARISH",
-        "macro_bias": "UNKNOWN",
-        "research_focus": "NONE",
-        "setup_proposal": null,
-        "opportunity_side": "NONE",
-        "validation_result": "INCONCLUSIVE",
-        "reason": "Analyst: UNKNOWN; sources unverified. Finder: NONE; no close below 3598.72. Reader: INCONCLUSIVE; 2m bounce risk. Trend is bearish, but the short stop gap (0.015%) misses the 0.27%",
-        "question": "If a 2m candle closes below 3598.43, can a fresh short meet after-cost reward/risk with a valid"
+        "pattern": "bearish_volume_breakdown",
+        "side": "SELL",
+        "price": 3595.78,
+        "relative_volume": 1.428
       }
     ],
-    "technical_supporters": [],
-    "execution_route": "none"
+    "review": "pending_agent_consensus",
+    "reason": "Scanner ideas are non-executable. Finder may originate additional market setups, subject to Reader validation, Trader decision and independent risk checks."
   },
   "entry_audit_history": [
     {
@@ -27593,6 +27494,12 @@
               "after_estimated_costs_pct": -0.1508,
               "fixed_protective_stop_touched": false,
               "evaluation_only": true
+            },
+            "30m": {
+              "directional_mark_pct": -0.334,
+              "after_estimated_costs_pct": -0.454,
+              "fixed_protective_stop_touched": true,
+              "evaluation_only": true
             }
           }
         }
@@ -28275,7 +28182,14 @@
           "reference_price": 3600.27,
           "relative_volume": 1.59,
           "invalidation": 3600.84,
-          "future_observations": {}
+          "future_observations": {
+            "5m": {
+              "directional_mark_pct": 0.0522,
+              "after_estimated_costs_pct": -0.0678,
+              "fixed_protective_stop_touched": false,
+              "evaluation_only": true
+            }
+          }
         }
       ],
       "agent_votes": [
@@ -28416,29 +28330,27 @@
       "reason": "Trader chose HOLD after reviewing closed-candle candidates."
     }
   ],
-  "last_scan_candle": 1796190480000,
-  "last_scanned_at": "2026-12-02T05:50:27.347899+00:00",
+  "last_scan_candle": 1796190600000,
+  "last_scanned_at": "2026-12-02T05:52:29.209183+00:00",
   "last_scanner_decision": {
-    "at": "2026-12-02T05:50:27.347899+00:00",
-    "candle_time": 1796190480000,
+    "at": "2026-12-02T05:52:29.209183+00:00",
+    "candle_time": 1796190600000,
     "agents_called": true,
     "reason": "fresh_candidate_with_meaningful_volume",
     "patterns": [
       {
-        "pattern": "bearish_ema_pullback",
+        "pattern": "bearish_lower_high_continuation",
         "side": "SELL",
-        "relative_volume": 1.596
+        "relative_volume": 1.428
+      },
+      {
+        "pattern": "bearish_volume_breakdown",
+        "side": "SELL",
+        "relative_volume": 1.428
       }
     ]
   },
   "scanner_history": [
-    {
-      "at": "2026-12-02T01:12:26.484384+00:00",
-      "candle_time": 1796173800000,
-      "agents_called": false,
-      "reason": "no_recent_confirmed_or_momentum_aligned_candidate",
-      "patterns": []
-    },
     {
       "at": "2026-12-02T01:14:27.193896+00:00",
       "candle_time": 1796173920000,
@@ -29788,13 +29700,31 @@
           "relative_volume": 1.596
         }
       ]
+    },
+    {
+      "at": "2026-12-02T05:52:29.209183+00:00",
+      "candle_time": 1796190600000,
+      "agents_called": true,
+      "reason": "fresh_candidate_with_meaningful_volume",
+      "patterns": [
+        {
+          "pattern": "bearish_lower_high_continuation",
+          "side": "SELL",
+          "relative_volume": 1.428
+        },
+        {
+          "pattern": "bearish_volume_breakdown",
+          "side": "SELL",
+          "relative_volume": 1.428
+        }
+      ]
     }
   ],
   "last_ai_review_at": "2026-12-02T05:50:23.554414+00:00",
   "consecutive_ai_errors": 0,
   "paper_probe_screen": {
-    "at": "2026-12-02T05:50:23.554414+00:00",
-    "result": "structural_entry_rejected:nearby_opposing_confirmed_pivot_after_costs",
+    "at": "2026-12-02T05:52:25.963708+00:00",
+    "result": "structural_entry_rejected:overextended_beyond_prior_range_atr",
     "candidate": null
   },
   "paper_probe_count_today": 20,
@@ -30063,7 +29993,7 @@
     "position": "SHORT"
   },
   "strategy_learning": {
-    "checked_at": "2026-12-02T05:50:23.554414+00:00",
+    "checked_at": "2026-12-02T05:52:25.963708+00:00",
     "freshness": "cached",
     "research_fetched_at": "2026-12-02T00:00:27.897414+00:00",
     "publisher_items": [
@@ -30124,16 +30054,16 @@
         "side": "BUY",
         "pattern": "bullish_higher_low_continuation",
         "training": {
-          "n": 12,
+          "n": 13,
           "positive_after_cost_and_no_stop": 4,
-          "mean_after_cost_pct": -0.1851,
+          "mean_after_cost_pct": -0.1794,
           "stops_touched": 5
         },
         "held_out": {
-          "n": 3,
+          "n": 4,
           "positive_after_cost_and_no_stop": 0,
-          "mean_after_cost_pct": -0.2658,
-          "stops_touched": 0
+          "mean_after_cost_pct": -0.3128,
+          "stops_touched": 1
         },
         "readiness": "insufficient_independent_cases"
       },
@@ -30513,23 +30443,23 @@
   "live_structure": {
     "status": "ok",
     "timeframe": "2m",
-    "last_closed_candle": 1796190480000,
+    "last_closed_candle": 1796190600000,
     "pivot_right_bars": 2,
-    "support": 3598.43,
-    "support_confirmed_at": 1796187840000,
-    "resistance": 3604.11,
-    "resistance_confirmed_at": 1796186880000,
+    "support": 3590.96,
+    "support_confirmed_at": 1796184840000,
+    "resistance": 3598.17,
+    "resistance_confirmed_at": 1796185560000,
     "range_high_20": 3616.71,
-    "range_low_20": 3598.72,
+    "range_low_20": 3595.77,
     "prior_range_high_20": 3616.71,
     "prior_range_low_20": 3598.72,
     "closed_breakout_up": false,
-    "closed_breakout_down": false,
-    "atr_2m": 2.82214,
-    "atr_pct": 0.0784,
+    "closed_breakout_down": true,
+    "atr_2m": 3.08357,
+    "atr_pct": 0.0858,
     "ema_trend": "down",
-    "support_distance_pct": 0.0519,
-    "resistance_distance_pct": 0.1058,
+    "support_distance_pct": 0.134,
+    "resistance_distance_pct": 0.0665,
     "note": "Confirmed pivots require two right-hand closed bars; levels are not forecasts"
   },
   "last_stop_exit": {
@@ -30630,7 +30560,7 @@
     "warning": "Descriptive small samples only; no causal evidence or automatic parameter tuning."
   },
   "agentic_research": {
-    "at": "2026-12-02T05:50:23.554414+00:00",
+    "at": "2026-12-02T05:52:25.963708+00:00",
     "focus": "USD_YIELDS",
     "status": "cached",
     "findings": [
@@ -30665,13 +30595,13 @@
   },
   "strategy_lab": {
     "version": "100_strategy_ohlcv_paper_v2_net_2r",
-    "last_evaluated_candle": 1796190480000,
+    "last_evaluated_candle": 1796190600000,
     "day": "2026-12-02",
-    "day_opened": 491,
-    "day_closed": 432,
-    "total_opened": 491,
-    "total_closed": 432,
-    "total_net_usdt": -69.168235,
+    "day_opened": 496,
+    "day_closed": 436,
+    "total_opened": 496,
+    "total_closed": 436,
+    "total_net_usdt": -70.127755,
     "open": {
       "S074": {
         "strategy_id": "S074",
@@ -30679,7 +30609,7 @@
         "family": "range",
         "side": "BUY",
         "opened_at_ms": 1796187960000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796187840000,
         "entry": 3600.299916,
         "quantity": 0.0277754638,
@@ -30697,7 +30627,7 @@
         "family": "reversal",
         "side": "BUY",
         "opened_at_ms": 1796187960000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796187840000,
         "entry": 3600.299916,
         "quantity": 0.0277754638,
@@ -30715,7 +30645,7 @@
         "family": "momentum",
         "side": "BUY",
         "opened_at_ms": 1796187960000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796187840000,
         "entry": 3600.299916,
         "quantity": 0.0277754638,
@@ -30733,7 +30663,7 @@
         "family": "momentum",
         "side": "BUY",
         "opened_at_ms": 1796187960000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796187840000,
         "entry": 3600.299916,
         "quantity": 0.0277754638,
@@ -30745,85 +30675,13 @@
         "notional_usdt": 100.0,
         "signal_score": 0.6089
       },
-      "S024": {
-        "strategy_id": "S024",
-        "name": "Double-top/bottom reversal",
-        "family": "reversal",
-        "side": "BUY",
-        "opened_at_ms": 1796188080000,
-        "last_checked_ms": 1796190600000,
-        "signal_candle": 1796187960000,
-        "entry": 3600.960048,
-        "quantity": 0.027770372,
-        "stop": 3595.919712,
-        "target": 3621.84922015,
-        "planned_net_rr": 2.0,
-        "max_hold_minutes": 60,
-        "policy_version": "net_2r_hold_60m",
-        "notional_usdt": 100.0,
-        "signal_score": 0.3926
-      },
-      "S043": {
-        "strategy_id": "S043",
-        "name": "EMA pullback (fast=10, slow=24)",
-        "family": "trend",
-        "side": "BUY",
-        "opened_at_ms": 1796188080000,
-        "last_checked_ms": 1796190600000,
-        "signal_candle": 1796187960000,
-        "entry": 3600.960048,
-        "quantity": 0.027770372,
-        "stop": 3595.919712,
-        "target": 3621.84922015,
-        "planned_net_rr": 2.0,
-        "max_hold_minutes": 60,
-        "policy_version": "net_2r_hold_60m",
-        "notional_usdt": 100.0,
-        "signal_score": 0.3926
-      },
-      "S044": {
-        "strategy_id": "S044",
-        "name": "EMA pullback (fast=12, slow=34)",
-        "family": "trend",
-        "side": "BUY",
-        "opened_at_ms": 1796188080000,
-        "last_checked_ms": 1796190600000,
-        "signal_candle": 1796187960000,
-        "entry": 3600.960048,
-        "quantity": 0.027770372,
-        "stop": 3595.919712,
-        "target": 3621.84922015,
-        "planned_net_rr": 2.0,
-        "max_hold_minutes": 60,
-        "policy_version": "net_2r_hold_60m",
-        "notional_usdt": 100.0,
-        "signal_score": 0.3926
-      },
-      "S015": {
-        "strategy_id": "S015",
-        "name": "Bollinger Band fade",
-        "family": "range",
-        "side": "BUY",
-        "opened_at_ms": 1796188200000,
-        "last_checked_ms": 1796190600000,
-        "signal_candle": 1796188080000,
-        "entry": 3601.580172,
-        "quantity": 0.0277655904,
-        "stop": 3596.538968,
-        "target": 3622.47294149,
-        "planned_net_rr": 2.0,
-        "max_hold_minutes": 60,
-        "policy_version": "net_2r_hold_60m",
-        "notional_usdt": 100.0,
-        "signal_score": 0.577
-      },
       "S013": {
         "strategy_id": "S013",
         "name": "Support/resistance range bounce",
         "family": "range",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -30841,7 +30699,7 @@
         "family": "range",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -30859,7 +30717,7 @@
         "family": "range",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -30877,7 +30735,7 @@
         "family": "range",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -30895,7 +30753,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -30913,7 +30771,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -30931,7 +30789,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -30949,7 +30807,7 @@
         "family": "range",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -30967,7 +30825,7 @@
         "family": "range",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -30985,7 +30843,7 @@
         "family": "range",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -31003,7 +30861,7 @@
         "family": "range",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -31021,7 +30879,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -31039,7 +30897,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -31057,7 +30915,7 @@
         "family": "range",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -31075,7 +30933,7 @@
         "family": "range",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -31093,7 +30951,7 @@
         "family": "range",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -31111,7 +30969,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -31129,7 +30987,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -31147,7 +31005,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -31165,7 +31023,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189520000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189400000,
         "entry": 3609.118032,
         "quantity": 0.0277076003,
@@ -31183,7 +31041,7 @@
         "family": "trend",
         "side": "SELL",
         "opened_at_ms": 1796189640000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189520000,
         "entry": 3605.688718,
         "quantity": 0.0277339526,
@@ -31201,7 +31059,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189640000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189520000,
         "entry": 3605.688718,
         "quantity": 0.0277339526,
@@ -31219,7 +31077,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189640000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189520000,
         "entry": 3605.688718,
         "quantity": 0.0277339526,
@@ -31237,7 +31095,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189640000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189520000,
         "entry": 3605.688718,
         "quantity": 0.0277339526,
@@ -31255,7 +31113,7 @@
         "family": "trend",
         "side": "SELL",
         "opened_at_ms": 1796189640000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189520000,
         "entry": 3605.688718,
         "quantity": 0.0277339526,
@@ -31273,7 +31131,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189640000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189520000,
         "entry": 3605.688718,
         "quantity": 0.0277339526,
@@ -31291,7 +31149,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189640000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189520000,
         "entry": 3605.688718,
         "quantity": 0.0277339526,
@@ -31309,7 +31167,7 @@
         "family": "reversal",
         "side": "SELL",
         "opened_at_ms": 1796189640000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189520000,
         "entry": 3605.688718,
         "quantity": 0.0277339526,
@@ -31327,7 +31185,7 @@
         "family": "trend",
         "side": "SELL",
         "opened_at_ms": 1796190000000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189880000,
         "entry": 3602.289398,
         "quantity": 0.0277601239,
@@ -31345,7 +31203,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190000000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796189880000,
         "entry": 3602.289398,
         "quantity": 0.0277601239,
@@ -31363,7 +31221,7 @@
         "family": "trend",
         "side": "SELL",
         "opened_at_ms": 1796190120000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190000000,
         "entry": 3602.059444,
         "quantity": 0.0277618961,
@@ -31381,7 +31239,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190120000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190000000,
         "entry": 3602.059444,
         "quantity": 0.0277618961,
@@ -31399,7 +31257,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190120000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190000000,
         "entry": 3602.059444,
         "quantity": 0.0277618961,
@@ -31417,7 +31275,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190120000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190000000,
         "entry": 3602.059444,
         "quantity": 0.0277618961,
@@ -31435,7 +31293,7 @@
         "family": "trend",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31453,7 +31311,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31471,7 +31329,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31489,7 +31347,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31507,7 +31365,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31525,7 +31383,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31543,7 +31401,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31561,7 +31419,7 @@
         "family": "volume",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31579,7 +31437,7 @@
         "family": "volume",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31597,7 +31455,7 @@
         "family": "volume",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31615,7 +31473,7 @@
         "family": "volume",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31633,7 +31491,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31651,7 +31509,7 @@
         "family": "momentum",
         "side": "SELL",
         "opened_at_ms": 1796190240000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190120000,
         "entry": 3600.059844,
         "quantity": 0.027777316,
@@ -31669,7 +31527,7 @@
         "family": "trend",
         "side": "SELL",
         "opened_at_ms": 1796190360000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190240000,
         "entry": 3599.549946,
         "quantity": 0.0277812509,
@@ -31687,7 +31545,7 @@
         "family": "trend",
         "side": "SELL",
         "opened_at_ms": 1796190360000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190240000,
         "entry": 3599.549946,
         "quantity": 0.0277812509,
@@ -31705,7 +31563,7 @@
         "family": "momentum",
         "side": "SELL",
         "opened_at_ms": 1796190360000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190240000,
         "entry": 3599.549946,
         "quantity": 0.0277812509,
@@ -31723,7 +31581,7 @@
         "family": "breakout",
         "side": "SELL",
         "opened_at_ms": 1796190480000,
-        "last_checked_ms": 1796190600000,
+        "last_checked_ms": 1796190720000,
         "signal_candle": 1796190360000,
         "entry": 3599.23001,
         "quantity": 0.0277837203,
@@ -31734,85 +31592,99 @@
         "policy_version": "net_2r_hold_60m",
         "notional_usdt": 100.0,
         "signal_score": 0.5007
+      },
+      "S040": {
+        "strategy_id": "S040",
+        "name": "EMA crossover (fast=12, slow=30)",
+        "family": "trend",
+        "side": "SELL",
+        "opened_at_ms": 1796190720000,
+        "last_checked_ms": 1796190720000,
+        "signal_candle": 1796190600000,
+        "entry": 3595.060844,
+        "quantity": 0.0278159409,
+        "stop": 3600.094936,
+        "target": 3574.21308326,
+        "planned_net_rr": 2.0,
+        "max_hold_minutes": 60,
+        "policy_version": "net_2r_hold_60m",
+        "notional_usdt": 100.0,
+        "signal_score": 0.9165
+      },
+      "S042": {
+        "strategy_id": "S042",
+        "name": "EMA pullback (fast=7, slow=20)",
+        "family": "trend",
+        "side": "SELL",
+        "opened_at_ms": 1796190720000,
+        "last_checked_ms": 1796190720000,
+        "signal_candle": 1796190600000,
+        "entry": 3595.060844,
+        "quantity": 0.0278159409,
+        "stop": 3600.094936,
+        "target": 3574.21308326,
+        "planned_net_rr": 2.0,
+        "max_hold_minutes": 60,
+        "policy_version": "net_2r_hold_60m",
+        "notional_usdt": 100.0,
+        "signal_score": 0.9165
+      },
+      "S052": {
+        "strategy_id": "S052",
+        "name": "Donchian breakout (lookback=24, volume_min=1.3)",
+        "family": "breakout",
+        "side": "SELL",
+        "opened_at_ms": 1796190720000,
+        "last_checked_ms": 1796190720000,
+        "signal_candle": 1796190600000,
+        "entry": 3595.060844,
+        "quantity": 0.0278159409,
+        "stop": 3600.094936,
+        "target": 3574.21308326,
+        "planned_net_rr": 2.0,
+        "max_hold_minutes": 60,
+        "policy_version": "net_2r_hold_60m",
+        "notional_usdt": 100.0,
+        "signal_score": 0.9165
+      },
+      "S055": {
+        "strategy_id": "S055",
+        "name": "Range breakout (lookback=18, volume_min=1.4)",
+        "family": "breakout",
+        "side": "SELL",
+        "opened_at_ms": 1796190720000,
+        "last_checked_ms": 1796190720000,
+        "signal_candle": 1796190600000,
+        "entry": 3595.060844,
+        "quantity": 0.0278159409,
+        "stop": 3600.094936,
+        "target": 3574.21308326,
+        "planned_net_rr": 2.0,
+        "max_hold_minutes": 60,
+        "policy_version": "net_2r_hold_60m",
+        "notional_usdt": 100.0,
+        "signal_score": 0.9165
+      },
+      "S068": {
+        "strategy_id": "S068",
+        "name": "Keltner channel (lookback=26, band=1.6)",
+        "family": "breakout",
+        "side": "SELL",
+        "opened_at_ms": 1796190720000,
+        "last_checked_ms": 1796190720000,
+        "signal_candle": 1796190600000,
+        "entry": 3595.060844,
+        "quantity": 0.0278159409,
+        "stop": 3600.094936,
+        "target": 3574.21308326,
+        "planned_net_rr": 2.0,
+        "max_hold_minutes": 60,
+        "policy_version": "net_2r_hold_60m",
+        "notional_usdt": 100.0,
+        "signal_score": 0.9165
       }
     },
     "recent_closed": [
-      {
-        "strategy_id": "S013",
-        "name": "Support/resistance range bounce",
-        "family": "range",
-        "side": "BUY",
-        "opened_at_ms": 1796181480000,
-        "closed_at_ms": 1796184300000,
-        "entry": 3573.294516,
-        "exit": 3593.304396,
-        "initial_stop": 3568.292904,
-        "target": 3594.02320038,
-        "planned_net_rr": 2.0,
-        "policy_version": "net_2r_hold_60m",
-        "max_hold_minutes": 60,
-        "net_usdt": 0.47976,
-        "reason": "target",
-        "source_signal_candle": 1796181360000,
-        "simulation": "assumed_signal_close_fill_plus_fees_and_slippage"
-      },
-      {
-        "strategy_id": "S014",
-        "name": "VWAP mean reversion",
-        "family": "range",
-        "side": "BUY",
-        "opened_at_ms": 1796181480000,
-        "closed_at_ms": 1796184300000,
-        "entry": 3573.294516,
-        "exit": 3593.304396,
-        "initial_stop": 3568.292904,
-        "target": 3594.02320038,
-        "planned_net_rr": 2.0,
-        "policy_version": "net_2r_hold_60m",
-        "max_hold_minutes": 60,
-        "net_usdt": 0.47976,
-        "reason": "target",
-        "source_signal_candle": 1796181360000,
-        "simulation": "assumed_signal_close_fill_plus_fees_and_slippage"
-      },
-      {
-        "strategy_id": "S018",
-        "name": "Pivot-point bounce",
-        "family": "range",
-        "side": "BUY",
-        "opened_at_ms": 1796181480000,
-        "closed_at_ms": 1796184300000,
-        "entry": 3573.294516,
-        "exit": 3593.304396,
-        "initial_stop": 3568.292904,
-        "target": 3594.02320038,
-        "planned_net_rr": 2.0,
-        "policy_version": "net_2r_hold_60m",
-        "max_hold_minutes": 60,
-        "net_usdt": 0.47976,
-        "reason": "target",
-        "source_signal_candle": 1796181360000,
-        "simulation": "assumed_signal_close_fill_plus_fees_and_slippage"
-      },
-      {
-        "strategy_id": "S019",
-        "name": "RSI divergence",
-        "family": "reversal",
-        "side": "BUY",
-        "opened_at_ms": 1796181480000,
-        "closed_at_ms": 1796184300000,
-        "entry": 3573.294516,
-        "exit": 3593.304396,
-        "initial_stop": 3568.292904,
-        "target": 3594.02320038,
-        "planned_net_rr": 2.0,
-        "policy_version": "net_2r_hold_60m",
-        "max_hold_minutes": 60,
-        "net_usdt": 0.47976,
-        "reason": "target",
-        "source_signal_candle": 1796181360000,
-        "simulation": "assumed_signal_close_fill_plus_fees_and_slippage"
-      },
       {
         "strategy_id": "S021",
         "name": "False-breakout trap",
@@ -34396,81 +34268,85 @@
         "reason": "stop",
         "source_signal_candle": 1796188440000,
         "simulation": "assumed_signal_close_fill_plus_fees_and_slippage"
+      },
+      {
+        "strategy_id": "S024",
+        "name": "Double-top/bottom reversal",
+        "family": "reversal",
+        "side": "BUY",
+        "opened_at_ms": 1796188080000,
+        "closed_at_ms": 1796190720000,
+        "entry": 3600.960048,
+        "exit": 3595.200528,
+        "initial_stop": 3595.919712,
+        "target": 3621.84922015,
+        "planned_net_rr": 2.0,
+        "policy_version": "net_2r_hold_60m",
+        "max_hold_minutes": 60,
+        "net_usdt": -0.23988,
+        "reason": "stop",
+        "source_signal_candle": 1796187960000,
+        "simulation": "assumed_signal_close_fill_plus_fees_and_slippage"
+      },
+      {
+        "strategy_id": "S043",
+        "name": "EMA pullback (fast=10, slow=24)",
+        "family": "trend",
+        "side": "BUY",
+        "opened_at_ms": 1796188080000,
+        "closed_at_ms": 1796190720000,
+        "entry": 3600.960048,
+        "exit": 3595.200528,
+        "initial_stop": 3595.919712,
+        "target": 3621.84922015,
+        "planned_net_rr": 2.0,
+        "policy_version": "net_2r_hold_60m",
+        "max_hold_minutes": 60,
+        "net_usdt": -0.23988,
+        "reason": "stop",
+        "source_signal_candle": 1796187960000,
+        "simulation": "assumed_signal_close_fill_plus_fees_and_slippage"
+      },
+      {
+        "strategy_id": "S044",
+        "name": "EMA pullback (fast=12, slow=34)",
+        "family": "trend",
+        "side": "BUY",
+        "opened_at_ms": 1796188080000,
+        "closed_at_ms": 1796190720000,
+        "entry": 3600.960048,
+        "exit": 3595.200528,
+        "initial_stop": 3595.919712,
+        "target": 3621.84922015,
+        "planned_net_rr": 2.0,
+        "policy_version": "net_2r_hold_60m",
+        "max_hold_minutes": 60,
+        "net_usdt": -0.23988,
+        "reason": "stop",
+        "source_signal_candle": 1796187960000,
+        "simulation": "assumed_signal_close_fill_plus_fees_and_slippage"
+      },
+      {
+        "strategy_id": "S015",
+        "name": "Bollinger Band fade",
+        "family": "range",
+        "side": "BUY",
+        "opened_at_ms": 1796188200000,
+        "closed_at_ms": 1796190720000,
+        "entry": 3601.580172,
+        "exit": 3595.81966,
+        "initial_stop": 3596.538968,
+        "target": 3622.47294149,
+        "planned_net_rr": 2.0,
+        "policy_version": "net_2r_hold_60m",
+        "max_hold_minutes": 60,
+        "net_usdt": -0.23988,
+        "reason": "stop",
+        "source_signal_candle": 1796188080000,
+        "simulation": "assumed_signal_close_fill_plus_fees_and_slippage"
       }
     ],
     "events": [
-      {
-        "kind": "paper_open",
-        "id": "S049",
-        "side": "SELL",
-        "at": 1796190240000,
-        "entry": 3600.059844,
-        "source": "closed_ohlcv"
-      },
-      {
-        "kind": "paper_open",
-        "id": "S051",
-        "side": "SELL",
-        "at": 1796190240000,
-        "entry": 3600.059844,
-        "source": "closed_ohlcv"
-      },
-      {
-        "kind": "paper_open",
-        "id": "S054",
-        "side": "SELL",
-        "at": 1796190240000,
-        "entry": 3600.059844,
-        "source": "closed_ohlcv"
-      },
-      {
-        "kind": "paper_open",
-        "id": "S066",
-        "side": "SELL",
-        "at": 1796190240000,
-        "entry": 3600.059844,
-        "source": "closed_ohlcv"
-      },
-      {
-        "kind": "paper_open",
-        "id": "S089",
-        "side": "SELL",
-        "at": 1796190240000,
-        "entry": 3600.059844,
-        "source": "closed_ohlcv"
-      },
-      {
-        "kind": "paper_open",
-        "id": "S090",
-        "side": "SELL",
-        "at": 1796190240000,
-        "entry": 3600.059844,
-        "source": "closed_ohlcv"
-      },
-      {
-        "kind": "paper_open",
-        "id": "S091",
-        "side": "SELL",
-        "at": 1796190240000,
-        "entry": 3600.059844,
-        "source": "closed_ohlcv"
-      },
-      {
-        "kind": "paper_open",
-        "id": "S092",
-        "side": "SELL",
-        "at": 1796190240000,
-        "entry": 3600.059844,
-        "source": "closed_ohlcv"
-      },
-      {
-        "kind": "paper_open",
-        "id": "S095",
-        "side": "SELL",
-        "at": 1796190240000,
-        "entry": 3600.059844,
-        "source": "closed_ohlcv"
-      },
       {
         "kind": "paper_open",
         "id": "S099",
@@ -34678,6 +34554,78 @@
         "at": 1796190420000,
         "net_usdt": -0.23988,
         "reason": "stop"
+      },
+      {
+        "kind": "paper_open",
+        "id": "S040",
+        "side": "SELL",
+        "at": 1796190720000,
+        "entry": 3595.060844,
+        "source": "closed_ohlcv"
+      },
+      {
+        "kind": "paper_open",
+        "id": "S042",
+        "side": "SELL",
+        "at": 1796190720000,
+        "entry": 3595.060844,
+        "source": "closed_ohlcv"
+      },
+      {
+        "kind": "paper_open",
+        "id": "S052",
+        "side": "SELL",
+        "at": 1796190720000,
+        "entry": 3595.060844,
+        "source": "closed_ohlcv"
+      },
+      {
+        "kind": "paper_open",
+        "id": "S055",
+        "side": "SELL",
+        "at": 1796190720000,
+        "entry": 3595.060844,
+        "source": "closed_ohlcv"
+      },
+      {
+        "kind": "paper_open",
+        "id": "S068",
+        "side": "SELL",
+        "at": 1796190720000,
+        "entry": 3595.060844,
+        "source": "closed_ohlcv"
+      },
+      {
+        "kind": "paper_close",
+        "id": "S024",
+        "side": "BUY",
+        "at": 1796190720000,
+        "net_usdt": -0.23988,
+        "reason": "stop"
+      },
+      {
+        "kind": "paper_close",
+        "id": "S043",
+        "side": "BUY",
+        "at": 1796190720000,
+        "net_usdt": -0.23988,
+        "reason": "stop"
+      },
+      {
+        "kind": "paper_close",
+        "id": "S044",
+        "side": "BUY",
+        "at": 1796190720000,
+        "net_usdt": -0.23988,
+        "reason": "stop"
+      },
+      {
+        "kind": "paper_close",
+        "id": "S015",
+        "side": "BUY",
+        "at": 1796190720000,
+        "net_usdt": -0.23988,
+        "reason": "stop"
       }
     ],
     "by_strategy": {
@@ -34712,10 +34660,10 @@
         "name": "Double-top/bottom reversal",
         "family": "reversal",
         "opened": 7,
-        "closed": 6,
+        "closed": 7,
         "wins": 2,
-        "losses_or_flat": 4,
-        "net_usdt": -0.430128
+        "losses_or_flat": 5,
+        "net_usdt": -0.670008
       },
       "S037": {
         "name": "EMA crossover (fast=4, slow=10)",
@@ -34730,19 +34678,19 @@
         "name": "EMA pullback (fast=10, slow=24)",
         "family": "trend",
         "opened": 6,
-        "closed": 5,
+        "closed": 6,
         "wins": 2,
-        "losses_or_flat": 3,
-        "net_usdt": -0.559338
+        "losses_or_flat": 4,
+        "net_usdt": -0.799218
       },
       "S044": {
         "name": "EMA pullback (fast=12, slow=34)",
         "family": "trend",
         "opened": 6,
-        "closed": 5,
+        "closed": 6,
         "wins": 2,
-        "losses_or_flat": 3,
-        "net_usdt": -0.559338
+        "losses_or_flat": 4,
+        "net_usdt": -0.799218
       },
       "S047": {
         "name": "VWAP reclaim (fast=11, slow=26)",
@@ -34900,7 +34848,7 @@
       "S042": {
         "name": "EMA pullback (fast=7, slow=20)",
         "family": "trend",
-        "opened": 6,
+        "opened": 7,
         "closed": 6,
         "wins": 2,
         "losses_or_flat": 4,
@@ -35062,7 +35010,7 @@
       "S068": {
         "name": "Keltner channel (lookback=26, band=1.6)",
         "family": "breakout",
-        "opened": 3,
+        "opened": 4,
         "closed": 3,
         "wins": 0,
         "losses_or_flat": 3,
@@ -35108,10 +35056,10 @@
         "name": "Bollinger Band fade",
         "family": "range",
         "opened": 6,
-        "closed": 5,
+        "closed": 6,
         "wins": 2,
-        "losses_or_flat": 3,
-        "net_usdt": -0.418663
+        "losses_or_flat": 4,
+        "net_usdt": -0.658543
       },
       "S061": {
         "name": "Bollinger fade (lookback=12, band=1.35)",
@@ -35233,7 +35181,7 @@
       "S052": {
         "name": "Donchian breakout (lookback=24, volume_min=1.3)",
         "family": "breakout",
-        "opened": 2,
+        "opened": 3,
         "closed": 2,
         "wins": 0,
         "losses_or_flat": 2,
@@ -35242,7 +35190,7 @@
       "S055": {
         "name": "Range breakout (lookback=18, volume_min=1.4)",
         "family": "breakout",
-        "opened": 2,
+        "opened": 3,
         "closed": 2,
         "wins": 0,
         "losses_or_flat": 2,
@@ -35440,7 +35388,7 @@
       "S040": {
         "name": "EMA crossover (fast=12, slow=30)",
         "family": "trend",
-        "opened": 2,
+        "opened": 3,
         "closed": 2,
         "wins": 0,
         "losses_or_flat": 2,
@@ -35466,19 +35414,19 @@
       }
     },
     "last_scan": {
-      "candle": 1796190480000,
+      "candle": 1796190600000,
       "status": "evaluated",
       "supported": 91,
       "unavailable": 9,
-      "signals": 3,
-      "new": 0,
-      "closed": 0,
+      "signals": 24,
+      "new": 5,
+      "closed": 4,
       "legacy_trades_upgraded": 0,
       "target_net_reward_risk": 2.0,
       "max_hold_minutes_new_trades": 60,
-      "day_opened": 491,
-      "day_closed": 432,
-      "active": 59
+      "day_opened": 496,
+      "day_closed": 436,
+      "active": 60
     },
     "accounting": "independent_fixed_$100_notional_experiments_not_main_account_equity",
     "rr_migration": {
@@ -35489,8 +35437,8 @@
     "upgraded_from_version": "100_strategy_ohlcv_paper_v1"
   },
   "strategy_catalog_scan": {
-    "at": "2026-12-02T05:50:23.554414+00:00",
-    "candle": 1796190480000,
+    "at": "2026-12-02T05:52:25.963708+00:00",
+    "candle": 1796190600000,
     "coverage": {
       "registered": 100,
       "executable_with_current_data": 91,
@@ -35553,53 +35501,158 @@
       ],
       "method_note": "36 named methods plus 64 parameterized variations; all experimental, not proven profitable."
     },
-    "signal_count": 3,
-    "candidate_count": 3,
+    "signal_count": 24,
+    "candidate_count": 24,
     "top_candidates": [
       {
-        "strategy_id": "S070",
-        "strategy_name": "RSI reversal (rsi_period=7, threshold=28)",
-        "strategy_family": "reversal",
-        "pattern": "catalog_rsi_turn",
-        "side": "BUY",
-        "time": 1796190480000,
-        "price": 3600.3,
-        "reference_level": 3600.3,
-        "invalidation_level": 3598.72,
-        "relative_volume": 1.596,
-        "score": 0.4418,
+        "strategy_id": "S004",
+        "strategy_name": "Higher-high/lower-low continuation",
+        "strategy_family": "trend",
+        "pattern": "catalog_structure",
+        "side": "SELL",
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3598.72,
+        "invalidation_level": 3606.13,
+        "relative_volume": 1.428,
+        "score": 0.9165,
         "status": "EXPERIMENTAL_UNVALIDATED",
-        "evidence": "Closed OHLCV rule: rsi_turn; parameter set {'rsi_period': 7, 'threshold': 28}"
+        "evidence": "Closed OHLCV rule: structure; parameter set {}"
       },
       {
-        "strategy_id": "S081",
-        "strategy_name": "CCI reversal (lookback=8, threshold=75)",
-        "strategy_family": "reversal",
-        "pattern": "catalog_cci_turn",
-        "side": "BUY",
-        "time": 1796190480000,
-        "price": 3600.3,
-        "reference_level": 3600.3,
-        "invalidation_level": 3598.72,
-        "relative_volume": 1.596,
-        "score": 0.4418,
+        "strategy_id": "S007",
+        "strategy_name": "Support/resistance breakout",
+        "strategy_family": "breakout",
+        "pattern": "catalog_range_break",
+        "side": "SELL",
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3598.72,
+        "invalidation_level": 3606.13,
+        "relative_volume": 1.428,
+        "score": 0.9165,
         "status": "EXPERIMENTAL_UNVALIDATED",
-        "evidence": "Closed OHLCV rule: cci_turn; parameter set {'lookback': 8, 'threshold': 75}"
+        "evidence": "Closed OHLCV rule: range_break; parameter set {}"
       },
       {
-        "strategy_id": "S084",
-        "strategy_name": "CCI reversal (lookback=20, threshold=120)",
-        "strategy_family": "reversal",
-        "pattern": "catalog_cci_turn",
-        "side": "BUY",
-        "time": 1796190480000,
-        "price": 3600.3,
-        "reference_level": 3600.3,
-        "invalidation_level": 3598.72,
-        "relative_volume": 1.596,
-        "score": 0.4418,
+        "strategy_id": "S011",
+        "strategy_name": "Flag/pennant breakout",
+        "strategy_family": "breakout",
+        "pattern": "catalog_flag",
+        "side": "SELL",
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3595.78,
+        "invalidation_level": 3606.13,
+        "relative_volume": 1.428,
+        "score": 0.9165,
         "status": "EXPERIMENTAL_UNVALIDATED",
-        "evidence": "Closed OHLCV rule: cci_turn; parameter set {'lookback': 20, 'threshold': 120}"
+        "evidence": "Closed OHLCV rule: flag; parameter set {}"
+      },
+      {
+        "strategy_id": "S014",
+        "strategy_name": "VWAP mean reversion",
+        "strategy_family": "range",
+        "pattern": "catalog_vwap_fade",
+        "side": "SELL",
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3587.417711,
+        "invalidation_level": 3606.13,
+        "relative_volume": 1.428,
+        "score": 0.9165,
+        "status": "EXPERIMENTAL_UNVALIDATED",
+        "evidence": "Closed OHLCV rule: vwap_fade; parameter set {}"
+      },
+      {
+        "strategy_id": "S018",
+        "strategy_name": "Pivot-point bounce",
+        "strategy_family": "range",
+        "pattern": "catalog_pivot_bounce",
+        "side": "SELL",
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3598.596667,
+        "invalidation_level": 3606.13,
+        "relative_volume": 1.428,
+        "score": 0.9165,
+        "status": "EXPERIMENTAL_UNVALIDATED",
+        "evidence": "Closed OHLCV rule: pivot_bounce; parameter set {}"
+      },
+      {
+        "strategy_id": "S040",
+        "strategy_name": "EMA crossover (fast=12, slow=30)",
+        "strategy_family": "trend",
+        "pattern": "catalog_ema_cross",
+        "side": "SELL",
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3601.80667,
+        "invalidation_level": 3606.13,
+        "relative_volume": 1.428,
+        "score": 0.9165,
+        "status": "EXPERIMENTAL_UNVALIDATED",
+        "evidence": "Closed OHLCV rule: ema_cross; parameter set {'fast': 12, 'slow': 30}"
+      },
+      {
+        "strategy_id": "S041",
+        "strategy_name": "EMA pullback (fast=5, slow=13)",
+        "strategy_family": "trend",
+        "pattern": "catalog_ema_pullback",
+        "side": "SELL",
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3599.337655,
+        "invalidation_level": 3606.13,
+        "relative_volume": 1.428,
+        "score": 0.9165,
+        "status": "EXPERIMENTAL_UNVALIDATED",
+        "evidence": "Closed OHLCV rule: ema_pullback; parameter set {'fast': 5, 'slow': 13}"
+      },
+      {
+        "strategy_id": "S042",
+        "strategy_name": "EMA pullback (fast=7, slow=20)",
+        "strategy_family": "trend",
+        "pattern": "catalog_ema_pullback",
+        "side": "SELL",
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3600.302365,
+        "invalidation_level": 3606.13,
+        "relative_volume": 1.428,
+        "score": 0.9165,
+        "status": "EXPERIMENTAL_UNVALIDATED",
+        "evidence": "Closed OHLCV rule: ema_pullback; parameter set {'fast': 7, 'slow': 20}"
+      },
+      {
+        "strategy_id": "S049",
+        "strategy_name": "Donchian breakout (lookback=6, volume_min=0.65)",
+        "strategy_family": "breakout",
+        "pattern": "catalog_range_break",
+        "side": "SELL",
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3598.72,
+        "invalidation_level": 3606.13,
+        "relative_volume": 1.428,
+        "score": 0.9165,
+        "status": "EXPERIMENTAL_UNVALIDATED",
+        "evidence": "Closed OHLCV rule: range_break; parameter set {'lookback': 6, 'volume_min': 0.65}"
+      },
+      {
+        "strategy_id": "S050",
+        "strategy_name": "Donchian breakout (lookback=9, volume_min=0.8)",
+        "strategy_family": "breakout",
+        "pattern": "catalog_range_break",
+        "side": "SELL",
+        "time": 1796190600000,
+        "price": 3595.78,
+        "reference_level": 3598.72,
+        "invalidation_level": 3606.13,
+        "relative_volume": 1.428,
+        "score": 0.9165,
+        "status": "EXPERIMENTAL_UNVALIDATED",
+        "evidence": "Closed OHLCV rule: range_break; parameter set {'lookback': 9, 'volume_min': 0.8}"
       }
     ],
     "evaluations": [
@@ -35617,7 +35670,9 @@
       },
       {
         "strategy_id": "S004",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S005",
@@ -35629,7 +35684,9 @@
       },
       {
         "strategy_id": "S007",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S008",
@@ -35645,7 +35702,9 @@
       },
       {
         "strategy_id": "S011",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S012",
@@ -35657,7 +35716,9 @@
       },
       {
         "strategy_id": "S014",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S015",
@@ -35673,7 +35734,9 @@
       },
       {
         "strategy_id": "S018",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S019",
@@ -35770,15 +35833,21 @@
       },
       {
         "strategy_id": "S040",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S041",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S042",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S043",
@@ -35806,31 +35875,45 @@
       },
       {
         "strategy_id": "S049",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S050",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S051",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S052",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S053",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S054",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S055",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S056",
@@ -35882,7 +35965,9 @@
       },
       {
         "strategy_id": "S068",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S069",
@@ -35890,9 +35975,7 @@
       },
       {
         "strategy_id": "S070",
-        "status": "SIGNAL",
-        "side": "BUY",
-        "score": 0.4418
+        "status": "NO_SIGNAL"
       },
       {
         "strategy_id": "S071",
@@ -35936,9 +36019,7 @@
       },
       {
         "strategy_id": "S081",
-        "status": "SIGNAL",
-        "side": "BUY",
-        "score": 0.4418
+        "status": "NO_SIGNAL"
       },
       {
         "strategy_id": "S082",
@@ -35950,9 +36031,7 @@
       },
       {
         "strategy_id": "S084",
-        "status": "SIGNAL",
-        "side": "BUY",
-        "score": 0.4418
+        "status": "NO_SIGNAL"
       },
       {
         "strategy_id": "S085",
@@ -35972,19 +36051,27 @@
       },
       {
         "strategy_id": "S089",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S090",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S091",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S092",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S093",
@@ -36004,35 +36091,43 @@
       },
       {
         "strategy_id": "S097",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S098",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S099",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       },
       {
         "strategy_id": "S100",
-        "status": "NO_SIGNAL"
+        "status": "SIGNAL",
+        "side": "SELL",
+        "score": 0.9165
       }
     ],
     "lab_result": {
-      "candle": 1796190480000,
+      "candle": 1796190600000,
       "status": "evaluated",
       "supported": 91,
       "unavailable": 9,
-      "signals": 3,
-      "new": 0,
-      "closed": 0,
+      "signals": 24,
+      "new": 5,
+      "closed": 4,
       "legacy_trades_upgraded": 0,
       "target_net_reward_risk": 2.0,
       "max_hold_minutes_new_trades": 60,
-      "day_opened": 491,
-      "day_closed": 432,
-      "active": 59
+      "day_opened": 496,
+      "day_closed": 436,
+      "active": 60
     }
   }
 }
