@@ -119,7 +119,9 @@ class StructureTests(unittest.TestCase):
             {"side":"SELL","pattern":"bearish_lower_high_continuation",
              "invalidation_level":3640.0},b,3616.12,2.701)
         self.assertIsNone(plan)
-        self.assertEqual(reason,"missing_confirmed_target_side_pivot")
+        # The price-discovery route now distinguishes 'no pivot' from a
+        # late chase. This saved 3616.12 short must STILL be rejected.
+        self.assertEqual(reason,"price_discovery_chasing_overextended_price")
 
     def test_overextended_short_rejected_even_with_old_distant_support(self):
         # Historical support well below entry is not enough to chase a
