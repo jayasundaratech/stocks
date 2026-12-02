@@ -46,14 +46,14 @@ export function chooseLabMark(state,chartQuote,now=Date.now()){
   const chartProvider=chartQuote?.provider==='gate'?'gate_futures':
                       chartQuote?.provider==='binance'?'binance_futures':null;
   const age=now-Number(chartQuote?.receivedAt);
-  const freshQuote=chartProvider&&chartProvider===recorded?.provider&&
+  const backendAge=now-last;
+  const stateFresh=Number.isFinite(backendAge)&&backendAge>=-60000&&backendAge<=5*60000;
+  const freshQuote=stateFresh&&chartProvider&&chartProvider===recorded?.provider&&
     finitePositive(chartQuote.price)&&Number.isFinite(age)&&age>=-30000&&age<=75000;
   if(freshQuote){
     return {price:chartQuote.price,kind:'live_chart',at:Number(chartQuote.receivedAt)};
   }
-  const backendAge=now-last;
-  if(finitePositive(recorded?.price)&&Number.isFinite(backendAge)&&
-      backendAge>=-60000&&backendAge<=5*60000){
+  if(stateFresh&&finitePositive(recorded?.price)){
     return {price:recorded.price,kind:'recorded_backend',at:last};
   }
   return {price:null,kind:'stale_or_unavailable',at:null};
