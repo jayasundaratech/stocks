@@ -3643,15 +3643,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 3000160,
-    "output_tokens": 248448,
+    "input_tokens": 3009098,
+    "output_tokens": 248980,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 929,
+    "calls": 931,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1873,
         "output_tokens": 237,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4366,
+        "output_tokens": 282,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 4572,
+        "output_tokens": 250,
         "cached_input_tokens": 0
       }
     },
@@ -3663,16 +3673,16 @@
         "calls": 230
       },
       "Market Finder": {
-        "input_tokens": 955673,
-        "output_tokens": 63890,
+        "input_tokens": 960039,
+        "output_tokens": 64172,
         "cached_input_tokens": 0,
-        "calls": 229
+        "calls": 230
       },
       "Technical Reader": {
-        "input_tokens": 1009562,
-        "output_tokens": 73071,
+        "input_tokens": 1014134,
+        "output_tokens": 73321,
         "cached_input_tokens": 0,
-        "calls": 229
+        "calls": 230
       },
       "Trader": {
         "input_tokens": 657134,
@@ -3712,14 +3722,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T00:50:35.735448+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T00:50:44.231089+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.87,
         "reason": "Price is below EMA9 and EMA21 but sits just 0.35 above the 20-bar low, with no confirmed break. That gap is smaller than the ~4.30 round-trip cost in price terms. No closed-candle reversal supports a long."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.91,
+        "reason": "Bearish below EMA9/21 and VWAP, but the SELL pullback closed on 0.851x volume above the 3583.20 range low. Room to that low is -0.1102% net; the 0.028% invalidation gap is below the 0.27% stop floor. Oversold readings came without a bullish reclaim."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "2m close at 1796172480000: lower highs/lows below EMA9 and VWAP, but the short offers only 0.01% to the 3583.20 range low vs 0.12% costs. Volume is 0.85x and 5m RSI is oversold. The 3584.56 invalidation is correctly above entry."
       }
     ],
     "decision": null
