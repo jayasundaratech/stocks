@@ -76,7 +76,7 @@ assert.equal(odd[0].time,SECS,'Odd-minute paper fills map to containing 2m candl
 // Static integration checks: both asynchronous streams call the SAME owner.
 const html=fs.readFileSync(new URL('../xaut-scalp.html',import.meta.url),'utf8');
 const panel=fs.readFileSync(new URL('./agents-panel.js',import.meta.url),'utf8');
-assert(html.includes("import {buildTradeMarkers} from './paper-trading/trade-markers.mjs"));
+assert(html.includes("import {buildTradeMarkers,getLabOverlayState} from './paper-trading/trade-markers.mjs"));
 assert(html.includes("window.__xautRenderTradeMarkers=(account)=>"));
 assert(html.includes("window.__xautRenderTradeMarkers();"));
 assert(html.includes("candles.setMarkers(markers);"));
