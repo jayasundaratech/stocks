@@ -77,6 +77,83 @@ class SchedulerTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"status unavailable"):
             c.run("unit-test-credential","jayasundaratech/stocks",11,
                   api=api)
+    def test_transient_github_500_during_dispatch_retries_safely(self):
+        calls=[]
+        def api(url,token,payload=None):
+            calls.append((url,payload))
+            if url.endswith("/dispatches") and sum(
+                    x[0].endswith("/dispatches") for x in calls)==1:
+                return 500,None
+            if url.endswith("/dispatches"):
+                return 204,None
+            return 200,{"workflow_runs":[{"id":11,"status":"in_progress"}]}
+        with patch.object(c,"seconds_until_next_close",return_value=0):
+            sleeps=[]
+            res=c.run("token","jayasundaratech/stocks","11",
+                      sleep=lambda seconds:sleeps.append(seconds),api=api)
+        self.assertEqual(res["status"],"dispatched")
+        self.assertEqual(sum(x[0].endswith("/dispatches") for x in calls),2)
+        self.assertIn(2,sleeps)
+
+    def test_ambiguous_500_never_dispatches_second_accepted_run(self):
+        calls=[]
+        def api(url,token,payload=None):
+            calls.append((url,payload))
+            if url.endswith("/dispatches"):
+                return 500,None
+            dispatched=any(x[0].endswith("/dispatches") for x in calls)
+            runs=[{"id":11,"status":"in_progress"}]
+            if dispatched:runs.append({"id":12,"status":"queued"})
+            return 200,{"workflow_runs":runs}
+        with patch.object(c,"seconds_until_next_close",return_value=0):
+            res=c.run("token","jayasundaratech/stocks","11",
+                      sleep=lambda _:None,api=api)
+        self.assertEqual(res["status"],"skipped")
+        self.assertEqual(sum(x[0].endswith("/dispatches") for x in calls),1)
+        self.assertIn("successor appeared",res["reason"])
+
+    def test_transient_500_in_github_read_does_not_break_chain(self):
+        calls=[]
+        def api(url,token,payload=None):
+            calls.append(url)
+            if len(calls)==1:
+                return 500,None
+            if url.endswith("/dispatches"):return 204,None
+            return 200,{"workflow_runs":[{"id":11,"status":"in_progress"}]}
+        with patch.object(c,"seconds_until_next_close",return_value=0):
+            res=c.run("token","jayasundaratech/stocks","11",
+                      sleep=lambda _:None,api=api)
+        self.assertEqual(res["status"],"dispatched")
+
+    def test_all_transient_dispatch_failures_stop_after_bounded_retries(self):
+        requests=[]
+        def api(url,token,payload=None):
+            requests.append(url)
+            if url.endswith("/dispatches"):return 503,None
+            return 200,{"workflow_runs":[{"id":11,"status":"in_progress"}]}
+        with patch.object(c,"seconds_until_next_close",return_value=0):
+            with self.assertRaisesRegex(RuntimeError,"bounded retries"):
+                c.run("token","jayasundaratech/stocks","11",
+                      sleep=lambda _:None,api=api)
+        self.assertEqual(sum(u.endswith("/dispatches") for u in requests),
+                         c.MAX_API_ATTEMPTS)
+
+    def test_urllib_http_500_raises_then_recovers_without_logging_token(self):
+        calls=[0]
+        import urllib.error
+        def api(url,token,payload=None):
+            if url.endswith("/dispatches"):
+                calls[0]+=1
+                if calls[0]==1:
+                    raise urllib.error.HTTPError(url,500,"Temporary",None,None)
+                return 204,None
+            return 200,{"workflow_runs":[{"id":11,"status":"in_progress"}]}
+        with patch.object(c,"seconds_until_next_close",return_value=0):
+            res=c.run("token","jayasundaratech/stocks","11",
+                      sleep=lambda _:None,api=api)
+        self.assertEqual(res["status"],"dispatched")
+        self.assertEqual(calls[0],2)
+
     def test_no_dispatch_when_missing_auth(self):
         with self.assertRaisesRegex(RuntimeError,"Missing GITHUB_TOKEN"):
             c.run("","jayasundaratech/stocks",11)
