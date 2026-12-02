@@ -86,7 +86,7 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
 import { createChart, CrosshairMode } from 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/+esm';
 import {analyzeClosedMinutes} from './paper-trading/browser-scanner.js?v=1';
 import {createPaperPositionOverlay} from './paper-trading/position-overlay.js?v=1';
-import {buildTradeMarkers,getLabOverlayState} from './paper-trading/trade-markers.mjs?v=2';
+import {buildTradeMarkers,getLabOverlayState} from './paper-trading/trade-markers.mjs?v=3';
 
 const SYMBOL='XAUTUSDT';
 const CONTRACT='XAUT_USDT';
@@ -181,7 +181,11 @@ function updateLabTradeSelection(account){
  el('lab-overlay-status').textContent=source.position
    ? 'Showing '+source.position.strategy_id+' '+source.position.side+
      ' · Entry '+fmt(source.position.entry)+' · STOP '+fmt(source.position.stop)+
-     ' · TARGET '+fmt(source.position.target)+' · experimental $100 virtual trade'
+     ' · TARGET '+fmt(source.position.target)+
+     (source.position.planned_net_rr===2
+       ? ' · planned 1:2 net R:R · max '+String(source.position.max_hold_minutes)+'m'
+       : ' · legacy target policy')+
+     ' · experimental $100 virtual trade'
    : choices.length ? 'Experimental zones hidden · '+choices.length+' active virtual trades'
      : 'No active experimental trade to display; past trade arrows remain';
 }
@@ -499,6 +503,6 @@ window.addEventListener('pagehide',()=>{
   delete window.__xautRenderTradeMarkers;
 });
 </script>
-<script type="module" src="./paper-trading/agents-panel.js?v=20"></script>
+<script type="module" src="./paper-trading/agents-panel.js?v=21"></script>
 </body>
 </html>

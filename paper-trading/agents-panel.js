@@ -219,6 +219,8 @@ function render(s, sourceLabel='GitHub API'){
       for(const trade of open)recent.append(element('p','agent-meta',
         'OPEN '+String(trade.strategy_id||'')+' '+String(trade.name||'')+
         ' '+String(trade.side||'')+' at '+fmt(trade.entry,3)+
+        ' | STOP '+fmt(trade.stop,3)+' | TARGET '+fmt(trade.target,3)+
+        (trade.planned_net_rr===2?' | planned after-cost 1:2 R:R · max '+String(trade.max_hold_minutes)+'m':' | legacy rules')+
         ' | '+new Date(trade.opened_at_ms).toISOString().slice(0,16)+' UTC'));
       const closed=(trialLab.recent_closed||[]).slice(-16).reverse();
       for(const trade of closed)recent.append(element('p','agent-meta',
@@ -228,7 +230,11 @@ function render(s, sourceLabel='GitHub API'){
         ' | '+new Date(trade.closed_at_ms).toISOString().slice(0,16)+' UTC'));
       if(open.length||closed.length)pane.append(recent);
     }
-    pane.append(element('p','agent-meta','Independent virtual $100 notional per strategy; modeled fees/slippage. Does not affect the main $1000 account, and signals are not exchange fills. Correlated strategy variants count separately.'));
+    pane.append(element('p','agent-meta',
+      'New paper trials: fixed stop + 1:2 after-cost reward target; 60-minute maximum hold.'+
+      ' A planned 2R target is NOT a guaranteed 2R result: stops, gaps or timeouts can close earlier.'+
+      ' This independent $100-per-variant research ledger does not change the original $1,000 account.'+
+      ' Correlated parameter variants are separate experiments, not independent market opportunities.'));
     root.append(pane);
     refreshLabPnl();
   }
