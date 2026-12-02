@@ -11,7 +11,10 @@ sys.path.insert(0,str(ROOT))
 from strategy_catalog import CATALOG, coverage_summary
 from strategy_scanner import scan_strategies
 from strategy_lab import (
-    update_strategy_lab, MAX_HOLD_MINUTES, LAB_NOTIONAL_USDT, TRIAL_VERSION)
+    update_strategy_lab, MAX_HOLD_MINUTES, LEGACY_HOLD_MINUTES,
+    NET_REWARD_RISK_TARGET, LAB_NOTIONAL_USDT, TRIAL_VERSION,
+    PREVIOUS_TRIAL_VERSION, _target_for_net_rr, _net_exit_per_unit,
+    _close_open_trials, _initial)
 
 
 def bars(count=85):
@@ -103,6 +106,15 @@ class AggressivePaperTrialTests(unittest.TestCase):
         self.assertEqual(state["cash"],0.0)
         self.assertEqual(ledger["version"],TRIAL_VERSION)
         self.assertEqual(ledger["total_net_usdt"],0.0)
+        self.assertEqual(MAX_HOLD_MINUTES,60)
+        for trade in ledger["open"].values():
+            self.assertEqual(trade["policy_version"],"net_2r_hold_60m")
+            self.assertEqual(trade["max_hold_minutes"],60)
+            self.assertEqual(trade["planned_net_rr"],2.0)
+            loss=-_net_exit_per_unit(trade["side"],trade["entry"],trade["stop"])
+            reward=_net_exit_per_unit(trade["side"],trade["entry"],trade["target"])
+            self.assertGreater(loss,0)
+            self.assertGreaterEqual(reward,2*loss-1e-7)
         again=update_strategy_lab(
             state,catalog,series,minute_samples(series),series[-1]["close"],when+15000,PROVENANCE)
         self.assertEqual(again["total_opened"],100,"No duplicate entries per candle")
@@ -135,6 +147,109 @@ class AggressivePaperTrialTests(unittest.TestCase):
         self.assertEqual(closed["reason"],"ambiguous_stop_first")
         self.assertLess(closed["net_usdt"],0)
         self.assertEqual(state["strategy_lab"]["total_opened"],1)
+
+    def test_net_two_r_target_after_fees_and_slippage_in_both_directions(self):
+        self.assertEqual(NET_REWARD_RISK_TARGET,2.0)
+        for side,entry,stop in (
+                ("BUY",3500.7,3493.0),("SELL",3499.3,3507.0)):
+            target=_target_for_net_rr(side,entry,stop)
+            self.assertIsNotNone(target)
+            loss=-_net_exit_per_unit(side,entry,stop)
+            reward=_net_exit_per_unit(side,entry,target)
+            self.assertGreater(loss,0)
+            self.assertGreaterEqual(reward/loss,1.999999)
+            self.assertLess(reward/loss,2.00001)
+            self.assertTrue(target>entry if side=="BUY" else target<entry)
+        self.assertIsNone(_target_for_net_rr("BUY",3500,3501))
+        self.assertIsNone(_target_for_net_rr("SELL",3500,3499))
+
+    def test_60_minute_limit_does_not_close_at_old_12_minute_timeout(self):
+        series=bars(85)
+        candle=series[-1]["time"];mark=series[-1]["close"]
+        state={}
+        update_strategy_lab(
+            state,dummy_scan(probe_candidates(candle,1)),series,
+            minute_samples(series),mark,candle+120001,PROVENANCE)
+        lab=state["strategy_lab"]
+        trial=lab["open"]["S001"]
+        mid=(trial["entry"]+trial["stop"])/2
+        # No target or stop touched. The old hard 12m exit must not fire.
+        early={"time":trial["opened_at_ms"]+14*60000,
+               "open":mid,"high":trial["entry"]+.001,
+               "low":trial["entry"]-.001,"close":mid,"volume":100}
+        result=_close_open_trials(lab,[early],early["time"]+60001)
+        self.assertFalse(result)
+        self.assertEqual(len(lab["open"]),1)
+        # At the new 60-minute limit, remaining unfilled trials time out.
+        late={"time":trial["opened_at_ms"]+59*60000,
+              "open":mid,"high":trial["entry"]+.001,
+              "low":trial["entry"]-.001,"close":mid,"volume":100}
+        finished=_close_open_trials(lab,[late],late["time"]+60001)
+        self.assertEqual(len(finished),1)
+        self.assertEqual(finished[0]["reason"],"time_exit")
+        self.assertEqual(finished[0]["max_hold_minutes"],60)
+        self.assertEqual(finished[0]["planned_net_rr"],2.0)
+
+    def test_migrate_surviving_legacy_positions_without_rewriting_results(self):
+        series=bars(85)
+        candle=series[-1]["time"];mark=series[-1]["close"]
+        state={}
+        update_strategy_lab(
+            state,dummy_scan(probe_candidates(candle,1)),series,
+            minute_samples(series),mark,candle+120001,PROVENANCE)
+        lab=state["strategy_lab"];t=lab["open"]["S001"]
+        old_target=mark+5.0
+        t["target"]=old_target
+        for key in ("policy_version","max_hold_minutes","planned_net_rr"):
+            t.pop(key)
+        lab["version"]=PREVIOUS_TRIAL_VERSION
+        lab["total_net_usdt"]=-12.3456
+        old_stats=lab["by_strategy"]["S001"].copy()
+        old_hold=LEGACY_HOLD_MINUTES
+        self.assertEqual(old_hold,12)
+        result=update_strategy_lab(
+            state,dummy_scan(probe_candidates(candle,1)),series,
+            minute_samples(series),mark,candle+120002,PROVENANCE)
+        survivor=result["open"]["S001"]
+        self.assertEqual(result["version"],TRIAL_VERSION)
+        self.assertEqual(result["upgraded_from_version"],PREVIOUS_TRIAL_VERSION)
+        self.assertEqual(survivor["original_target_before_upgrade"],old_target)
+        self.assertEqual(survivor["original_max_hold_minutes"],12)
+        self.assertEqual(survivor["max_hold_minutes"],60)
+        self.assertEqual(survivor["planned_net_rr"],2.0)
+        self.assertEqual(result["total_net_usdt"],-12.3456)
+        self.assertEqual(result["by_strategy"]["S001"],old_stats)
+        self.assertEqual(result["rr_migration"]["surviving_trades_retargeted"],1)
+        self.assertNotEqual(survivor["target"],old_target)
+        again=update_strategy_lab(
+            state,dummy_scan(probe_candidates(candle,1)),series,
+            minute_samples(series),mark,candle+120003,PROVENANCE)
+        self.assertEqual(again["rr_migration"]["surviving_trades_retargeted"],1)
+
+    def test_existing_legacy_target_hit_is_closed_before_upgrade(self):
+        series=bars(85)
+        candle=series[-1]["time"];mark=series[-1]["close"]
+        state={"strategy_lab":_initial()}
+        lab=state["strategy_lab"]
+        old_entry=mark
+        old_target=mark+1.0
+        lab["version"]=PREVIOUS_TRIAL_VERSION
+        lab["open"]={"S001":{
+            "strategy_id":"S001","name":"Legacy","family":"trend",
+            "side":"BUY","entry":old_entry,"stop":mark-5.0,
+            "target":old_target,"quantity":.02,
+            "opened_at_ms":candle-120000,"last_checked_ms":candle-120000,
+            "signal_candle":candle-240000}}
+        hit={"time":candle-60000,"open":mark,
+             "high":old_target+.05,"low":mark-.05,"close":old_target,"volume":10}
+        updated=update_strategy_lab(
+            state,dummy_scan([]),series,[hit],mark,candle+120001,PROVENANCE)
+        self.assertEqual(updated["total_closed"],1)
+        self.assertEqual(updated["recent_closed"][0]["reason"],"target")
+        self.assertEqual(updated["recent_closed"][0]["target"],old_target)
+        self.assertEqual(updated["recent_closed"][0]["policy_version"],"legacy_net_rr_unspecified")
+        self.assertFalse(updated["open"])
+        self.assertEqual(updated["version"],TRIAL_VERSION)
 
     def test_empty_signal_does_not_invent_a_trade(self):
         series=bars(85);when=series[-1]["time"]+120001
