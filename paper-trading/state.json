@@ -3614,13 +3614,13 @@
     }
   ],
   "last_cycle_candle": 1796171640000,
-  "last_processed_minute": 1796171700000,
+  "last_processed_minute": 1796171820000,
   "cycles_today": 9,
   "day": "2026-12-02",
   "day_start_equity": 980.898766,
-  "status": "hold_or_consensus_rejected",
-  "last_run": "2026-12-02T00:36:28.392255+00:00",
-  "last_price": 3594.19,
+  "status": "analysis_in_progress",
+  "last_run": "2026-12-02T00:38:24.586291+00:00",
+  "last_price": 3587.99,
   "error": null,
   "configuration": {
     "leverage": 5,
@@ -3631,39 +3631,24 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2951739,
-    "output_tokens": 243839,
+    "input_tokens": 2953612,
+    "output_tokens": 244097,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 916,
+    "calls": 917,
     "last_cycle_by_agent": {
       "Analyst": {
-        "input_tokens": 1881,
-        "output_tokens": 227,
-        "cached_input_tokens": 0
-      },
-      "Market Finder": {
-        "input_tokens": 5363,
-        "output_tokens": 429,
-        "cached_input_tokens": 0
-      },
-      "Technical Reader": {
-        "input_tokens": 5569,
-        "output_tokens": 563,
-        "cached_input_tokens": 0
-      },
-      "Trader": {
-        "input_tokens": 4152,
-        "output_tokens": 372,
+        "input_tokens": 1873,
+        "output_tokens": 258,
         "cached_input_tokens": 0
       }
     },
     "by_agent": {
       "Analyst": {
-        "input_tokens": 354606,
-        "output_tokens": 44293,
+        "input_tokens": 356479,
+        "output_tokens": 44551,
         "cached_input_tokens": 0,
-        "calls": 226
+        "calls": 227
       },
       "Market Finder": {
         "input_tokens": 941487,
@@ -3699,14 +3684,14 @@
     "provider": "gate_futures",
     "market_type": "linear_perpetual",
     "pair": "XAUTUSDT",
-    "price": 3594.19,
-    "timestamp": 1796171700000,
+    "price": 3587.99,
+    "timestamp": 1796171820000,
     "validated_sources": [
       "gate_futures",
       "gate"
     ],
     "available_sources": 2,
-    "checked_at": 1796171788392,
+    "checked_at": 1796171904586,
     "fallback_errors": {
       "bybit": "HTTP Error 403: Forbidden",
       "binance": "HTTP Error 451: "
@@ -3715,78 +3700,60 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T00:36:55.505796+00:00",
-    "stage": "completed",
+    "updated_at": "2026-12-02T00:38:31.018871+00:00",
+    "stage": "market_finder_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
-        "confidence": 0.92,
-        "reason": "The 2m EMA trend is down, but the last close is only 0.62 USDT above confirmed support at 3593.57. A short to the 20-bar low offers 1.61 USDT of gross room versus about 4.31 USDT in roundtrip costs. No confirmed breakdown or long reversal."
-      },
-      {
-        "agent": "Market Finder",
-        "stance": "HOLD",
-        "confidence": 0.9,
-        "reason": "Below VWAP/EMAs; all 3 shorts face 3593.57/3592.58 (<0.05% room vs 0.12% cost). The high-volume wick reclaimed support, but confirms neither breakdown nor reversal. No failed upside break, bullish EMA pullback, or resistance exhaustion."
-      },
-      {
-        "agent": "Technical Reader",
-        "stance": "HOLD",
-        "confidence": 0.94,
-        "reason": "2m close 1796171640000: bearish EMA/VWAP structure and 5.05x volume, but price wicked to 3592.58 and closed back above 3593.57 support. Only 0.045% to the wick low vs 0.12% costs; the 3595.74 invalidation is 0.043% away, below the 0.27% stop floor."
-      },
-      {
-        "agent": "Trader",
-        "stance": "HOLD",
-        "confidence": 0.94,
-        "reason": "Paper net/giveback: L -2.456/0.5601%, S +0.294/0.1183%. Below EMA/VWAP; 5.05x-volume wick reclaimed 3593.57 but no long reversal. Short room to 3592.58: 0.045% vs 0.12% cost; 3595.74 stop is inside the structural minimum. 5m follow-through pending."
+        "confidence": 0.91,
+        "reason": "The 2m close is below both EMAs, but it has not broken the 3584.23 range low. A short to that low offers just 0.105% gross versus 0.12% roundtrip costs. No confirmed support or bullish reversal supports a long."
       }
     ],
-    "decision": "HOLD"
+    "decision": null
   },
   "latest_setup_review": {
     "timeframe": "2m",
-    "last_closed_candle": 1796171640000,
-    "ema9": 3596.199,
-    "ema21": 3596.892,
-    "utc_day_vwap": 3596.6458,
-    "upper_wick_fraction": 0.225,
-    "lower_wick_fraction": 0.509,
-    "relative_volume": 5.053,
+    "last_closed_candle": 1796171760000,
+    "ema9": 3594.5572,
+    "ema21": 3596.0828,
+    "utc_day_vwap": 3594.4931,
+    "upper_wick_fraction": 0.037,
+    "lower_wick_fraction": 0.37,
+    "relative_volume": 8.295,
     "structure": "lower_highs_lower_lows",
     "candidates": [
       {
-        "pattern": "bearish_vwap_rejection",
-        "side": "SELL",
-        "time": 1796171640000,
-        "price": 3594.19,
-        "reference_level": 3596.6458,
-        "invalidation_level": 3595.74,
-        "relative_volume": 5.053,
-        "evidence": "Closed bearish 2m candle rejected UTC-day VWAP with upper wick",
-        "status": "review_only"
-      },
-      {
-        "pattern": "bearish_ema_pullback",
-        "side": "SELL",
-        "time": 1796171640000,
-        "price": 3594.19,
-        "reference_level": 3596.199,
-        "invalidation_level": 3595.74,
-        "relative_volume": 5.053,
-        "evidence": "Closed bearish 2m candle rejected EMA9/21 area",
-        "status": "review_only"
-      },
-      {
         "pattern": "bearish_lower_high_continuation",
         "side": "SELL",
-        "time": 1796171640000,
-        "price": 3594.19,
+        "time": 1796171760000,
+        "price": 3587.99,
         "reference_level": 3599.98,
-        "invalidation_level": 3595.74,
-        "relative_volume": 5.053,
+        "invalidation_level": 3594.38,
+        "relative_volume": 8.295,
         "evidence": "Prior closed candles have lower swing highs and lows; bearish continuation candle",
+        "status": "review_only"
+      },
+      {
+        "pattern": "bearish_volume_breakdown",
+        "side": "SELL",
+        "time": 1796171760000,
+        "price": 3587.99,
+        "reference_level": 3592.58,
+        "invalidation_level": 3599.98,
+        "relative_volume": 8.295,
+        "evidence": "Two closed falling 2m bodies with volume confirmation broke the prior six-bar low",
+        "status": "review_only"
+      },
+      {
+        "pattern": "bearish_exhaustion_reversal",
+        "side": "SELL",
+        "time": 1796171760000,
+        "price": 3587.99,
+        "reference_level": 3592.58,
+        "invalidation_level": 3598.67,
+        "relative_volume": 8.295,
+        "evidence": "Closed two-candle bearish rejection from recent high on significant volume",
         "status": "review_only"
       }
     ],
@@ -3797,14 +3764,14 @@
       "timeframe": "2m",
       "status": "ok",
       "source": "gate_futures (aggregated 1m)",
-      "last_closed_candle": 1796171640000,
+      "last_closed_candle": 1796171760000,
       "candles": 249,
-      "rsi14": 41.17,
-      "rsi_previous": 44.57,
-      "stoch_k": 43.31,
-      "stoch_d": 55.88,
-      "stoch_k_previous": 61.36,
-      "stoch_d_previous": 67.21,
+      "rsi14": 30.41,
+      "rsi_previous": 41.17,
+      "stoch_k": 24.92,
+      "stoch_d": 43.19,
+      "stoch_k_previous": 43.31,
+      "stoch_d_previous": 55.88,
       "signals": [],
       "divergences": []
     },
@@ -3813,13 +3780,13 @@
       "status": "ok",
       "source": "gate_futures (aggregated 1m)",
       "last_closed_candle": 1796171580000,
-      "candles": 166,
+      "candles": 165,
       "rsi14": 39.97,
       "rsi_previous": 41.22,
       "stoch_k": 62.13,
       "stoch_d": 73.0,
       "stoch_k_previous": 72.44,
-      "stoch_d_previous": 80.13,
+      "stoch_d_previous": 80.14,
       "signals": [],
       "divergences": []
     },
@@ -3902,12 +3869,12 @@
       "15m",
       "30m"
     ],
-    "as_of": 1796171760000,
-    "latest_lead_age_minutes": 1,
+    "as_of": 1796171880000,
+    "latest_lead_age_minutes": 3,
     "latest_lead_actionable_now": true,
     "history_sizes": {
       "2m": 218,
-      "3m": 135,
+      "3m": 134,
       "5m": 68,
       "15m": 88,
       "30m": 88
@@ -3939,9 +3906,9 @@
           },
           "3m": {
             "time": 1796160600000,
-            "rsi": 31.24,
-            "k": 9.66,
-            "d": 11.3,
+            "rsi": 31.23,
+            "k": 9.68,
+            "d": 11.31,
             "zone": "oversold"
           },
           "15m": {
@@ -3964,9 +3931,9 @@
             {
               "at": 1796160780000,
               "signal": "bullish_cross",
-              "rsi": 32.49,
-              "k": 14.31,
-              "d": 12.39
+              "rsi": 32.48,
+              "k": 14.33,
+              "d": 12.41
             }
           ],
           "2m": [
@@ -3984,15 +3951,15 @@
             "status": "observed",
             "start_at": 1796160600000,
             "end_at": 1796161500000,
-            "rsi_start": 31.24,
-            "rsi_end": 38.3,
-            "k_start": 9.66,
-            "k_end": 92.31,
-            "d_start": 11.3,
-            "d_end": 72.87,
+            "rsi_start": 31.23,
+            "rsi_end": 38.29,
+            "k_start": 9.68,
+            "k_end": 92.39,
+            "d_start": 11.31,
+            "d_end": 72.95,
             "rsi_delta": 7.06,
-            "k_delta": 82.65,
-            "d_delta": 61.57,
+            "k_delta": 82.71,
+            "d_delta": 61.64,
             "fully_observed": true
           },
           "2m": {
@@ -4058,9 +4025,9 @@
           },
           "3m": {
             "time": 1796162400000,
-            "rsi": 46.18,
-            "k": 85.22,
-            "d": 79.98,
+            "rsi": 46.17,
+            "k": 85.23,
+            "d": 79.99,
             "zone": "mid"
           },
           "15m": {
@@ -4083,16 +4050,16 @@
             {
               "at": 1796162400000,
               "signal": "bullish_cross",
-              "rsi": 46.18,
-              "k": 85.22,
-              "d": 79.98
+              "rsi": 46.17,
+              "k": 85.23,
+              "d": 79.99
             },
             {
               "at": 1796163300000,
               "signal": "bullish_cross",
               "rsi": 46.54,
-              "k": 81.59,
-              "d": 79.09
+              "k": 81.6,
+              "d": 79.1
             }
           ],
           "2m": [
@@ -4110,13 +4077,13 @@
             "status": "observed",
             "start_at": 1796162400000,
             "end_at": 1796163300000,
-            "rsi_start": 46.18,
+            "rsi_start": 46.17,
             "rsi_end": 46.54,
-            "k_start": 85.22,
-            "k_end": 81.59,
-            "d_start": 79.98,
-            "d_end": 79.09,
-            "rsi_delta": 0.36,
+            "k_start": 85.23,
+            "k_end": 81.6,
+            "d_start": 79.99,
+            "d_end": 79.1,
+            "rsi_delta": 0.37,
             "k_delta": -3.63,
             "d_delta": -0.89,
             "fully_observed": true
@@ -4184,9 +4151,9 @@
           },
           "3m": {
             "time": 1796164200000,
-            "rsi": 42.63,
-            "k": 67.63,
-            "d": 68.59,
+            "rsi": 42.62,
+            "k": 67.64,
+            "d": 68.6,
             "zone": "mid"
           },
           "15m": {
@@ -4221,15 +4188,15 @@
             "status": "observed",
             "start_at": 1796164200000,
             "end_at": 1796165100000,
-            "rsi_start": 42.63,
-            "rsi_end": 34.85,
-            "k_start": 67.63,
+            "rsi_start": 42.62,
+            "rsi_end": 34.84,
+            "k_start": 67.64,
             "k_end": 11.09,
-            "d_start": 68.59,
+            "d_start": 68.6,
             "d_end": 10.16,
             "rsi_delta": -7.78,
-            "k_delta": -56.54,
-            "d_delta": -58.43,
+            "k_delta": -56.55,
+            "d_delta": -58.44,
             "fully_observed": true
           },
           "2m": {
@@ -4296,8 +4263,8 @@
           "3m": {
             "time": 1796165640000,
             "rsi": 40.23,
-            "k": 49.47,
-            "d": 38.24,
+            "k": 49.48,
+            "d": 38.25,
             "zone": "mid"
           },
           "15m": {
@@ -4326,13 +4293,13 @@
             "end_at": 1796166540000,
             "rsi_start": 40.23,
             "rsi_end": 47.73,
-            "k_start": 49.47,
+            "k_start": 49.48,
             "k_end": 87.41,
-            "d_start": 38.24,
+            "d_start": 38.25,
             "d_end": 91.92,
             "rsi_delta": 7.5,
-            "k_delta": 37.94,
-            "d_delta": 53.68,
+            "k_delta": 37.93,
+            "d_delta": 53.67,
             "fully_observed": true
           },
           "2m": {
@@ -4400,7 +4367,7 @@
             "time": 1796166000000,
             "rsi": 48.7,
             "k": 83.07,
-            "d": 65.16,
+            "d": 65.17,
             "zone": "mid"
           },
           "15m": {
@@ -4439,11 +4406,11 @@
             "rsi_end": 50.78,
             "k_start": 83.07,
             "k_end": 82.22,
-            "d_start": 65.16,
+            "d_start": 65.17,
             "d_end": 85.68,
             "rsi_delta": 2.08,
             "k_delta": -0.85,
-            "d_delta": 20.52,
+            "d_delta": 20.51,
             "fully_observed": true
           },
           "2m": {
@@ -4725,7 +4692,7 @@
             "time": 1796171580000,
             "rsi": 41.22,
             "k": 72.44,
-            "d": 80.13,
+            "d": 80.14,
             "zone": "mid"
           },
           "15m": {
@@ -4756,26 +4723,26 @@
             "rsi_end": 39.97,
             "k_start": 72.44,
             "k_end": 62.13,
-            "d_start": 80.13,
+            "d_start": 80.14,
             "d_end": 73.0,
             "rsi_delta": -1.25,
             "k_delta": -10.31,
-            "d_delta": -7.13,
+            "d_delta": -7.14,
             "fully_observed": false
           },
           "2m": {
             "status": "observed",
             "start_at": 1796171640000,
-            "end_at": 1796171760000,
+            "end_at": 1796171880000,
             "rsi_start": 44.57,
-            "rsi_end": 41.17,
+            "rsi_end": 30.41,
             "k_start": 61.36,
-            "k_end": 43.31,
+            "k_end": 24.92,
             "d_start": 67.21,
-            "d_end": 55.88,
-            "rsi_delta": -3.4,
-            "k_delta": -18.05,
-            "d_delta": -11.33,
+            "d_end": 43.19,
+            "rsi_delta": -14.16,
+            "k_delta": -36.44,
+            "d_delta": -24.02,
             "fully_observed": false
           }
         },
@@ -4816,7 +4783,7 @@
           "time": 1796171580000,
           "rsi": 41.22,
           "k": 72.44,
-          "d": 80.13,
+          "d": 80.14,
           "zone": "mid"
         },
         "15m": {
@@ -4847,26 +4814,26 @@
           "rsi_end": 39.97,
           "k_start": 72.44,
           "k_end": 62.13,
-          "d_start": 80.13,
+          "d_start": 80.14,
           "d_end": 73.0,
           "rsi_delta": -1.25,
           "k_delta": -10.31,
-          "d_delta": -7.13,
+          "d_delta": -7.14,
           "fully_observed": false
         },
         "2m": {
           "status": "observed",
           "start_at": 1796171640000,
-          "end_at": 1796171760000,
+          "end_at": 1796171880000,
           "rsi_start": 44.57,
-          "rsi_end": 41.17,
+          "rsi_end": 30.41,
           "k_start": 61.36,
-          "k_end": 43.31,
+          "k_end": 24.92,
           "d_start": 67.21,
-          "d_end": 55.88,
-          "rsi_delta": -3.4,
-          "k_delta": -18.05,
-          "d_delta": -11.33,
+          "d_end": 43.19,
+          "rsi_delta": -14.16,
+          "k_delta": -36.44,
+          "d_delta": -24.02,
           "fully_observed": false
         }
       },
@@ -4898,16 +4865,16 @@
         "context_at_lead": {
           "2m": {
             "time": 1796156040000,
-            "rsi": 54.9,
-            "k": 53.72,
-            "d": 65.34,
+            "rsi": 54.91,
+            "k": 53.7,
+            "d": 65.33,
             "zone": "mid"
           },
           "3m": {
             "time": 1796156100000,
-            "rsi": 56.59,
-            "k": 60.57,
-            "d": 82.01,
+            "rsi": 56.55,
+            "k": 60.73,
+            "d": 82.17,
             "zone": "mid"
           },
           "15m": {
@@ -4930,9 +4897,9 @@
             {
               "at": 1796156100000,
               "signal": "bearish_cross",
-              "rsi": 56.59,
-              "k": 60.57,
-              "d": 82.01
+              "rsi": 56.55,
+              "k": 60.73,
+              "d": 82.17
             }
           ],
           "2m": []
@@ -4942,29 +4909,29 @@
             "status": "observed",
             "start_at": 1796156100000,
             "end_at": 1796157000000,
-            "rsi_start": 56.59,
-            "rsi_end": 57.17,
-            "k_start": 60.57,
-            "k_end": 25.35,
-            "d_start": 82.01,
-            "d_end": 17.18,
-            "rsi_delta": 0.58,
-            "k_delta": -35.22,
-            "d_delta": -64.83,
+            "rsi_start": 56.55,
+            "rsi_end": 57.14,
+            "k_start": 60.73,
+            "k_end": 25.4,
+            "d_start": 82.17,
+            "d_end": 17.25,
+            "rsi_delta": 0.59,
+            "k_delta": -35.33,
+            "d_delta": -64.92,
             "fully_observed": true
           },
           "2m": {
             "status": "observed",
             "start_at": 1796156040000,
             "end_at": 1796157000000,
-            "rsi_start": 54.9,
+            "rsi_start": 54.91,
             "rsi_end": 53.49,
-            "k_start": 53.72,
+            "k_start": 53.7,
             "k_end": 31.38,
-            "d_start": 65.34,
-            "d_end": 29.7,
-            "rsi_delta": -1.41,
-            "k_delta": -22.34,
+            "d_start": 65.33,
+            "d_end": 29.69,
+            "rsi_delta": -1.42,
+            "k_delta": -22.32,
             "d_delta": -35.64,
             "fully_observed": true
           }
@@ -5016,7 +4983,7 @@
           },
           "3m": {
             "time": 1796159880000,
-            "rsi": 27.71,
+            "rsi": 27.7,
             "k": 0.0,
             "d": 1.09,
             "zone": "oversold"
@@ -5041,9 +5008,9 @@
             {
               "at": 1796160600000,
               "signal": "bearish_cross",
-              "rsi": 31.24,
-              "k": 9.66,
-              "d": 11.3
+              "rsi": 31.23,
+              "k": 9.68,
+              "d": 11.31
             }
           ],
           "2m": [
@@ -5061,15 +5028,15 @@
             "status": "observed",
             "start_at": 1796159880000,
             "end_at": 1796160780000,
-            "rsi_start": 27.71,
-            "rsi_end": 32.49,
+            "rsi_start": 27.7,
+            "rsi_end": 32.48,
             "k_start": 0.0,
-            "k_end": 14.31,
+            "k_end": 14.33,
             "d_start": 1.09,
-            "d_end": 12.39,
+            "d_end": 12.41,
             "rsi_delta": 4.78,
-            "k_delta": 14.31,
-            "d_delta": 11.3,
+            "k_delta": 14.33,
+            "d_delta": 11.32,
             "fully_observed": true
           },
           "2m": {
@@ -5077,13 +5044,13 @@
             "start_at": 1796160000000,
             "end_at": 1796160840000,
             "rsi_start": 29.52,
-            "rsi_end": 33.53,
+            "rsi_end": 33.54,
             "k_start": 1.48,
-            "k_end": 39.77,
+            "k_end": 39.76,
             "d_start": 3.86,
             "d_end": 20.6,
-            "rsi_delta": 4.01,
-            "k_delta": 38.29,
+            "rsi_delta": 4.02,
+            "k_delta": 38.28,
             "d_delta": 16.74,
             "fully_observed": true
           }
@@ -19951,7 +19918,7 @@
         "3m": {
           "rsi": 41.22,
           "k": 72.44,
-          "d": 80.13,
+          "d": 80.14,
           "rsi_zone": "mid",
           "stoch_zone": "mid",
           "cross": "bearish",
@@ -20139,20 +20106,13 @@
   },
   "unreviewed_2m_signal_audit": {
     "status": "ok",
-    "reviewed_since_candle": 1796171520000,
+    "reviewed_since_candle": 1796171640000,
     "audited_candles": 0,
     "count": 0,
     "candidates": [],
     "note": "Retrospective screening only. Historic orders are prohibited."
   },
   "unreviewed_2m_audit_history": [
-    {
-      "run_at": "2026-12-01T23:58:25.080459+00:00",
-      "status": "ok",
-      "audited_candles": 0,
-      "candidate_count": 0,
-      "sample": []
-    },
     {
       "run_at": "2026-12-02T00:00:24.912930+00:00",
       "status": "ok",
@@ -20285,56 +20245,40 @@
       "audited_candles": 0,
       "candidate_count": 0,
       "sample": []
+    },
+    {
+      "run_at": "2026-12-02T00:38:24.586291+00:00",
+      "status": "ok",
+      "audited_candles": 0,
+      "candidate_count": 0,
+      "sample": []
     }
   ],
   "entry_signal_audit": {
-    "at": "2026-12-02T00:36:28.392255+00:00",
-    "signal_candle": 1796171640000,
+    "at": "2026-12-02T00:38:24.586291+00:00",
+    "signal_candle": 1796171760000,
     "candidates": [
-      {
-        "pattern": "bearish_vwap_rejection",
-        "side": "SELL",
-        "price": 3594.19,
-        "relative_volume": 5.053
-      },
-      {
-        "pattern": "bearish_ema_pullback",
-        "side": "SELL",
-        "price": 3594.19,
-        "relative_volume": 5.053
-      },
       {
         "pattern": "bearish_lower_high_continuation",
         "side": "SELL",
-        "price": 3594.19,
-        "relative_volume": 5.053
+        "price": 3587.99,
+        "relative_volume": 8.295
+      },
+      {
+        "pattern": "bearish_volume_breakdown",
+        "side": "SELL",
+        "price": 3587.99,
+        "relative_volume": 8.295
+      },
+      {
+        "pattern": "bearish_exhaustion_reversal",
+        "side": "SELL",
+        "price": 3587.99,
+        "relative_volume": 8.295
       }
     ],
-    "review": "hold_or_consensus_rejected",
-    "reason": "Trader chose HOLD after reviewing closed-candle candidates.",
-    "agent_votes": [
-      {
-        "agent": "Analyst",
-        "stance": "HOLD",
-        "confidence": 0.92
-      },
-      {
-        "agent": "Market Finder",
-        "stance": "HOLD",
-        "confidence": 0.9
-      },
-      {
-        "agent": "Technical Reader",
-        "stance": "HOLD",
-        "confidence": 0.94
-      },
-      {
-        "agent": "Trader",
-        "stance": "HOLD",
-        "confidence": 0.94
-      }
-    ],
-    "technical_supporters": []
+    "review": "pending_agent_consensus",
+    "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
   },
   "entry_audit_history": [
     {
@@ -23582,7 +23526,14 @@
           "reference_price": 3596.03,
           "relative_volume": 0.908,
           "invalidation": 3598.67,
-          "future_observations": {}
+          "future_observations": {
+            "5m": {
+              "directional_mark_pct": 0.0548,
+              "after_estimated_costs_pct": -0.0652,
+              "fixed_protective_stop_touched": false,
+              "evaluation_only": true
+            }
+          }
         },
         {
           "pattern": "bearish_ema_pullback",
@@ -23590,7 +23541,14 @@
           "reference_price": 3596.03,
           "relative_volume": 0.908,
           "invalidation": 3598.67,
-          "future_observations": {}
+          "future_observations": {
+            "5m": {
+              "directional_mark_pct": 0.0548,
+              "after_estimated_costs_pct": -0.0652,
+              "fixed_protective_stop_touched": false,
+              "evaluation_only": true
+            }
+          }
         }
       ],
       "agent_votes": [
@@ -23684,45 +23642,32 @@
       "reason": "Trader chose HOLD after reviewing closed-candle candidates."
     }
   ],
-  "last_scan_candle": 1796171640000,
-  "last_scanned_at": "2026-12-02T00:36:30.631405+00:00",
+  "last_scan_candle": 1796171760000,
+  "last_scanned_at": "2026-12-02T00:38:27.984930+00:00",
   "last_scanner_decision": {
-    "at": "2026-12-02T00:36:30.631405+00:00",
-    "candle_time": 1796171640000,
+    "at": "2026-12-02T00:38:27.984930+00:00",
+    "candle_time": 1796171760000,
     "agents_called": true,
     "reason": "fresh_candidate_with_meaningful_volume",
     "patterns": [
       {
-        "pattern": "bearish_vwap_rejection",
-        "side": "SELL",
-        "relative_volume": 5.053
-      },
-      {
-        "pattern": "bearish_ema_pullback",
-        "side": "SELL",
-        "relative_volume": 5.053
-      },
-      {
         "pattern": "bearish_lower_high_continuation",
         "side": "SELL",
-        "relative_volume": 5.053
+        "relative_volume": 8.295
+      },
+      {
+        "pattern": "bearish_volume_breakdown",
+        "side": "SELL",
+        "relative_volume": 8.295
+      },
+      {
+        "pattern": "bearish_exhaustion_reversal",
+        "side": "SELL",
+        "relative_volume": 8.295
       }
     ]
   },
   "scanner_history": [
-    {
-      "at": "2026-12-01T20:38:26.320539+00:00",
-      "candle_time": 1796157360000,
-      "agents_called": false,
-      "reason": "AI_daily_budget_exhausted",
-      "patterns": [
-        {
-          "pattern": "bullish_ema_pullback",
-          "side": "BUY",
-          "relative_volume": 0.654
-        }
-      ]
-    },
     {
       "at": "2026-12-01T20:40:27.580986+00:00",
       "candle_time": 1796157480000,
@@ -25023,13 +24968,36 @@
           "relative_volume": 5.053
         }
       ]
+    },
+    {
+      "at": "2026-12-02T00:38:27.984930+00:00",
+      "candle_time": 1796171760000,
+      "agents_called": true,
+      "reason": "fresh_candidate_with_meaningful_volume",
+      "patterns": [
+        {
+          "pattern": "bearish_lower_high_continuation",
+          "side": "SELL",
+          "relative_volume": 8.295
+        },
+        {
+          "pattern": "bearish_volume_breakdown",
+          "side": "SELL",
+          "relative_volume": 8.295
+        },
+        {
+          "pattern": "bearish_exhaustion_reversal",
+          "side": "SELL",
+          "relative_volume": 8.295
+        }
+      ]
     }
   ],
   "last_ai_review_at": "2026-12-02T00:36:28.392255+00:00",
   "consecutive_ai_errors": 0,
   "paper_probe_screen": {
-    "at": "2026-12-02T00:36:28.392255+00:00",
-    "result": "structural_entry_rejected:nearby_opposing_confirmed_pivot_after_costs",
+    "at": "2026-12-02T00:38:24.586291+00:00",
+    "result": "structural_entry_rejected:missing_confirmed_target_side_pivot",
     "candidate": null
   },
   "paper_probe_count_today": 20,
@@ -25298,7 +25266,7 @@
     "position": "SHORT"
   },
   "strategy_learning": {
-    "checked_at": "2026-12-02T00:36:28.392255+00:00",
+    "checked_at": "2026-12-02T00:38:24.586291+00:00",
     "freshness": "cached",
     "research_fetched_at": "2026-12-02T00:00:27.897414+00:00",
     "publisher_items": [
@@ -25376,9 +25344,9 @@
         "side": "BUY",
         "pattern": "bullish_higher_low_continuation",
         "training": {
-          "n": 8,
+          "n": 7,
           "positive_after_cost_and_no_stop": 0,
-          "mean_after_cost_pct": -0.2648,
+          "mean_after_cost_pct": -0.2617,
           "stops_touched": 2
         },
         "held_out": {
@@ -25412,7 +25380,7 @@
         "training": {
           "n": 3,
           "positive_after_cost_and_no_stop": 0,
-          "mean_after_cost_pct": -0.2549,
+          "mean_after_cost_pct": -0.2081,
           "stops_touched": 0
         },
         "held_out": {
@@ -25748,19 +25716,19 @@
   "live_structure": {
     "status": "ok",
     "timeframe": "2m",
-    "last_closed_candle": 1796171640000,
+    "last_closed_candle": 1796171760000,
     "pivot_right_bars": 2,
-    "support": 3593.57,
-    "support_confirmed_at": 1796170560000,
+    "support": null,
+    "support_confirmed_at": null,
     "resistance": 3599.98,
     "resistance_confirmed_at": 1796171280000,
     "range_high_20": 3601.64,
-    "range_low_20": 3592.58,
-    "atr_2m": 2.44643,
-    "atr_pct": 0.0681,
+    "range_low_20": 3584.23,
+    "atr_2m": 3.02286,
+    "atr_pct": 0.0842,
     "ema_trend": "down",
-    "support_distance_pct": 0.0173,
-    "resistance_distance_pct": 0.1611,
+    "support_distance_pct": null,
+    "resistance_distance_pct": 0.3342,
     "note": "Confirmed pivots require two right-hand closed bars; levels are not forecasts"
   },
   "last_stop_exit": {
