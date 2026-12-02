@@ -3,7 +3,7 @@
 const API_SOURCE='https://api.github.com/repos/jayasundaratech/stocks/contents/paper-trading/state.json?ref=paper-state';
 const RAW_SOURCE='https://raw.githubusercontent.com/jayasundaratech/stocks/paper-state/paper-trading/state.json';
 const POLL_MS=75000;
-const ROLE_CONTRACT='macro_market_technical_trader_v2'; // Branch-aware polling: ~48 GitHub API reads/hour per open page.
+const ROLE_CONTRACT='macro_market_technical_trader_v3'; // Branch-aware polling: ~48 GitHub API reads/hour per open page.
 let latestRun=0;
 let latestProgress=0;
 let lastFetchedAt=null;
@@ -29,6 +29,19 @@ const FLOW=[
  {key:'Technical Reader',name:'3 · Technical Reader',sub:'EMA · RSI · ATR'},
  {key:'Trader',name:'4 · Trader',sub:'Final decision'}
 ];
+function roleFinding(a){
+ const role=String(a.agent||'');
+ if(role==='Analyst')return {title:'Macro outlook: '+String(a.macro_bias||'UNKNOWN'),detail:'News, forecasts and economic context — not a trading vote'};
+ if(role==='Market Finder'){
+   const side=a.opportunity_side||({BUY:'LONG',SELL:'SHORT'}[a.stance]||'NONE');
+   return {title:'Market opportunity: '+(side==='NONE'?'NO SETUP':side),detail:'Proposed market structure and entry area — not an order'};
+ }
+ if(role==='Technical Reader'){
+   const validation=a.validation_result||(['BUY','SELL'].includes(a.stance)?'CONFIRMED':'INCONCLUSIVE');
+   return {title:'Technical validation: '+validation+(validation==='CONFIRMED'?' '+a.stance:''),detail:'Indicator confirmation, risk and invalidation — not an order'};
+ }
+ return {title:'Trader decision: '+String(a.stance||'HOLD'),detail:'Only agent empowered to propose a paper execution decision; risk engine enforces limits'};
+}
 const ACTIVE_STAGES=['analyst_running','market_finder_running','technical_reader_running','trader_running','risk_engine_running'];
 const STAGE_INDEX={analyst_running:0,market_finder_running:1,technical_reader_running:2,trader_running:3,risk_engine_running:4};
 function renderFlow(s){
@@ -77,15 +90,11 @@ function renderFlow(s){
   card.append(element('span','flow-step',item.name));
   card.append(element('span','flow-purpose',item.sub));
   if(finished){
-   const stance=String(record.stance||'HOLD');
-   const confidence=Math.round(Number(record.confidence||0)*100);
-   const selfBias=['BULLISH','BEARISH','RANGE'].includes(record.trend_direction)
-     ? record.trend_direction : modelTrend;
-   card.append(element('strong','flow-vote',stance+' · '+selfBias+' TREND'));
-   card.append(element('small','flow-reason',
-     'Self-reported '+confidence+'% in '+stance+
-     ' (UNCALIBRATED; NOT win probability). '+
-     (record.reason||'Response recorded')));
+   const finding=roleFinding(record);
+   card.append(element('strong','flow-vote',finding.title));
+   card.append(element('small','flow-reason',finding.detail+'. '+
+      (record.reason||'Response recorded')+ (item.key==='Trader'? 
+      ' Self-rated decision confidence '+Math.round(Number(record.confidence||0)*100)+'% (not win probability).':'')));
   }else if(running){
    card.append(element('span','flow-processing','● Analyzing market…'));
   }else{
@@ -249,7 +258,12 @@ function render(s, sourceLabel='GitHub API'){
       const cand=entryAudit.candidates||[];
       panel.append(element('p','agent-meta',cand.length?cand.map(x=>x.pattern.replace(/_/g,' ')+' ('+x.side+')').join(', '):'No closed-candle entry candidate identified in the latest cycle.'));
       const votes=entryAudit.agent_votes||[];
-      if(votes.length)panel.append(element('p','agent-meta','Agent votes: '+votes.map(x=>x.agent+' '+x.stance+' '+Math.round((x.confidence||0)*100)+'%').join(' · ')));
+      if(votes.length){
+        if(s.agent_progress?.role_contract_version===ROLE_CONTRACT){
+          const t=votes.find(x=>x.agent==='Trader');
+          if(t)panel.append(element('p','agent-meta','Trader decision: '+t.stance+' (AI proposal, subject to execution safeguards)'));
+        }else panel.append(element('p','agent-meta','Historical audit: previous shared role stance fields are not four independent trade approvals.'));
+      }
     }
     if(historyAudit){
       const historical=historyAudit.candidates||[];
@@ -483,12 +497,8 @@ function render(s, sourceLabel='GitHub API'){
     for(const a of (last.agents||[])){
       const card=element('article','agent-message');
       const label=element('div','agent-message-title');
-      const selfBias=['BULLISH','BEARISH','RANGE'].includes(a.trend_direction)
-        ? a.trend_direction : (s.live_structure?.ema_trend==='down'?'BEARISH':
-          s.live_structure?.ema_trend==='up'?'BULLISH':'UNCLASSIFIED');
-      label.append(element('strong','',a.agent),
-        element('span','',a.stance+' · '+selfBias+' trend · self-rating '+
-          Math.round(100*Number(a.confidence||0))+'% (uncalibrated)'));
+      const finding=roleFinding(a);
+      label.append(element('strong','',a.agent),element('span','',finding.title));
       card.append(label,element('p','',a.reason||'No reason provided'));
       if(a.question_to_team)card.append(element('small','','To the team: '+a.question_to_team));
       chat.append(card);
