@@ -14,15 +14,92 @@ LAB_NOTIONAL_USDT = 100.0
 ENTRY_FEE = .0004
 EXIT_FEE = .0004
 SLIPPAGE = .0002
-MAX_HOLD_MINUTES = 12
+MAX_HOLD_MINUTES = 60  # Experimental 1:2 net-RR target needs more room than 12 minutes.
+LEGACY_HOLD_MINUTES = 12  # Respect original policy when processing already-open trials.
+NET_REWARD_RISK_TARGET = 2.0
 MAX_CLOSED_EVENTS = 140
 MAX_EVENT_LOG = 35
 MAX_STRATEGIES = 100
-TRIAL_VERSION = "100_strategy_ohlcv_paper_v1"
+PREVIOUS_TRIAL_VERSION = "100_strategy_ohlcv_paper_v1"
+TRIAL_VERSION = "100_strategy_ohlcv_paper_v2_net_2r"
 
 
 def _valid(x):
     return isinstance(x, (float,int)) and not isinstance(x,bool) and math.isfinite(x)
+
+
+def _net_exit_per_unit(side, entry, exit_mark):
+    """Modeled net P&L per XAUT at a hypothetical stop/target after both fees.
+
+    The input entry price already includes adverse entry slippage.
+    The hypothetical exit mark does NOT include adverse exit slippage.
+    """
+    if side not in ("BUY", "SELL") or not all(
+            _valid(x) and x > 0 for x in (entry, exit_mark)):
+        return None
+    direction=1 if side=="BUY" else -1
+    fill=exit_mark*(1-direction*SLIPPAGE)
+    return direction*(fill-entry)-ENTRY_FEE*entry-EXIT_FEE*fill
+
+
+def _target_for_net_rr(side, entry, stop, multiple=NET_REWARD_RISK_TARGET):
+    """Calculate a 2R target using ACTUAL assumed entry and exit fees/slippage.
+
+    For a BUY: net = exit_mark*(1-slip)*(1-fee) - entry*(1+fee).
+    For a SELL: net = entry*(1-fee) - exit_mark*(1+slip)*(1+fee).
+    A market may NEVER reach the target; target ratio is not win probability.
+    """
+    if side not in ("BUY", "SELL") or not all(
+            _valid(x) and x > 0 for x in (entry, stop, multiple)):
+        return None
+    direction=1 if side=="BUY" else -1
+    if direction*(entry-stop)<=0:
+        return None
+    stop_net=_net_exit_per_unit(side,entry,stop)
+    if stop_net is None or stop_net>=0:
+        return None
+    desired_reward=multiple*(-stop_net)
+    if side=="BUY":
+        level=(desired_reward+entry*(1+ENTRY_FEE))/((1-SLIPPAGE)*(1-EXIT_FEE))
+        target=math.ceil(level*1e8)/1e8
+    else:
+        level=(entry*(1-ENTRY_FEE)-desired_reward)/((1+SLIPPAGE)*(1+EXIT_FEE))
+        if level<=0:
+            return None
+        target=math.floor(level*1e8)/1e8
+    net=_net_exit_per_unit(side,entry,target)
+    if not _valid(target) or target<=0 or net is None or net < desired_reward-1e-7:
+        return None
+    if direction*(target-entry)<=0:
+        return None
+    return round(target,8)
+
+
+def _upgrade_open_trials(lab, now_ms):
+    """One-time, explicit forward-only migration for surviving legacy trials.
+
+    Do not reprice or rewrite previous exits; legacy bars are processed under
+    the old target/12-minute rule BEFORE this upgrade is applied.
+    """
+    changed=0
+    for trade in lab.get("open",{}).values():
+        if trade.get("policy_version")=="net_2r_hold_60m":
+            continue
+        target=_target_for_net_rr(trade.get("side"),trade.get("entry"),trade.get("stop"))
+        if target is None:
+            continue  # Keep the original protective exit instead of inventing one.
+        trade["original_target_before_upgrade"]=trade.get("target")
+        trade["original_max_hold_minutes"]=trade.get("max_hold_minutes",LEGACY_HOLD_MINUTES)
+        trade["target"]=target
+        trade["max_hold_minutes"]=MAX_HOLD_MINUTES
+        trade["planned_net_rr"]=NET_REWARD_RISK_TARGET
+        trade["policy_version"]="net_2r_hold_60m"
+        trade["policy_migrated_at_ms"]=now_ms
+        changed+=1
+    if changed:
+        lab["rr_migration"]={"at_ms":now_ms,"surviving_trades_retargeted":changed,
+                             "note":"forward_only; old fills unchanged; original levels retained"}
+    return changed
 
 
 def _initial():
@@ -50,6 +127,9 @@ def _finish(lab, trade, when_ms, reference_price, reason):
         "opened_at_ms":trade["opened_at_ms"],"closed_at_ms":when_ms,
         "entry":trade["entry"],"exit":round(exit_price,6),
         "initial_stop":trade["stop"],"target":trade["target"],
+        "planned_net_rr":trade.get("planned_net_rr"),
+        "policy_version":trade.get("policy_version","legacy_net_rr_unspecified"),
+        "max_hold_minutes":trade.get("max_hold_minutes",LEGACY_HOLD_MINUTES),
         "net_usdt":round(pnl,6),"reason":reason,
         "source_signal_candle":trade["signal_candle"],
         "simulation":"assumed_signal_close_fill_plus_fees_and_slippage",
@@ -94,7 +174,8 @@ def _close_open_trials(lab, minute_bars, now_ms):
                                "ambiguous_stop_first" if target_hit else "stop")
             elif target_hit:
                 record=_finish(lab,trade,time_ms,target,"target")
-            elif time_ms-trade["opened_at_ms"]>=MAX_HOLD_MINUTES*60000:
+            elif time_ms-trade["opened_at_ms"]>=int(
+                    trade.get("max_hold_minutes",LEGACY_HOLD_MINUTES))*60000:
                 record=_finish(lab,trade,time_ms,b["close"],"time_exit")
             else:
                 continue
@@ -111,7 +192,7 @@ def update_strategy_lab(state, scan, bars_2m, minute_bars, mark, now_ms, provena
     There is no 100/day cap, no backfilled fills and no mandatory AI HOLD vote.
     """
     lab=state.setdefault("strategy_lab",_initial())
-    if lab.get("version")!=TRIAL_VERSION:
+    if lab.get("version") not in (TRIAL_VERSION,PREVIOUS_TRIAL_VERSION):
         raise ValueError("Unsupported strategy lab schema; do not erase older trials")
     if not bars_2m or not minute_bars or not _valid(mark) or mark<=0:
         raise ValueError("Missing actual closed OHLCV prices for strategy lab")
@@ -128,7 +209,14 @@ def update_strategy_lab(state, scan, bars_2m, minute_bars, mark, now_ms, provena
             provenance.get("pair") != "XAUTUSDT"):
         lab["last_scan"]={"candle":candle,"status":"no_verified_xaut_perpetual_feed"}
         return lab
+    # First honor all already-observed one-minute candles using the previous
+    # position's actual stop/target/timeout. Only surviving positions may
+    # receive the new policy; historical trial results remain unchanged.
     finished=_close_open_trials(lab,minute_bars,now_ms)
+    migrated=_upgrade_open_trials(lab,now_ms)
+    if lab.get("version")==PREVIOUS_TRIAL_VERSION:
+        lab["upgraded_from_version"]=PREVIOUS_TRIAL_VERSION
+        lab["version"]=TRIAL_VERSION
     if lab["last_evaluated_candle"]==candle:
         lab["last_scan"]={"candle":candle,"status":"duplicate_not_opened",
                           "closed":len(finished),"new":0}
@@ -146,7 +234,8 @@ def update_strategy_lab(state, scan, bars_2m, minute_bars, mark, now_ms, provena
     # This is a known volatility/fee-bearing research convention, not a
     # claim that tiny scalping targets will produce profit after costs.
     distance=min(mark*0.004,max(mark*0.0012,atr*0.7))
-    objective=max(mark*0.0017,distance*1.05)
+    # Profit target is INVERTED from the modeled after-fee stop loss,
+    # NOT a fixed ATR multiple. This creates net 2:1 planned reward/risk.
     new=[]
     for x in scan.get("candidates",[]):
         if len(lab["open"])>=MAX_STRATEGIES:
@@ -158,15 +247,22 @@ def update_strategy_lab(state, scan, bars_2m, minute_bars, mark, now_ms, provena
         if side not in ("BUY","SELL"):
             continue
         sign=1 if side=="BUY" else -1
-        entry=mark*(1+sign*SLIPPAGE)
+        entry=round(mark*(1+sign*SLIPPAGE),9)
+        stop=round(mark-sign*distance,8)
+        target=_target_for_net_rr(side,entry,stop)
+        if target is None:
+            continue
         q=LAB_NOTIONAL_USDT/entry
         lab["open"][sid]={
             "strategy_id":sid,"name":x["strategy_name"],
             "family":x["strategy_family"],"side":side,
             "opened_at_ms":closed_ms,"last_checked_ms":closed_ms,
             "signal_candle":candle,"entry":round(entry,9),
-            "quantity":round(q,10),"stop":round(mark-sign*distance,8),
-            "target":round(mark+sign*objective,8),
+            "quantity":round(q,10),"stop":stop,
+            "target":target,
+            "planned_net_rr":NET_REWARD_RISK_TARGET,
+            "max_hold_minutes":MAX_HOLD_MINUTES,
+            "policy_version":"net_2r_hold_60m",
             "notional_usdt":LAB_NOTIONAL_USDT,
             "signal_score":x.get("score"),
         }
@@ -184,7 +280,9 @@ def update_strategy_lab(state, scan, bars_2m, minute_bars, mark, now_ms, provena
         "supported":scan["coverage"]["executable_with_current_data"],
         "unavailable":scan["coverage"]["waiting_for_verified_data"],
         "signals":scan["signal_count"],
-        "new":len(new),"closed":len(finished),
+        "new":len(new),"closed":len(finished),"legacy_trades_upgraded":migrated,
+        "target_net_reward_risk":NET_REWARD_RISK_TARGET,
+        "max_hold_minutes_new_trades":MAX_HOLD_MINUTES,
         "day_opened":lab["day_opened"],"day_closed":lab["day_closed"],
         "active":len(lab["open"])}
     events=lab["events"]
