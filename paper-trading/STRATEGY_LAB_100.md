@@ -8,6 +8,14 @@ This project now registers 100 strategy configurations, not 100 independently va
 - 9 need specialized verified order-book, signed trades, footprint, funding or event data and cannot emit fabricated signals
 - Every strategy reports a per-candle status: SIGNAL, NO_SIGNAL, DATA_UNAVAILABLE, ADAPTER_NOT_IMPLEMENTED or INVALID_INDICATOR_INPUT
 
+## Rules-only execution (AI agents switched off by default)
+
+The active GitHub Actions paper runner sets `PAPER_AI_MODE: off`. **None of the four historical Azure AI agents (Analyst, Market Finder, Technical Reader, Trader) is invoked or required to open, manage or close a virtual strategy-lab trial.** The runner no longer passes model API keys or embedding credentials. Each regular cycle performs verified market-data fetching, deterministic strategy scanning, virtual entry/exit logic, protective-stop checks, and durable GitHub state persistence. The automated two-minute cycle scheduler stays active.
+
+The original AI-assisted $1,000 paper account is **not** issued new AI decisions/entries in this mode; it still receives deterministic protective-stop and daily loss checks if legacy positions exist. Historical AI conversations and cumulative token usage remain stored **for audit**, not as newly generated decisions. The dashboard labels AI agents disabled and presents rules-only scanner/trade results. The main paper-account and independent strategy-lab balance remain separate.
+
+The legacy four-agent implementation remains in source, but the active hosted workflow intentionally supplies neither `PAPER_AI_MODE=on` nor model credentials. An explicit future decision and workflow change would be required to restore it. Simply switching the chart does not run AI models.
+
 ## Research lab vs main account
 
 The original $1,000 paper account and its 1% shared position risk, 3% daily halt, risk gates and AI Trader decision remain distinct.

@@ -1,4 +1,4 @@
-name: XAUTUSDT Four-Agent Paper Trader
+name: XAUTUSDT Rules-Only Paper Strategy Runner
 
 on:
   schedule:
@@ -59,24 +59,17 @@ jobs:
           echo "Trigger: ${{ github.event_name }}"
           echo "Commit: ${{ github.sha }}"
           echo "Scheduled event: ${{ github.event.schedule || 'none' }}"
-      - name: Run Azure OpenAI GPT-6.2 Sol agent discussion and simulated execution
+      - name: Run deterministic 100-strategy scanner and virtual paper execution (NO AI)
         env:
           PAPER_TRIGGER_EVENT: ${{ github.event_name }}
-          AZURE_OPENAI_API_KEY: ${{ secrets.OPENAI62 }}
-          AZURE_OPENAI_ENDPOINT: ${{ vars.AZURE_OPENAI_ENDPOINT || 'https://rajaiagents.services.ai.azure.com/openai/v1/responses' }}
-          AZURE_OPENAI_MODEL: ${{ vars.AZURE_OPENAI_MODEL || 'gpt-6.2-sol' }}
-          OPENAI_EMBEDDING_API_KEY: ${{ secrets.OPENAI_EMBEDDING_API_KEY }}
-          MAX_AGENT_CYCLES_PER_DAY: ${{ vars.MAX_AGENT_CYCLES_PER_DAY || '144' }}
-          PAPER_PROGRESS_PUBLISH: '1'
-          PAPER_PROBE_ENABLED: ${{ vars.PAPER_PROBE_ENABLED || '1' }}
+          PAPER_AI_MODE: 'off'
           PAPER_STATE_PATH: paper-state/paper-trading/state.json
-          PAPER_MEMORY_PATH: paper-state/paper-trading/memory.json
-          OPENAI_EMBED_MODEL: text-embedding-3-small
-          MAX_EMBED_BATCHES_PER_DAY: ${{ vars.MAX_EMBED_BATCHES_PER_DAY || '8' }}
+          # No Azure OpenAI or embedding credentials are supplied to this job.
+          # The rules-only lab executes on public price data, not model votes.
         run: |
           python3 code/paper-trading/run.py
 
-      - name: Save simulated account and public agent reports
+      - name: Save simulated trade ledger and public scanner reports
         id: persist
         if: always()
         working-directory: paper-state
@@ -87,7 +80,7 @@ jobs:
           python3 ../code/paper-trading/persist_state.py
 
       - name: Queue next two-minute candle analysis using GitHub token
-        # Continue after model errors only if the failure state was durably saved.
+        # Continue only if the prior paper ledger was durably saved.
         # A persistence failure MUST stop the chain to protect the trade ledger.
         if: ${{ always() && steps.persist.outcome == 'success' && vars.XAUT_SELF_CHAIN != 'false' }}
         env:
