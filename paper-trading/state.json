@@ -3619,15 +3619,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2903313,
-    "output_tokens": 239328,
+    "input_tokens": 2914197,
+    "output_tokens": 240050,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 905,
+    "calls": 907,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1882,
         "output_tokens": 315,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 5339,
+        "output_tokens": 465,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 5545,
+        "output_tokens": 257,
         "cached_input_tokens": 0
       }
     },
@@ -3639,16 +3649,16 @@
         "calls": 224
       },
       "Market Finder": {
-        "input_tokens": 925602,
-        "output_tokens": 61063,
+        "input_tokens": 930941,
+        "output_tokens": 61528,
         "cached_input_tokens": 0,
-        "calls": 223
+        "calls": 224
       },
       "Technical Reader": {
-        "input_tokens": 978255,
-        "output_tokens": 70891,
+        "input_tokens": 983800,
+        "output_tokens": 71148,
         "cached_input_tokens": 0,
-        "calls": 223
+        "calls": 224
       },
       "Trader": {
         "input_tokens": 632928,
@@ -3688,14 +3698,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T00:30:30.703348+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T00:30:39.873296+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.94,
         "reason": "The last closed 2m price is inside both pivots, with mixed EMAs and RSI 49.6. Resistance is 2.33 USDT above and support 2.97 below; neither move covers the ~4.32 USDT round-trip cost."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "VWAP/EMA reclaims and higher lows on 0.595x volume; 3595.86 is valid long invalidation. No capitulation wick, breakdown or failed range break. Resistance/support room is 0.065%/0.083% vs 0.12% cost; even the range high offers only 0.111%."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "The closed 2m reclaim of VWAP and EMA21 had only 0.595x relative volume, with EMA9 below EMA21. The BUY invalidation at 3595.86 is below entry, but even the range high at 3601.64 offers only 0.111% gross versus 0.12% costs. No confirmed SELL setup."
       }
     ],
     "decision": null
