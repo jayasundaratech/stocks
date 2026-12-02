@@ -132,11 +132,14 @@ def publish_agent_progress(s, stage, completed=None, decision=None):
         "cycle_started_at": s.get("agent_progress", {}).get("cycle_started_at") or utcnow().isoformat(),
         "updated_at": utcnow().isoformat(),
         "stage": stage,
-        "role_contract_version": "macro_market_technical_trader_v2",
+        "role_contract_version": "macro_market_technical_trader_v3",
         "completed": [
             {"agent": x["agent"], "stance": x["stance"],
              "confidence": x["confidence"], "reason": x["reason"][:260],
-            "trend_direction": x.get("trend_direction", "UNKNOWN")}
+             "macro_bias": x.get("macro_bias", "UNKNOWN"),
+             "opportunity_side": x.get("opportunity_side", "NONE"),
+             "validation_result": x.get("validation_result", "INCONCLUSIVE"),
+             "trend_direction": x.get("trend_direction", "UNKNOWN")}
             for x in completed
         ],
         "decision": decision
@@ -347,6 +350,9 @@ def compact_previous_agent(agent):
         "agent": agent.get("agent"), "stance": agent.get("stance"),
         "confidence": agent.get("confidence"),
         "trend_direction": agent.get("trend_direction", "UNKNOWN"),
+        "macro_bias": agent.get("macro_bias", "UNKNOWN"),
+        "opportunity_side": agent.get("opportunity_side", "NONE"),
+        "validation_result": agent.get("validation_result", "INCONCLUSIVE"),
         "reason": str(agent.get("reason", ""))[:180],
         "question": str(agent.get("question_to_team", ""))[:95],
     }
@@ -358,10 +364,17 @@ def llm(role, rules, context, usage=None):
         raise RuntimeError("Missing Azure OpenAI API secret (AZURE_OPENAI_API_KEY); trading halted safely")
     # Independent responsibilities: macro news is not a fourth technical vote.
     role_missions = {
-        "Analyst": "You are the MACRO AND NEWS ANALYST ONLY. Analyze supplied dated gold-related economic news: Fed policy, real yields, US dollar, inflation, geopolitical risk, gold demand, and forecasts where a real cited source is provided. Identify source date and uncertainty. Never invent news or forecasts. Do not analyze candles, EMA, RSI, VWAP, ATR, support or resistance, stops or trade costs. BUY or SELL means macro directional bias, NOT permission to execute. HOLD means neutral/unknown macro context, NOT a veto of technical setups. Your reason must mention relevant macro evidence or explicitly state news unavailable.",
+        "Analyst": "You are the MACRO AND NEWS ANALYST ONLY. Analyze supplied dated gold-related economic news: Fed policy, real yields, US dollar, inflation, geopolitical risk, gold demand, and forecasts where a real cited source is provided. Identify source date and uncertainty. Never invent news or forecasts. Do not analyze candles, EMA, RSI, VWAP, ATR, support or resistance, stops or trade costs. Report directional context through macro_bias only, not BUY/SELL signals. Macro-neutral news must not veto technical setups. Your reason must mention relevant macro evidence or explicitly state news unavailable.",
         "Market Finder": "You are the MARKET OPPORTUNITY SCOUT. Identify trend regimes, bullish and bearish price structures, support, resistance, breakouts, failed breakouts and potential timely long/short setups using completed price action. Evaluate Analyst macro context but do not treat neutral news as a veto. Propose candidate direction and invalidation, not an order. Avoid duplicating all oscillator details of Technical Reader.",
         "Technical Reader": "You are the TECHNICAL VALIDATOR. Validate or reject Market Finder opportunities using completed candles, EMA, RSI, Stochastic RSI, VWAP, ATR, divergence, volume and multiple timeframes. Confirm levels, stop/invalidation and after-cost reward/risk. Explicitly challenge weak proposals. Your vote is technical evidence, never executed trade.",
         "Trader": "You are the PAPER TRADE DECISION MAKER, not another indicator reporter. Synthesize Analyst macro findings, Market Finder opportunities, Technical Reader confirmations, trade history and portfolio risk. Explain disagreements, costs and actual decision BUY/SELL/HOLD/CLOSE. No claim of execution; execution engine determines fills. Preserve protective risk limits.",
+    }
+    # Typed role outputs: only Trader makes an executable AI decision.
+    role_response_rules = {
+        "Analyst": "Return macro_bias BULLISH, BEARISH, NEUTRAL or UNKNOWN. Set stance HOLD because this is not a trading vote. Base macro_bias on dated sourced economic evidence, not EMA price trend. ",
+        "Market Finder": "Return opportunity_side LONG, SHORT or NONE. Use stance BUY/SELL/HOLD only as a proposed opportunity signal for the technical validator, never as execution authorization. ",
+        "Technical Reader": "Return validation_result CONFIRMED, REJECTED or INCONCLUSIVE. Use BUY/SELL stance only when technically validating a same-side completed-candle setup; otherwise HOLD. ",
+        "Trader": "Your stance is the ONLY AI paper trading decision. Explain how the three preceding role findings affected it. ",
     }
     prompt = (
         "You are the " + role + " in a four-agent XAUTUSDT PAPER trading workflow. "
@@ -370,10 +383,13 @@ def llm(role, rules, context, usage=None):
           "Do not use future candles or invent sources. Keep trend direction distinct from eligibility. "
           "Confidence is subjective, not calibrated trade-success probability. "
           "The weekly goal is aspirational; do not force trades or loosen risk limits. "
-        + rules
+        + rules + role_response_rules[role]
         + "\\nReturn ONLY valid JSON with keys: "
           "stance (BUY, SELL, HOLD, or CLOSE), close_side (LONG, SHORT, or NONE), "
           "trend_direction (BULLISH, BEARISH, RANGE, or UNKNOWN), confidence (0.0-1.0), "
+          "macro_bias (BULLISH, BEARISH, NEUTRAL, UNKNOWN; Analyst only), "
+          "opportunity_side (LONG, SHORT, NONE; Market Finder only), "
+          "validation_result (CONFIRMED, REJECTED, INCONCLUSIVE; Technical Reader only), "
           "reason (<=260 chars), question_to_team (<=180 chars), "
           "research_hypothesis (optional <=170 chars, empty if nothing new)."
     )
@@ -423,8 +439,24 @@ def llm(role, rules, context, usage=None):
     trend_direction = str(result.get("trend_direction") or "UNKNOWN").upper()
     if trend_direction not in ("BULLISH", "BEARISH", "RANGE", "UNKNOWN"):
         trend_direction = "UNKNOWN"
+    macro_bias = "UNKNOWN"
+    opportunity_side = "NONE"
+    validation_result = "INCONCLUSIVE"
+    if role == "Analyst":
+        macro_bias = str(result.get("macro_bias") or "UNKNOWN").upper()
+        if macro_bias not in ("BULLISH", "BEARISH", "NEUTRAL", "UNKNOWN"):
+            macro_bias = "UNKNOWN"
+        stance = "HOLD"  # Compatibility only, not a macro vote to execute.
+        trend_direction = "UNKNOWN"  # Price trend is not a macro finding.
+    elif role == "Market Finder":
+        opportunity_side = {"BUY": "LONG", "SELL": "SHORT"}.get(stance, "NONE")
+    elif role == "Technical Reader":
+        validation_result = ("CONFIRMED" if stance in ("BUY", "SELL") else
+                             "REJECTED" if str(result.get("validation_result") or "").upper() == "REJECTED" else
+                             "INCONCLUSIVE")
     return {"agent": role, "stance": stance, "close_side": close_side,
-            "trend_direction": trend_direction,
+            "macro_bias": macro_bias, "opportunity_side": opportunity_side,
+            "validation_result": validation_result, "trend_direction": trend_direction,
             "confidence": min(1.0, max(0, float(result.get("confidence", 0)))),
             "reason": str(result.get("reason", ""))[:260],
             "question_to_team": str(result.get("question_to_team", ""))[:180],
@@ -886,7 +918,7 @@ def main():
         # Without this, the scanner may retain PRE-FIX agent outputs for many hours.
         progress = s.get("agent_progress") or {}
         if (not eligible and progress.get("stage") == "completed"
-                and progress.get("role_contract_version") != "macro_market_technical_trader_v2"):
+                and progress.get("role_contract_version") != "macro_market_technical_trader_v3"):
             eligible = True
             selection_reason = "one_time_agent_role_contract_refresh"
         append_scan(s, utcnow(), candle_time, eligible, selection_reason, setup_review)
@@ -1147,13 +1179,11 @@ def main():
         publish_agent_progress(s, "market_finder_running", messages)
         finder_context = {**context_base, "analyst_macro_brief": compact_previous_agent(messages[-1]), "research_learning": role_research["Market Finder"], **common_trade_evidence, "verified_market_analytics": summarize_market(minutes),
                           "closed_candle_setup_review": compact_setups,
-                          "multi_timeframe_oscillators": compact_oscillators,
-                          "historical_5m_lead_3m_2m_follow": compact_history,
                           "candles_2m": compact_bars(two, 8),
                           "candles_columns": "epoch_s,open,high,low,close,volume",
                           "relevant_memory": memory.retrieve("Market Finder", top_k=1, max_chars=180)}
         messages.append(llm("Market Finder",
-                            "Use confirmed_two_minute_support_resistance as factual swing pivot levels: evaluate nearest support, resistance, ATR, room after estimated costs and whether completed candles actually broke or rejected each level. Treat pivots as potential barriers, not mandatory take-profit. Research alternative regime-dependent trade approaches (trend continuation, range fade, breakout and failed breakout) rather than only RSI divergence. Consider source-dated hypotheses and show why each would or would not fit actual closed-candle data. Historical tests in research_learning are NON-EXECUTABLE diagnostics and may be underpowered; never trade on them alone. Explicitly evaluate every fresh same-venue BUY/SELL setup candidate, including confirmed volume breakout and reversal after a capitulation wick. An EMA9/EMA21 cross is NOT mandatory for an early reversal; also reject obvious false breakouts, insufficient volume and stale levels. Determine trend/structure. Study both chronological 5m oscillator leads then 3m/2m reactions, and 2m/3m early-warning patterns preceding 5m closes. Compare historical positive and negative 15m/30m moves and context available at each past decision. Compare with current candles and VWAP/EMA rejections. Past followers/outcomes were NOT known at lead time; do not trade on hindsight. Evaluate the six pattern families: bearish breakdown, support exhaustion, failed upside breakout, bullish structure reversal, bullish EMA pullback, and resistance exhaustion. For continuation assess both nearby resistance and a conditional range-extension scenario; never assume the extension is guaranteed. Separate observed closed-candle facts from hypotheses. Challenge Analyst.",
+                            "Map current market structure from CLOSED candles only: trend regime, higher/lower highs and lows, confirmed support/resistance, trading ranges, breakouts, failed breakouts, pullbacks and reversal structures. Identify timely candidate LONG/SHORT opportunities, their originating level, entry zone, invalidation and next opposing structure after fees; otherwise report NONE. Challenge stale or overstretched signals. Consider Analyst's dated macro outlook as optional context, never an automatic veto. Compare similar historical price-structure outcomes without hindsight and clearly separate observed facts from hypotheses. Do NOT repeat EMA/RSI/Stochastic RSI indicator confirmation; that belongs to Technical Reader. Propose opportunities, NOT an execution decision.",
                             finder_context, usage))
         publish_agent_progress(s, "technical_reader_running", messages)
         technician_context = {**context_base, "prior_agent_findings": [compact_previous_agent(x) for x in messages], "research_learning": role_research["Technical Reader"], **common_trade_evidence, "verified_market_analytics": summarize_market(minutes),
@@ -1182,7 +1212,7 @@ def main():
                                                       "reason": x["reason"]}
                                                      for x in s["trades"][-2:]]}
         messages.append(llm("Trader",
-                            "Use confirmed_two_minute_support_resistance, structural stop distance and nearest opposing pivot alongside 2m/3m/5m EMA and volume to decide if there is profitable continuation room; do not close a healthy trend just at a static +0.60% review line. For CLOSE, specify the actual structure break, reversal evidence and net after costs. Lead with the last completed paper outcomes, after-all-fee net P&L and observed favorable-excursion giveback. Distinguish hypothesis from tested edge, identify one strategy experiment only if justified, and never alter execution constraints based on internet headlines. For a CLOSE when both LONG and SHORT paper legs are open, explicitly specify close_side LONG or SHORT; never implicitly close both. For an OPEN trade, consider early CLOSE on fresh confirmed opposing divergence plus price/oscillator confirmation; review profit giveback and costs instead of waiting for +0.60%. Learn from the recorded closed trade giveback figures, not hindsight. For a FLAT account, if a fresh verified volume breakout or reversal exists, explicitly consider BUY/SELL without requiring lagging EMA cross or waiting for an extra breakdown candle; reject if stale, overstretched, poorly supported or fee/risk-adjusted edge absent. Decide BUY/SELL/HOLD/CLOSE from current 2-30m evidence, prior 5m-led/3m-2m sequences AND archived matched historical 2m/3m-before-5m setups. Include unsuccessful examples and uncertainty; do not turn observational correlation into automatic entries. Never use post-event outcomes as entry-time knowledge. Require contemporaneous candle/volume confirmation, invalidation and fees. +0.60% profit is review-only; retain independent protective/trailing stops. Compare continuation and reversal scenarios separately; nearby resistance is not a guaranteed price ceiling. For exits distinguish a warning from confirmed reversal and assess profit giveback. Record which independent evidence families support entry or exit. No forced trades.",
+                            "You alone propose the FINAL AI paper-trade decision. Start with Analyst's macro_bias and source uncertainty, Market Finder's opportunity_side and entry structure, then Technical Reader's validation_result and independent evidence. Explain any disagreement in one coherent entry or exit decision; do not act as a fourth technical indicator calculator. For a fresh entry, require a timely matching verified candidate, independent confirmation, valid stop/invalidation and plausible net reward/risk after fees and slippage. Avoid late breakouts, false breaks and force-trading; no confidence score guarantees profit. For an open LONG/SHORT, review the actual protective stop, completed-candle structure change, confirmed reversals, max favorable excursion and net giveback. The +0.60% milestone is review-only, not a fixed target. If CLOSE, specify close_side and evidence; for simultaneous legs never implicitly close both. Base decisions on only causal information available now. Risk and execution engine is authoritative; your output is a proposal, never proof of a fill. Use past recorded winners and losers to suggest falsifiable research, not autonomous strategy rewrites.",
                             trader_context, usage))
         publish_agent_progress(s, "risk_engine_running", messages, messages[-1]["stance"])
         action = messages[-1]["stance"]
@@ -1192,11 +1222,14 @@ def main():
             if a["agent"] in ("Market Finder", "Technical Reader")
             and a["stance"] == action and a["confidence"] >= .6
         ]
-        supporters = sum(a["stance"] == action and a["confidence"] >= .6
-                         for a in messages[:3])
+        # The macro Analyst reports an outlook, not a vote. The Finder proposes
+        # a setup and Technical Reader validates it. Only Trader decides.
         s["entry_signal_audit"]["agent_votes"] = [
-            {"agent": a["agent"], "stance": a["stance"], "confidence": a["confidence"]}
-            for a in messages
+            {"agent": "Trader", "stance": action,
+             "confidence": messages[-1]["confidence"]}
+        ]
+        s["entry_signal_audit"]["role_findings"] = [
+            compact_previous_agent(a) for a in messages
         ]
         s["entry_signal_audit"]["technical_supporters"] = technical_supporters if action in ("BUY", "SELL") else []
         opened_slot = None
@@ -1258,7 +1291,9 @@ def main():
             s["entry_signal_audit"]["reason"] = "Spot source cannot simulate perpetual trade fills."
         if outcome in ("opened", "opened_quantitative_paper_probe") and opened_slot:
             opened = s[opened_slot]
-            opened["entry_evidence"] = {"setup": paper_probe, "agent_votes": messages,
+            opened["entry_evidence"] = {"setup": paper_probe,
+                                        "agent_votes": [messages[-1]],
+                                        "role_findings": messages,
                                         "oscillators": compact_oscillators}
             opened["market_source"] = provenance["provider"]
             opened["market_type"] = provenance["market_type"]
