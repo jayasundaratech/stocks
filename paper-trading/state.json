@@ -3647,15 +3647,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 3015009,
-    "output_tokens": 249588,
+    "input_tokens": 3024931,
+    "output_tokens": 250436,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 933,
+    "calls": 935,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 2059,
         "output_tokens": 245,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 4858,
+        "output_tokens": 521,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 5064,
+        "output_tokens": 327,
         "cached_input_tokens": 0
       }
     },
@@ -3667,16 +3677,16 @@
         "calls": 231
       },
       "Market Finder": {
-        "input_tokens": 960039,
-        "output_tokens": 64172,
+        "input_tokens": 964897,
+        "output_tokens": 64693,
         "cached_input_tokens": 0,
-        "calls": 230
+        "calls": 231
       },
       "Technical Reader": {
-        "input_tokens": 1014134,
-        "output_tokens": 73321,
+        "input_tokens": 1019198,
+        "output_tokens": 73648,
         "cached_input_tokens": 0,
-        "calls": 230
+        "calls": 231
       },
       "Trader": {
         "input_tokens": 660986,
@@ -3716,14 +3726,28 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T00:56:30.965583+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T00:56:40.154538+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.94,
         "reason": "Price is below EMA9 and EMA21, but no 2m candle closed below the prior range. Support is 0.033% away and the prior low is 0.092% away, both inside the 0.12% round-trip cost. No qualified short.",
+        "trend_direction": "BEARISH"
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.93,
+        "reason": "Lower highs/lows, EMA9<EMA21. VWAP/EMA/lower-high shorts had 2.2x volume and valid invalidation, but room to 3584.23 nets -0.087%. No close below 3582.09. Wick bounce failed to hold above EMA9; no bullish setup or test of 3599.98 resistance.",
+        "trend_direction": "BEARISH"
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.96,
+        "reason": "Lower highs/lows and EMA/VWAP rejection on 2.2x volume favor shorts, but the 2m close did not break 3582.09. The move to 3584.23 support is only 0.033% vs 0.12% costs. A 3m bullish cross and oversold 15m warn against chasing, not justify buying.",
         "trend_direction": "BEARISH"
       }
     ],
