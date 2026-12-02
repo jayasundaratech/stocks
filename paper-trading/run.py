@@ -851,12 +851,18 @@ def validate_open_position_market(position, provenance):
 
 def main():
     s = load_state()
-    memory = Memory()
+    # RAG/embedding store is allocated only in explicitly enabled AI mode.
+    memory = None
     now = utcnow().isoformat()
     s["last_trigger_event"] = os.environ.get("PAPER_TRIGGER_EVENT", "local")
     s.setdefault("token_usage", {"input_tokens": 0, "output_tokens": 0,
                                  "cached_input_tokens": 0, "cache_creation_input_tokens": 0, "calls": 0})
     ai_phase_started = False
+    # The 100-strategy experimental paper lab executes deterministically.
+    # Four paid language-model agents are optional legacy functionality and
+    # MUST NOT run for normal two-minute lab cycles.
+    ai_enabled = os.environ.get("PAPER_AI_MODE", "off").lower() == "on"
+    s["execution_mode"] = "legacy_four_agent" if ai_enabled else "rules_only_lab"
     try:
         minutes, provenance = get_minutes()
         s["market_source"] = provenance
@@ -896,6 +902,35 @@ def main():
         if len(two) < 30:
             raise RuntimeError("Not enough completed 2-minute candles")
         candle_time = two[-1]["time"]
+        if not ai_enabled:
+            # Keep the existing main-account protective stops/daily loss halt
+            # (processed above), independent lab entry/exit rules, status, and
+            # auditable scanner outputs; stop ALL four paid AI agent calls.
+            # Do not call news, LLMs, research, embeddings or extra timeframes.
+            s["status"] = "rules_only_lab_active"
+            s["last_scan_candle"] = candle_time
+            s["last_cycle_candle"] = candle_time
+            s["live_structure"] = structure_snapshot(two, mark)
+            s["last_scanner_decision"] = {
+                "at": now, "candle_time": candle_time,
+                "agents_called": False,
+                "reason": "all_four_ai_agents_disabled_by_rules_only_mode",
+                "catalog_signal_count": catalog_scan["signal_count"],
+                "virtual_entries_this_scan": experiment.get("last_scan", {}).get("new", 0),
+                "virtual_exits_this_scan": experiment.get("last_scan", {}).get("closed", 0)}
+            s["entry_signal_audit"] = {
+                "at": now, "signal_candle": candle_time,
+                "review": "rules_only_lab",
+                "reason": "The deterministic 100-strategy scanner and simulator operate without AI approval.",
+                "candidates": [{"strategy_id": x["strategy_id"],"side": x["side"]}
+                               for x in catalog_scan["candidates"][:12]]}
+            s["agent_progress"] = {
+                "stage": "disabled_rules_only",
+                "updated_at": now, "completed": [],
+                "decision": "NOT_CALLED",
+                "reason": "The four AI agents are switched off; lab execution is rules-only."}
+            s["last_cycle_ai_calls"] = 0
+            return
         # Every new closed 2m candle is scanned once; only selected candles
         # incur four Azure AI model calls. Preserve legacy AI candle dedupe.
         if s.get("last_scan_candle") == candle_time or s.get("last_cycle_candle") == candle_time:
@@ -1069,6 +1104,9 @@ def main():
                           s["entry_signal_audit"]["reason"])
             return
 
+        # Legacy four-agent mode must be enabled explicitly and supplied
+        # with its own API credentials. Rules-only cycles never reach here.
+        memory = Memory()
         news, news_status = memory.cached_news(read_news)
         memory.add([{"kind": "news", "text": h["title"] + " (" + h["published"] + ")",
                      "url": h["url"]} for h in news if h.get("title")])
@@ -1462,12 +1500,14 @@ def main():
         publish_agent_progress(s, "failed", [], None)
         print("FAIL CLOSED:", str(e), file=sys.stderr)
     finally:
-        for trade in s.get("trades", []):
-            if not trade.get("learning_recorded"):
-                memory.add([{"kind": "trade_event", "text": "Closed paper trade " + json.dumps(trade, default=str)[:1200]}])
-                trade["learning_recorded"] = True
-        s["rag"] = memory.summary()
-        memory.save()
+        if memory is not None:
+            for trade in s.get("trades", []):
+                if not trade.get("learning_recorded"):
+                    memory.add([{"kind": "trade_event", "text": "Closed paper trade " + json.dumps(trade, default=str)[:1200]}])
+                    trade["learning_recorded"] = True
+            s["rag"] = memory.summary()
+            memory.save()
+        # Preserve old RAG state if AI is off; never generate embeddings.
         save(s)
 
 
