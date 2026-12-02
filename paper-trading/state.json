@@ -3655,15 +3655,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 3030792,
-    "output_tokens": 251155,
+    "input_tokens": 3041905,
+    "output_tokens": 252023,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 937,
+    "calls": 939,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1476,
         "output_tokens": 270,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 5400,
+        "output_tokens": 375,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 5713,
+        "output_tokens": 493,
         "cached_input_tokens": 0
       }
     },
@@ -3675,16 +3685,16 @@
         "calls": 232
       },
       "Market Finder": {
-        "input_tokens": 964897,
-        "output_tokens": 64693,
+        "input_tokens": 970297,
+        "output_tokens": 65068,
         "cached_input_tokens": 0,
-        "calls": 231
+        "calls": 232
       },
       "Technical Reader": {
-        "input_tokens": 1019198,
-        "output_tokens": 73648,
+        "input_tokens": 1024911,
+        "output_tokens": 74141,
         "cached_input_tokens": 0,
-        "calls": 231
+        "calls": 232
       },
       "Trader": {
         "input_tokens": 665371,
@@ -3724,8 +3734,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T01:02:38.230748+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T01:02:49.231256+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
@@ -3733,6 +3743,20 @@
         "confidence": 0.65,
         "reason": "Dec 1 headlines report early USD weakness and later gold losses attributed to stronger US jobs. No primary jobs data or real yields were supplied. The Nov 24 Fed minutes listing is unverified and provides no policy detail.",
         "trend_direction": "UNKNOWN"
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.9,
+        "reason": "EMA9<EMA21. VWAP/EMA short tags (invalid 3589.27) net -0.117% to 3584.23. No close outside 3582.09–3599.98. Lower wick and 2m/3m divergences don't confirm reversal; 5m bull cross lacks follow-through. 3589.67 leaves longs ~0.029% net.",
+        "trend_direction": "BEARISH"
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "2m close (1796173200): 3584.33 below EMAs/VWAP but inside prior range 3582.09–3599.98. Reject both shorts: 1.65× volume and valid 3589.27 invalidation, but −0.117% net to support. 2/3m divergence and 5m bull cross don't confirm reversal; 15/30m RSI weak.",
+        "trend_direction": "BEARISH"
       }
     ],
     "decision": null
