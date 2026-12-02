@@ -172,7 +172,7 @@ class AggressivePaperTrialTests(unittest.TestCase):
             minute_samples(series),mark,candle+120001,PROVENANCE)
         lab=state["strategy_lab"]
         trial=lab["open"]["S001"]
-        mid=(trial["entry"]+trial["stop"])/2
+        mid=trial["entry"]
         # No target or stop touched. The old hard 12m exit must not fire.
         early={"time":trial["opened_at_ms"]+14*60000,
                "open":mid,"high":trial["entry"]+.001,
