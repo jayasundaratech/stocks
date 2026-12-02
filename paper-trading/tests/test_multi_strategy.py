@@ -43,8 +43,8 @@ def probe_candidates(candle,count=100):
 def dummy_scan(candidates):
     return {
         "candidates":candidates,"signal_count":len(candidates),
-        "coverage":{"executable_with_current_data":92,
-                    "waiting_for_verified_data":8}}
+        "coverage":{"executable_with_current_data":91,
+                    "waiting_for_verified_data":9}}
 PROVENANCE={"pair":"XAUTUSDT","market_type":"linear_perpetual",
             "provider":"gate_futures"}
 
@@ -54,14 +54,14 @@ class StrategyCatalogTests(unittest.TestCase):
         self.assertEqual(len(CATALOG),100)
         self.assertEqual(len({x.id for x in CATALOG}),100)
         self.assertEqual(len({x.name for x in CATALOG}),100)
-        self.assertEqual(sum(x.required_data=="ohlcv" for x in CATALOG),92)
-        self.assertEqual(coverage_summary()["waiting_for_verified_data"],8)
+        self.assertEqual(sum(x.required_data=="ohlcv" for x in CATALOG),91)
+        self.assertEqual(coverage_summary()["waiting_for_verified_data"],9)
 
     def test_all_hundred_strategies_are_scanned_and_gated_by_real_feed(self):
         report=scan_strategies(bars(85))
         self.assertEqual(len(report["evaluations"]),100)
         self.assertEqual(
-            sum(x["status"]=="DATA_UNAVAILABLE" for x in report["evaluations"]),8)
+            sum(x["status"]=="DATA_UNAVAILABLE" for x in report["evaluations"]),9)
         self.assertEqual(report["coverage"]["registered"],100)
         self.assertEqual(len(report["candidates"]),report["signal_count"])
         self.assertTrue(any(x["status"]=="SIGNAL" for x in report["evaluations"]),
