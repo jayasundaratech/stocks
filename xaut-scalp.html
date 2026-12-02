@@ -70,17 +70,17 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
   <div class="scanner-values"><span id="scan-candle">Last analyzed: —</span><span id="scan-summary">Looking for a completed 2m candle…</span></div>
   <div class="scanner-timeframes" id="scan-frames"></div>
   <div id="scan-alerts" class="scan-alerts" role="status" aria-live="polite"></div>
-  <p class="scan-disclaimer">This is an independent browser-side market screener, not the four Azure AI agents. It runs only while the page is open and active; historical results and GitHub paper trading remain separate.</p>
+  <p class="scan-disclaimer">The browser scanner is separate from the automated GitHub rules-only trading engine. Neither uses paid AI models; the GitHub paper engine keeps running when the browser is closed.</p>
  </section>
- <section id="agent-live-flow" aria-label="Live synchronized four-agent workflow" aria-live="polite">Connecting to agent workflow…</section>
+ <section id="agent-live-flow" aria-label="Rules-only strategy scanner execution status" aria-live="polite">Connecting to paper strategy engine…</section>
  <div class="toolbar" id="trade-marker-status" role="status" aria-live="polite">Loading paper trades onto chart...</div>
  <div class="toolbar lab-overlay-toolbar"><label for="lab-position-select">Show risk/reward zones for</label>
  <select id="lab-position-select" aria-label="Choose experimental strategy trade to show entry stop and target"><option value="auto">Automatically select an active LAB trade</option><option value="none">Hide experimental trade zones</option></select>
  <span id="lab-overlay-status" role="status">Loading open virtual positions…</span></div>
  <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart with recorded paper trades and selected entry stop target risk-reward zones"><div id="chart"></div><div id="paper-position-overlay" class="paper-position-overlay" aria-label="Primary open paper position"></div><div id="paper-hedge-overlay" class="paper-position-overlay secondary" aria-label="Independent opposite-side paper position"></div>
  <div id="paper-lab-overlay" class="paper-position-overlay lab" aria-label="Selected experimental strategy paper trial entry stop and target risk reward zones"></div></section>
- <section id="agents-dashboard" aria-label="Four AI agent collaboration and paper trading account">Loading agent state…</section>
- <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is derived from Gate Futures quote turnover and the corresponding trade price; values are approximate. The VWAP resets at 00:00 UTC. The JavaScript signal scanner does not run the four Azure AI agents, does not place paper trades, and operates only while this browser page is active. Data and indicator values are informational, not trade recommendations. Gate Futures is the preferred market feed; Binance Futures is the fallback. The chart indicates connection failures and stale quotes.</footer>
+ <section id="agents-dashboard" aria-label="Rules-only simulated strategy lab and original paper account">Loading strategy trade results…</section>
+ <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is derived from Gate Futures quote turnover and the corresponding trade price; values are approximate. The VWAP resets at 00:00 UTC. The browser JavaScript scanner does not place trades and runs only while this browser page is active. The automated GitHub rules-only lab manages independent virtual trades and does not call Azure AI agents. Data and indicator values are informational, not trade recommendations. Gate Futures is the preferred market feed; Binance Futures is the fallback. The chart indicates connection failures and stale quotes.</footer>
 </main>
 <script type="module">
 import { createChart, CrosshairMode } from 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/+esm';
@@ -503,6 +503,6 @@ window.addEventListener('pagehide',()=>{
   delete window.__xautRenderTradeMarkers;
 });
 </script>
-<script type="module" src="./paper-trading/agents-panel.js?v=21"></script>
+<script type="module" src="./paper-trading/agents-panel.js?v=22"></script>
 </body>
 </html>
