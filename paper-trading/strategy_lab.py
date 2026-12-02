@@ -103,7 +103,7 @@ def _close_open_trials(lab, minute_bars):
     return finished
 
 
-def update_strategy_lab(state, scan, bars_2m, minute_bars, mark, now_ms):
+def update_strategy_lab(state, scan, bars_2m, minute_bars, mark, now_ms, provenance):
     """One market cycle: settle old trials, then open every fresh signal.
 
     This does not run through the main account's $1000 balance/daily-loss halt.
@@ -122,6 +122,11 @@ def update_strategy_lab(state, scan, bars_2m, minute_bars, mark, now_ms):
     utcday=dt.datetime.fromtimestamp(now_ms/1000,dt.timezone.utc).date().isoformat()
     if lab["day"]!=utcday:
         lab["day"],lab["day_opened"],lab["day_closed"]=utcday,0,0
+    # Do not simulate exchange-specific contracts from a spot proxy.
+    if (provenance.get("market_type") != "linear_perpetual" or
+            provenance.get("pair") != "XAUTUSDT"):
+        lab["last_scan"]={"candle":candle,"status":"no_verified_xaut_perpetual_feed"}
+        return lab
     finished=_close_open_trials(lab,minute_bars)
     if lab["last_evaluated_candle"]==candle:
         lab["last_scan"]={"candle":candle,"status":"duplicate_not_opened",
