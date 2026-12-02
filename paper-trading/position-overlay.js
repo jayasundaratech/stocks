@@ -155,7 +155,9 @@ export function createPaperPositionOverlay({chart, candles, mount}) {
   function render() {
     const view=computePositionView(latestState?.position,latestQuote,
       {stateLastRun:latestState?.last_run});
-    updatePriceLines(view);
+    // Stale positions must not keep showing apparently active risk/reward
+    // lines: the backend may already have hit the stop or target while offline.
+    updatePriceLines(view?.stateFresh ? view : null);
     if (!view) {
       hud.hidden=true;svg.replaceChildren();return;
     }
@@ -183,6 +185,12 @@ export function createPaperPositionOverlay({chart, candles, mount}) {
         ' UTC · price move '+movement+' USDT (~'+textNumber(Math.abs(b.ticks),0)+
         ' ticks × $0.01) · gross '+gross+' − modeled fees/slip $'+
         textNumber(b.costs)+' = net '+moneySigned(b.net);
+    }else if(!view.stateFresh) {
+      const age=Date.now()-Date.parse(latestState?.last_run||'');
+      breakdown.textContent='TRADING ENGINE STATE STALE'+
+        (Number.isFinite(age)?' ('+Math.max(0,Math.floor(age/60000))+' minutes old)':'')+
+        ' · Saved entry/stop/target are historic, NOT a confirmed open trade.'+
+        ' No P&L estimate until the paper engine resumes.';
     }else breakdown.textContent='Awaiting matching fresh same-venue quote; P&L not current.';
     const sr=latestState?.live_structure;
     levels.textContent=view.isLab
@@ -201,7 +209,7 @@ export function createPaperPositionOverlay({chart, candles, mount}) {
          textNumber(guardFloor)+' modeled (not guaranteed if price gaps)' : '')+
       (latestState?.error?' · BACKEND ERROR REPORTED':'');
     svg.replaceChildren();
-    if(!latestQuote || !view.sameVenue)return;
+    if(!view.stateFresh || !latestQuote || !view.sameVenue)return;
     const plotW=chart.timeScale().width();
     const plotH=mount.clientHeight;
     const openTime=Math.floor(view.openedAt/120000)*120;
