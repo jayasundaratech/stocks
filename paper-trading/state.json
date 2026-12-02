@@ -3767,15 +3767,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 3124756,
-    "output_tokens": 259961,
+    "input_tokens": 3134017,
+    "output_tokens": 260819,
     "cached_input_tokens": 4584,
     "cache_creation_input_tokens": 0,
-    "calls": 962,
+    "calls": 964,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1658,
         "output_tokens": 233,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 2858,
+        "output_tokens": 273,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 6403,
+        "output_tokens": 585,
         "cached_input_tokens": 0
       }
     },
@@ -3787,16 +3797,16 @@
         "calls": 239
       },
       "Market Finder": {
-        "input_tokens": 986373,
-        "output_tokens": 66904,
+        "input_tokens": 989231,
+        "output_tokens": 67177,
         "cached_input_tokens": 0,
-        "calls": 237
+        "calls": 238
       },
       "Technical Reader": {
-        "input_tokens": 1055341,
-        "output_tokens": 76438,
+        "input_tokens": 1061744,
+        "output_tokens": 77023,
         "cached_input_tokens": 0,
-        "calls": 237
+        "calls": 238
       },
       "Trader": {
         "input_tokens": 690952,
@@ -3836,8 +3846,8 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T01:40:30.739794+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T01:40:41.143598+00:00",
+    "stage": "trader_running",
     "role_contract_version": "macro_market_technical_trader_v4_agentic",
     "completed": [
       {
@@ -3851,6 +3861,30 @@
         "opportunity_side": "NONE",
         "validation_result": "INCONCLUSIVE",
         "trend_direction": "UNKNOWN"
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.83,
+        "reason": "The last 2m candle rejected the range top but closed inside 3576.22–3591.31 on 0.59x volume. It wicked below 3584.23 and reclaimed it. Neither nearby pivot offers room to cover 0.12% costs; prior EMA-pullback shorts went 0-for-3 in paper trades.",
+        "macro_bias": "UNKNOWN",
+        "research_focus": "NONE",
+        "setup_proposal": null,
+        "opportunity_side": "NONE",
+        "validation_result": "INCONCLUSIVE",
+        "trend_direction": "RANGE"
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.9,
+        "reason": "No Finder proposal. 2m closed inside 3576.22–3591.31 on 0.59x volume. Below VWAP/EMAs; 2m/3m bearish crosses lack fresh 5m confirmation, while 15m rebounds and 30m stays weak. Short invalidation is correctly above entry, but nearest level nets -0.117%.",
+        "macro_bias": "UNKNOWN",
+        "research_focus": "NONE",
+        "setup_proposal": null,
+        "opportunity_side": "NONE",
+        "validation_result": "INCONCLUSIVE",
+        "trend_direction": "RANGE"
       }
     ],
     "decision": null
