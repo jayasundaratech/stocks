@@ -23,6 +23,9 @@ from market_structure import structure_snapshot, trend_runner_distance
 from research_learning import cached_research, audit_pattern_hypotheses, compact_role_brief, METHOD_REFERENCES
 from exit_signals import confirmed_reversal_exit
 from historical_patterns import study_historical_sequences
+from agentic_research import research_for_focus
+from agentic_entry import validate_agent_entry
+from agent_learning import summarize_learning
 from history_review import analyze_history
 
 STATE = pathlib.Path(os.environ.get("PAPER_STATE_PATH", "paper-trading/state.json"))
@@ -137,6 +140,8 @@ def publish_agent_progress(s, stage, completed=None, decision=None):
             {"agent": x["agent"], "stance": x["stance"],
              "confidence": x["confidence"], "reason": x["reason"][:260],
              "macro_bias": x.get("macro_bias", "UNKNOWN"),
+             "research_focus": x.get("research_focus", "NONE"),
+             "setup_proposal": x.get("setup_proposal"),
              "opportunity_side": x.get("opportunity_side", "NONE"),
              "validation_result": x.get("validation_result", "INCONCLUSIVE"),
              "trend_direction": x.get("trend_direction", "UNKNOWN")}
@@ -351,6 +356,8 @@ def compact_previous_agent(agent):
         "confidence": agent.get("confidence"),
         "trend_direction": agent.get("trend_direction", "UNKNOWN"),
         "macro_bias": agent.get("macro_bias", "UNKNOWN"),
+        "research_focus": agent.get("research_focus", "NONE"),
+        "setup_proposal": agent.get("setup_proposal"),
         "opportunity_side": agent.get("opportunity_side", "NONE"),
         "validation_result": agent.get("validation_result", "INCONCLUSIVE"),
         "reason": str(agent.get("reason", ""))[:180],
@@ -371,9 +378,9 @@ def llm(role, rules, context, usage=None):
     }
     # Typed role outputs: only Trader makes an executable AI decision.
     role_response_rules = {
-        "Analyst": "Return macro_bias BULLISH, BEARISH, NEUTRAL or UNKNOWN. Set stance HOLD because this is not a trading vote. Base macro_bias on dated sourced economic evidence, not EMA price trend. ",
-        "Market Finder": "Return opportunity_side LONG, SHORT or NONE. Use stance BUY/SELL/HOLD only as a proposed opportunity signal for the technical validator, never as execution authorization. ",
-        "Technical Reader": "Return validation_result CONFIRMED, REJECTED or INCONCLUSIVE. Use BUY/SELL stance only when technically validating a same-side completed-candle setup; otherwise HOLD. ",
+        "Analyst": "Return macro_bias BULLISH, BEARISH, NEUTRAL or UNKNOWN. Set stance HOLD because this is not a trading vote. Base macro_bias on dated sourced economic evidence, not EMA price trend. Select exactly one research_focus from FED, USD_YIELDS, INFLATION, GEOPOLITICS, GOLD_DEMAND or NONE to request a bounded online news lookup. ",
+        "Market Finder": "Be proactive: inspect every supplied CLOSED candle sequence, not only existing scanner candidates. When there is a plausible timely opportunity, return opportunity_side LONG/SHORT, stance BUY/SELL and a setup_proposal JSON object with side BUY/SELL, family CONTINUATION/PULLBACK/REVERSAL/BREAKOUT, numeric reference_level and invalidation_level grounded in completed candle highs/lows. Otherwise return NONE/HOLD and setup_proposal null. Do not copy scanner verdicts without independent analysis. ",
+        "Technical Reader": "Independently validate or reject the Market Finder setup_proposal using multi-timeframe indicators and causal price evidence. Return validation_result CONFIRMED/REJECTED/INCONCLUSIVE. Use BUY/SELL stance only when accepting the same-side proposal, otherwise HOLD. Explain why the setup geometry is wrong when rejected. ",
         "Trader": "Your stance is the ONLY AI paper trading decision. Explain how the three preceding role findings affected it. ",
     }
     prompt = (
@@ -390,6 +397,8 @@ def llm(role, rules, context, usage=None):
           "macro_bias (BULLISH, BEARISH, NEUTRAL, UNKNOWN; Analyst only), "
           "opportunity_side (LONG, SHORT, NONE; Market Finder only), "
           "validation_result (CONFIRMED, REJECTED, INCONCLUSIVE; Technical Reader only), "
+          "research_focus (FED, USD_YIELDS, INFLATION, GEOPOLITICS, GOLD_DEMAND, NONE; Analyst only), "
+          "setup_proposal (null or object with side, family, reference_level, invalidation_level; Market Finder only), "
           "reason (<=260 chars), question_to_team (<=180 chars), "
           "research_hypothesis (optional <=170 chars, empty if nothing new)."
     )
@@ -442,20 +451,40 @@ def llm(role, rules, context, usage=None):
     macro_bias = "UNKNOWN"
     opportunity_side = "NONE"
     validation_result = "INCONCLUSIVE"
+    research_focus = "NONE"
+    setup_proposal = None
     if role == "Analyst":
         macro_bias = str(result.get("macro_bias") or "UNKNOWN").upper()
         if macro_bias not in ("BULLISH", "BEARISH", "NEUTRAL", "UNKNOWN"):
             macro_bias = "UNKNOWN"
+        research_focus = str(result.get("research_focus") or "NONE").upper()
+        if research_focus not in ("FED", "USD_YIELDS", "INFLATION", "GEOPOLITICS", "GOLD_DEMAND"):
+            research_focus = "NONE"
         stance = "HOLD"  # Compatibility only, not a macro vote to execute.
         trend_direction = "UNKNOWN"  # Price trend is not a macro finding.
     elif role == "Market Finder":
         opportunity_side = {"BUY": "LONG", "SELL": "SHORT"}.get(stance, "NONE")
+        raw_plan = result.get("setup_proposal")
+        if opportunity_side != "NONE" and isinstance(raw_plan, dict):
+            try:
+                side = str(raw_plan.get("side") or "").upper()
+                family = str(raw_plan.get("family") or "").upper()
+                level = float(raw_plan["reference_level"])
+                invalid = float(raw_plan["invalidation_level"])
+                if (side == stance and family in ("CONTINUATION", "PULLBACK", "REVERSAL", "BREAKOUT")
+                        and all(math.isfinite(v) and v > 0 for v in (level, invalid))):
+                    setup_proposal = {"side": side, "family": family,
+                                      "reference_level": round(level, 4),
+                                      "invalidation_level": round(invalid, 4)}
+            except (TypeError, ValueError, KeyError):
+                setup_proposal = None
     elif role == "Technical Reader":
         validation_result = ("CONFIRMED" if stance in ("BUY", "SELL") else
                              "REJECTED" if str(result.get("validation_result") or "").upper() == "REJECTED" else
                              "INCONCLUSIVE")
     return {"agent": role, "stance": stance, "close_side": close_side,
             "macro_bias": macro_bias, "opportunity_side": opportunity_side,
+            "research_focus": research_focus, "setup_proposal": setup_proposal,
             "validation_result": validation_result, "trend_direction": trend_direction,
             "confidence": min(1.0, max(0, float(result.get("confidence", 0)))),
             "reason": str(result.get("reason", ""))[:260],
@@ -836,6 +865,7 @@ def main():
         s["last_price"] = mark
         process_stops(s, minutes)
         evaluate_matured_reviews(s, minutes)
+        s["agent_learning"] = summarize_learning(s)
         start_day(s, mark)
         s["last_run"], s["error"] = now, None
         if loss_lock(s, mark):
