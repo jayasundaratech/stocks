@@ -3623,15 +3623,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2920208,
-    "output_tokens": 240849,
+    "input_tokens": 2930780,
+    "output_tokens": 241830,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 909,
+    "calls": 911,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1881,
         "output_tokens": 344,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 5183,
+        "output_tokens": 698,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 5389,
+        "output_tokens": 283,
         "cached_input_tokens": 0
       }
     },
@@ -3643,16 +3653,16 @@
         "calls": 225
       },
       "Market Finder": {
-        "input_tokens": 930941,
-        "output_tokens": 61528,
+        "input_tokens": 936124,
+        "output_tokens": 62226,
         "cached_input_tokens": 0,
-        "calls": 224
+        "calls": 225
       },
       "Technical Reader": {
-        "input_tokens": 983800,
-        "output_tokens": 71148,
+        "input_tokens": 989189,
+        "output_tokens": 71431,
         "cached_input_tokens": 0,
-        "calls": 224
+        "calls": 225
       },
       "Trader": {
         "input_tokens": 637058,
@@ -3692,14 +3702,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T00:32:36.480102+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T00:32:47.872306+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.93,
         "reason": "The 2m close at 3596.03 is below both EMAs but still above 3594.68 support. A short to the 20-bar low offers 2.84 points vs ~4.32 in roundtrip costs. A long to 3599.98 resistance also falls short of break-even."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "Both VWAP/EMA shorts have valid 3598.67 invalidation, but only 0.079% to range low vs 0.12% costs on 0.91x volume. ATR 2.45; 3594.68 support intact. Falling EMAs conflict with HH/HL; no confirmed break, failed breakout, pivot exhaustion or bullish reclaim."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.93,
+        "reason": "The 2m VWAP/EMA rejection closed at 3596.03 on 0.91x volume, but the short has only 0.038% to support and 0.079% to the range low, both below 0.12% costs. The 3598.67 invalidation is correctly above entry but just 0.073% away, below the 0.27% stop floor."
       }
     ],
     "decision": null
