@@ -4,8 +4,8 @@ This project now registers 100 strategy configurations, not 100 independently va
 
 - 36 named strategy types span trend, breakout, pullback, range, reversal, order-flow, session and events
 - 64 parameter variants of 16 technical families bring the catalog to 100 identities
-- 92 have executable closed OHLCV signal rules under sufficient candle history
-- 8 need specialized verified order-book, signed trades, footprint, funding or event data and cannot emit fabricated signals
+- 91 have executable closed OHLCV signal rules under sufficient candle history
+- 9 need specialized verified order-book, signed trades, footprint, funding or event data and cannot emit fabricated signals
 - Every strategy reports a per-candle status: SIGNAL, NO_SIGNAL, DATA_UNAVAILABLE, ADAPTER_NOT_IMPLEMENTED or INVALID_INDICATOR_INPUT
 
 ## Research lab vs main account
