@@ -94,7 +94,7 @@ function renderFlow(s){
    card.append(element('strong','flow-vote',finding.title));
    card.append(element('small','flow-reason',finding.detail+'. '+
       (record.reason||'Response recorded')+ (item.key==='Trader'? 
-      ' Self-rated decision confidence '+Math.round(Number(record.confidence||0)*100)+'% (not win probability).':'')));
+      ' Self-rated decision confidence '+Math.round(Number(record.confidence||0)*100)+'% (UNCALIBRATED; NOT win probability).':'')));
   }else if(running){
    card.append(element('span','flow-processing','● Analyzing market…'));
   }else{
