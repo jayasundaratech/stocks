@@ -2,7 +2,8 @@
 // Prefer GitHub's branch-aware Contents API; raw.githubusercontent.com may serve a stale CDN snapshot.
 const API_SOURCE='https://api.github.com/repos/jayasundaratech/stocks/contents/paper-trading/state.json?ref=paper-state';
 const RAW_SOURCE='https://raw.githubusercontent.com/jayasundaratech/stocks/paper-state/paper-trading/state.json';
-const POLL_MS=75000; // Branch-aware polling: ~48 GitHub API reads/hour per open page.
+const POLL_MS=75000;
+const ROLE_CONTRACT='macro_market_technical_trader_v2'; // Branch-aware polling: ~48 GitHub API reads/hour per open page.
 let latestRun=0;
 let latestProgress=0;
 let lastFetchedAt=null;
@@ -39,7 +40,9 @@ function renderFlow(s){
  const updated=Date.parse(progress?.updated_at||'');
  const age=Number.isFinite(updated)?Math.max(0,Math.round((Date.now()-updated)/1000)):Infinity;
  const active=ACTIVE_STAGES.includes(stage)&&age<=150&&!s.error;
- const records=Array.isArray(progress?.completed)?progress.completed:[];
+ const updatedRoles=progress?.role_contract_version===ROLE_CONTRACT;
+ const historicalRoles=Boolean(progress)&&!updatedRoles;
+ const records=updatedRoles&&Array.isArray(progress?.completed)?progress.completed:[];
  const votes=new Map(records.map(a=>[a.agent,a]));
  // An older workflow version has only a complete conversation, not milestones.
  if(!progress&&last){for(const a of (last.agents||[]))votes.set(a.agent,a);}
@@ -48,8 +51,9 @@ function renderFlow(s){
  const title=element('div','flow-header');
  const h=element('div','');
  h.append(element('strong','','AI agent collaboration · synchronized workflow'));
- const subtitle=active?'Agent cycle in progress · updates from GitHub Actions':
-     stage==='completed'?'Last completed workflow · recorded results':
+ const subtitle=historicalRoles?'Previous four-agent results are PRE-FIX · waiting for the first updated-role AI cycle':
+     active?'Agent cycle in progress · updates from GitHub Actions':
+     stage==='completed'?'Last completed workflow · updated roles':
      stage==='failed'?'Last agent workflow failed':
      last?'Last recorded agent discussion':'Waiting for first agent cycle';
  h.append(element('small','flow-subtitle',subtitle));
@@ -85,7 +89,7 @@ function renderFlow(s){
   }else if(running){
    card.append(element('span','flow-processing','● Analyzing market…'));
   }else{
-   card.append(element('small','flow-waiting',active?'Waiting for agent…':'No new result'));
+   card.append(element('small','flow-waiting',historicalRoles?'Awaiting first new-role model response':active?'Waiting for agent…':'No new result'));
   }
   track.append(card);
   if(i<FLOW.length-1)track.append(element('span','flow-link'+(running?' is-running':''),'→'));
@@ -93,7 +97,8 @@ function renderFlow(s){
  flowRoot.append(track);
  const bottom=element('div','flow-result');
  const dec=progress?.decision||(stage==='not_available'?last?.decision:null);
- const result=stage==='completed'?'Latest AI decision: '+(dec||'—'):
+ const result=historicalRoles?'Previous AI decision is historical (before agent-role correction); no new-role decision recorded yet.':
+   stage==='completed'?'Latest AI decision: '+(dec||'—'):
    stage==='risk_engine_running'&&active?'Risk engine evaluating '+(dec||'decision'):
    active?'Collecting real agent responses…':
    stage==='failed'?'Workflow failed — see engine status below':
@@ -106,6 +111,11 @@ function renderFlow(s){
      ' · independent paper entries; AI HOLD votes are unchanged'));
  }
  bottom.append(element('small','flow-disclaimer','Updates appear after GitHub Actions publishes each milestone; this is not a simulated live conversation or an exchange order feed.'));
+ if(historicalRoles){
+   const scanner=s.last_scanner_decision;
+   const scanText=scanner?'Latest scanner: '+(scanner.agents_called?'agents called':'agents NOT called')+' · '+String(scanner.reason||'unspecified').replace(/_/g,' '):'No new scanner result';
+   bottom.append(element('small','flow-disclaimer',scanText));
+ }
  flowRoot.append(bottom);
 }
 function render(s, sourceLabel='GitHub API'){
@@ -466,7 +476,7 @@ function render(s, sourceLabel='GitHub API'){
     root.append(reversalPanel);
   }
   const chat=element('section','agent-panel');
-  chat.append(element('h3','','Latest collaborative agent conversation'));
+  chat.append(element('h3','',s.agent_progress?.role_contract_version===ROLE_CONTRACT?'Latest collaborative agent conversation':'Historical agent conversation · recorded before role correction'));
   const last=(s.conversations||[]).at(-1);
   if(last){
     chat.append(element('p','agent-meta','Decision: '+last.decision+' · Result: '+last.result+' · '+last.time));
