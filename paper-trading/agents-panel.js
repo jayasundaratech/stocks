@@ -3,7 +3,7 @@
 const API_SOURCE='https://api.github.com/repos/jayasundaratech/stocks/contents/paper-trading/state.json?ref=paper-state';
 const RAW_SOURCE='https://raw.githubusercontent.com/jayasundaratech/stocks/paper-state/paper-trading/state.json';
 const POLL_MS=75000;
-const ROLE_CONTRACT='macro_market_technical_trader_v3'; // Branch-aware polling: ~48 GitHub API reads/hour per open page.
+const ROLE_CONTRACT='macro_market_technical_trader_v4_agentic'; // Branch-aware polling: ~48 GitHub API reads/hour per open page.
 let latestRun=0;
 let latestProgress=0;
 let lastFetchedAt=null;
@@ -200,7 +200,7 @@ function render(s, sourceLabel='GitHub API'){
       ' · Entry '+fmt(probe.entry)+' · UTC '+String(probe.at||'unknown')+
       ' · Volume '+fmt(probe.relative_volume)+'× · '+String(probe.mode)));
     panel.append(element('p','agent-meta',
-      'Exploratory paper trade only. This is NOT an AI BUY/SELL vote, a guaranteed profitable setup, or an exchange order. Maximum four probes per UTC day with a 20-minute spacing limit.'));
+      'Exploratory paper trade only. This is NOT an AI BUY/SELL vote, a guaranteed profitable setup, or an exchange order. No hard daily trade-count limit in the current engine; portfolio risk limits remain active.'));
     const gate=s.paper_probe_screen;
     if(gate)panel.append(element('p','agent-meta',
       'Latest probe screen: '+String(gate.result||'unknown').replace(/_/g,' ')));
