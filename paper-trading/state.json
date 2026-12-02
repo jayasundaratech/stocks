@@ -3611,15 +3611,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2870350,
-    "output_tokens": 236687,
+    "input_tokens": 2881316,
+    "output_tokens": 237409,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 897,
+    "calls": 899,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1882,
         "output_tokens": 258,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 5380,
+        "output_tokens": 328,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 5586,
+        "output_tokens": 394,
         "cached_input_tokens": 0
       }
     },
@@ -3631,16 +3641,16 @@
         "calls": 222
       },
       "Market Finder": {
-        "input_tokens": 915209,
-        "output_tokens": 60430,
+        "input_tokens": 920589,
+        "output_tokens": 60758,
         "cached_input_tokens": 0,
-        "calls": 221
+        "calls": 222
       },
       "Technical Reader": {
-        "input_tokens": 967450,
-        "output_tokens": 70080,
+        "input_tokens": 973036,
+        "output_tokens": 70474,
         "cached_input_tokens": 0,
-        "calls": 221
+        "calls": 222
       },
       "Trader": {
         "input_tokens": 624928,
@@ -3680,14 +3690,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T00:18:30.386839+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T00:18:39.708299+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.91,
         "reason": "Price is below EMA9 and EMA21, but the 2m close at 3595.52 did not break 3594.68 support. Even a short to the 20-bar low at 3593.19 offers only 0.065% gross versus 0.12% round-trip friction. No confirmed long reversal."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.93,
+        "reason": "VWAP/EMA rejection and lower highs favor shorts, but 0.59x volume left support intact. The move to 3593.19 is only 0.065% vs 0.12% costs. No upside breakout failure, resistance test, or bullish reclaim; 2m/3m bounce signals lack a fresh 5m lead."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.93,
+        "reason": "2m close 1796170560 rejected VWAP/EMA9 on 0.59x volume. Short invalidation at 3597.97 is valid, but even 3593.19 offers only 0.065% gross vs 0.12% costs. The 2m bullish cross and 3m bullish divergence do not confirm a long."
       }
     ],
     "decision": null
