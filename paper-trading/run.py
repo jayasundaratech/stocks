@@ -132,11 +132,14 @@ def publish_agent_progress(s, stage, completed=None, decision=None):
         "cycle_started_at": s.get("agent_progress", {}).get("cycle_started_at") or utcnow().isoformat(),
         "updated_at": utcnow().isoformat(),
         "stage": stage,
-        "role_contract_version": "macro_market_technical_trader_v2",
+        "role_contract_version": "macro_market_technical_trader_v3",
         "completed": [
             {"agent": x["agent"], "stance": x["stance"],
              "confidence": x["confidence"], "reason": x["reason"][:260],
-            "trend_direction": x.get("trend_direction", "UNKNOWN")}
+             "macro_bias": x.get("macro_bias", "UNKNOWN"),
+             "opportunity_side": x.get("opportunity_side", "NONE"),
+             "validation_result": x.get("validation_result", "INCONCLUSIVE"),
+             "trend_direction": x.get("trend_direction", "UNKNOWN")}
             for x in completed
         ],
         "decision": decision
@@ -347,6 +350,9 @@ def compact_previous_agent(agent):
         "agent": agent.get("agent"), "stance": agent.get("stance"),
         "confidence": agent.get("confidence"),
         "trend_direction": agent.get("trend_direction", "UNKNOWN"),
+        "macro_bias": agent.get("macro_bias", "UNKNOWN"),
+        "opportunity_side": agent.get("opportunity_side", "NONE"),
+        "validation_result": agent.get("validation_result", "INCONCLUSIVE"),
         "reason": str(agent.get("reason", ""))[:180],
         "question": str(agent.get("question_to_team", ""))[:95],
     }
@@ -363,6 +369,13 @@ def llm(role, rules, context, usage=None):
         "Technical Reader": "You are the TECHNICAL VALIDATOR. Validate or reject Market Finder opportunities using completed candles, EMA, RSI, Stochastic RSI, VWAP, ATR, divergence, volume and multiple timeframes. Confirm levels, stop/invalidation and after-cost reward/risk. Explicitly challenge weak proposals. Your vote is technical evidence, never executed trade.",
         "Trader": "You are the PAPER TRADE DECISION MAKER, not another indicator reporter. Synthesize Analyst macro findings, Market Finder opportunities, Technical Reader confirmations, trade history and portfolio risk. Explain disagreements, costs and actual decision BUY/SELL/HOLD/CLOSE. No claim of execution; execution engine determines fills. Preserve protective risk limits.",
     }
+    # Typed role outputs: only Trader makes an executable AI decision.
+    role_response_rules = {
+        "Analyst": "Return macro_bias BULLISH, BEARISH, NEUTRAL or UNKNOWN. Set stance HOLD because this is not a trading vote. Base macro_bias on dated sourced economic evidence, not EMA price trend. ",
+        "Market Finder": "Return opportunity_side LONG, SHORT or NONE. Use stance BUY/SELL/HOLD only as a proposed opportunity signal for the technical validator, never as execution authorization. ",
+        "Technical Reader": "Return validation_result CONFIRMED, REJECTED or INCONCLUSIVE. Use BUY/SELL stance only when technically validating a same-side completed-candle setup; otherwise HOLD. ",
+        "Trader": "Your stance is the ONLY AI paper trading decision. Explain how the three preceding role findings affected it. ",
+    }
     prompt = (
         "You are the " + role + " in a four-agent XAUTUSDT PAPER trading workflow. "
         + role_missions[role] + " "
@@ -370,11 +383,14 @@ def llm(role, rules, context, usage=None):
           "Do not use future candles or invent sources. Keep trend direction distinct from eligibility. "
           "Confidence is subjective, not calibrated trade-success probability. "
           "The weekly goal is aspirational; do not force trades or loosen risk limits. "
-        + rules
+        + rules + role_response_rules[role]
         + "\\nReturn ONLY valid JSON with keys: "
           "stance (BUY, SELL, HOLD, or CLOSE), close_side (LONG, SHORT, or NONE), "
           "trend_direction (BULLISH, BEARISH, RANGE, or UNKNOWN), confidence (0.0-1.0), "
-          "reason (<=260 chars), question_to_team (<=180 chars), "
+          "macro_bias (BULLISH, BEARISH, NEUTRAL, UNKNOWN; Analyst only), "
+          "opportunity_side (LONG, SHORT, NONE; Market Finder only), "
+          "validation_result (CONFIRMED, REJECTED, INCONCLUSIVE; Technical Reader only), "
+          "reason (<=260 chars), question_to_team (<=180 chars), 
           "research_hypothesis (optional <=170 chars, empty if nothing new)."
     )
     response = request_json(OPENAI_ENDPOINT, headers={
@@ -423,8 +439,22 @@ def llm(role, rules, context, usage=None):
     trend_direction = str(result.get("trend_direction") or "UNKNOWN").upper()
     if trend_direction not in ("BULLISH", "BEARISH", "RANGE", "UNKNOWN"):
         trend_direction = "UNKNOWN"
+    macro_bias = "UNKNOWN"
+    opportunity_side = "NONE"
+    validation_result = "INCONCLUSIVE"
+    if role == "Analyst":
+        macro_bias = str(result.get("macro_bias") or "UNKNOWN").upper()
+        if macro_bias not in ("BULLISH", "BEARISH", "NEUTRAL", "UNKNOWN"):
+            macro_bias = "UNKNOWN"
+        stance = "HOLD"  # Compatibility only, not a macro vote to execute.
+        trend_direction = "UNKNOWN"  # Price trend is not a macro finding.
+    elif role == "Market Finder":
+        opportunity_side = {"BUY": "LONG", "SELL": "SHORT"}.get(stance, "NONE")
+    elif role == "Technical Reader":
+        validation_result = "CONFIRMED" if stance in ("BUY", "SELL") else "INCONCLUSIVE"
     return {"agent": role, "stance": stance, "close_side": close_side,
-            "trend_direction": trend_direction,
+            "macro_bias": macro_bias, "opportunity_side": opportunity_side,
+            "validation_result": validation_result, "trend_direction": trend_direction,
             "confidence": min(1.0, max(0, float(result.get("confidence", 0)))),
             "reason": str(result.get("reason", ""))[:260],
             "question_to_team": str(result.get("question_to_team", ""))[:180],
@@ -886,7 +916,7 @@ def main():
         # Without this, the scanner may retain PRE-FIX agent outputs for many hours.
         progress = s.get("agent_progress") or {}
         if (not eligible and progress.get("stage") == "completed"
-                and progress.get("role_contract_version") != "macro_market_technical_trader_v2"):
+                and progress.get("role_contract_version") != "macro_market_technical_trader_v3"):
             eligible = True
             selection_reason = "one_time_agent_role_contract_refresh"
         append_scan(s, utcnow(), candle_time, eligible, selection_reason, setup_review)
@@ -1192,11 +1222,14 @@ def main():
             if a["agent"] in ("Market Finder", "Technical Reader")
             and a["stance"] == action and a["confidence"] >= .6
         ]
-        supporters = sum(a["stance"] == action and a["confidence"] >= .6
-                         for a in messages[:3])
+        # The macro Analyst reports an outlook, not a vote. The Finder proposes
+        # a setup and Technical Reader validates it. Only Trader decides.
         s["entry_signal_audit"]["agent_votes"] = [
-            {"agent": a["agent"], "stance": a["stance"], "confidence": a["confidence"]}
-            for a in messages
+            {"agent": "Trader", "stance": action,
+             "confidence": messages[-1]["confidence"]}
+        ]
+        s["entry_signal_audit"]["role_findings"] = [
+            compact_previous_agent(a) for a in messages
         ]
         s["entry_signal_audit"]["technical_supporters"] = technical_supporters if action in ("BUY", "SELL") else []
         opened_slot = None
@@ -1258,7 +1291,9 @@ def main():
             s["entry_signal_audit"]["reason"] = "Spot source cannot simulate perpetual trade fills."
         if outcome in ("opened", "opened_quantitative_paper_probe") and opened_slot:
             opened = s[opened_slot]
-            opened["entry_evidence"] = {"setup": paper_probe, "agent_votes": messages,
+            opened["entry_evidence"] = {"setup": paper_probe,
+                                        "agent_votes": [messages[-1]],
+                                        "role_findings": messages,
                                         "oscillators": compact_oscillators}
             opened["market_source"] = provenance["provider"]
             opened["market_type"] = provenance["market_type"]
