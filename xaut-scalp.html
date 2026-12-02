@@ -325,6 +325,8 @@ function draw(){
  positionOverlay.setMarketQuote(quote);
  hedgeOverlay.setMarketQuote(quote);
  labOverlay.setMarketQuote(quote);
+ window.__xautLastChartQuote=quote;
+ if(typeof window.__xautUpdateLabPnl==='function')window.__xautUpdateLabPnl(quote);
  el('price').textContent=fmt(latest.close);
  const pc=prior?(latest.close/prior.close-1)*100:null;
  el('change').textContent=pc===null?'—':(pc>=0?'+':'')+fmt(pc)+'%';
@@ -497,6 +499,6 @@ window.addEventListener('pagehide',()=>{
   delete window.__xautRenderTradeMarkers;
 });
 </script>
-<script type="module" src="./paper-trading/agents-panel.js?v=19"></script>
+<script type="module" src="./paper-trading/agents-panel.js?v=20"></script>
 </body>
 </html>

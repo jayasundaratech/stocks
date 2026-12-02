@@ -1,4 +1,5 @@
 // Read-only public UI. All LLM calls and paper execution happen in GitHub Actions.
+import {computeLabPnl,chooseLabMark} from './lab-pnl.mjs?v=1';
 // Prefer GitHub's branch-aware Contents API; raw.githubusercontent.com may serve a stale CDN snapshot.
 const API_SOURCE='https://api.github.com/repos/jayasundaratech/stocks/contents/paper-trading/state.json?ref=paper-state';
 const RAW_SOURCE='https://raw.githubusercontent.com/jayasundaratech/stocks/paper-state/paper-trading/state.json';
@@ -8,9 +9,31 @@ let latestRun=0;
 let latestProgress=0;
 let lastFetchedAt=null;
 let isRefreshing=false;
+let latestLabState=null;
+let latestLabQuote=window.__xautLastChartQuote||null;
 const root=document.getElementById('agents-dashboard');
 const fmt=(x,n=2)=>Number.isFinite(Number(x))?Number(x).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';
 const money=x=>'$'+fmt(x);
+const labMoney=x=>!Number.isFinite(x)?'—':(x<0?'−':'+')+'$'+fmt(Math.abs(x));
+function refreshLabPnl(){
+  if(!latestLabState?.strategy_lab)return;
+  const mark=chooseLabMark(latestLabState,latestLabQuote);
+  const result=computeLabPnl(latestLabState.strategy_lab,mark.price);
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  set('lab-pnl-net',labMoney(result.total));
+  set('lab-pnl-realized',labMoney(result.realized));
+  set('lab-pnl-open',labMoney(result.unrealized));
+  set('lab-pnl-count',String(result.active)+' active | '+String(result.totalOpened)+' entries');
+  set('lab-pnl-quote',mark.kind==='live_chart'
+    ? 'Updating with verified live same-venue chart prices; open P&L is a hypothetical close after fees and slippage.'
+    : mark.kind==='recorded_backend'
+    ? 'Using last recorded futures backend quote; refreshing only when new data arrives.'
+    : 'No recent matching quote: unrealized and combined P&L unavailable. Realized net remains recorded.');
+}
+window.__xautUpdateLabPnl=quote=>{
+  latestLabQuote=quote;
+  refreshLabPnl();
+};
 function element(tag, cls, text){
   const n=document.createElement(tag);
   if(cls)n.className=cls;
@@ -130,6 +153,7 @@ function renderFlow(s){
 function render(s, sourceLabel='GitHub API'){
   // Ledger is authoritative; live candles only reprice a confirmed paper position.
   window.__xautLatestPaperAccount=s;
+  latestLabState=s;
   if(typeof window.__xautApplyPaperState==='function')window.__xautApplyPaperState(s);
   if(typeof window.__xautRenderTradeMarkers==='function')window.__xautRenderTradeMarkers(s);
   renderFlow(s);
@@ -150,20 +174,43 @@ function render(s, sourceLabel='GitHub API'){
     sum+(p.side==='LONG'?1:-1)*(mark-Number(p.entry))*Number(p.quantity),0) : 0;
   const equity=Number(s.cash||0)+liveUnrealized;
   const stats=element('div','agent-stats');
-  line(stats,'Account equity',money(equity));
-  line(stats,'Net P&L',money(equity-Number(s.initial_capital||1000)));
+  line(stats,'Original account equity',money(equity));
+  line(stats,'Original account net P&L',money(equity-Number(s.initial_capital||1000)));
   line(stats,'Weekly target',money(1100));
   line(stats,'Daily loss cap','3%');
   line(stats,'Exposure cap','5×');
   line(stats,'Trade risk budget','1%');
-  root.append(stats);
   const trialLab=s.strategy_lab;
   const strategyCatalog=s.strategy_catalog_scan;
   if(trialLab||strategyCatalog){
     const pane=element('section','agent-panel');
     pane.append(element('h3','','100-strategy high-frequency PAPER lab'));
     if(strategyCatalog)pane.append(element('p','agent-meta','Registered '+strategyCatalog.coverage.registered+' | OHLCV-ready '+strategyCatalog.coverage.executable_with_current_data+' | Need specialist feeds '+strategyCatalog.coverage.waiting_for_verified_data+' | Latest candidate signals '+strategyCatalog.signal_count));
-    if(trialLab)pane.append(element('p','agent-meta','Today virtual entries '+trialLab.day_opened+' | Closed '+trialLab.day_closed+' | Active '+Object.keys(trialLab.open).length+' | All-time '+trialLab.total_opened+' | Net modeled PnL $'+fmt(trialLab.total_net_usdt)));
+    if(trialLab){
+      const pnlCards=element('div','agent-stats');
+      const appendMetric=(labelText,id)=>{
+        const card=element('div','agent-stat');
+        const label=element('small','',labelText);
+        const value=element('strong','','—');
+        value.id=id;
+        card.append(label,value);
+        pnlCards.append(card);
+      };
+      appendMetric('LAB net modeled P&L (realized + open)','lab-pnl-net');
+      appendMetric('LAB realized P&L (closed trials)','lab-pnl-realized');
+      appendMetric('LAB open estimated P&L (after costs)','lab-pnl-open');
+      appendMetric('LAB strategy activity','lab-pnl-count');
+      pane.append(pnlCards);
+      const quoteNote=element('p','agent-meta','');
+      quoteNote.id='lab-pnl-quote';
+      pane.append(quoteNote);
+      pane.append(element('p','agent-meta',
+        'Today virtual entries '+trialLab.day_opened+
+        ' | Closed '+trialLab.day_closed+
+        ' | Active '+Object.keys(trialLab.open||{}).length+
+        ' | All-time '+trialLab.total_opened+
+        ' | Realized net from saved ledger '+money(trialLab.total_net_usdt)));
+    }
     if(trialLab){
       const recent=element('details','');
       recent.append(element('summary','','Individual recent virtual trades (strategy, side and price)'));
@@ -183,7 +230,10 @@ function render(s, sourceLabel='GitHub API'){
     }
     pane.append(element('p','agent-meta','Independent virtual $100 notional per strategy; modeled fees/slippage. Does not affect the main $1000 account, and signals are not exchange fills. Correlated strategy variants count separately.'));
     root.append(pane);
+    refreshLabPnl();
   }
+  root.append(element('h3','', 'Original $1,000 paper account (separate from strategy experiments)'));
+  root.append(stats);
   const src=s.market_source;
   if(src){
     const box=element('section','agent-panel');
