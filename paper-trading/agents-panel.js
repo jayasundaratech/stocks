@@ -1,4 +1,4 @@
-// Read-only public UI. All LLM calls and paper execution happen in GitHub Actions.
+// Read-only public UI. Production strategy-lab cycles run deterministic paper-trading rules; AI calls are disabled.
 import {computeLabPnl,chooseLabMark} from './lab-pnl.mjs?v=1';
 // Prefer GitHub's branch-aware Contents API; raw.githubusercontent.com may serve a stale CDN snapshot.
 const API_SOURCE='https://api.github.com/repos/jayasundaratech/stocks/contents/paper-trading/state.json?ref=paper-state';
@@ -70,6 +70,29 @@ const STAGE_INDEX={analyst_running:0,market_finder_running:1,technical_reader_ru
 function renderFlow(s){
  if(!flowRoot)return;
  flowRoot.replaceChildren();
+ if(s.execution_mode==='rules_only_lab'){
+   const heading=element('div','flow-header');
+   const left=element('div','');
+   left.append(element('strong','','AI agents OFF · automated rules-only strategy engine'));
+   left.append(element('small','flow-subtitle',
+     'No Analyst, Market Finder, Technical Reader or AI Trader calls. Trades are simulated by indicator rules on verified completed candles.'));
+   heading.append(left);
+   flowRoot.append(heading);
+   const report=s.strategy_lab?.last_scan||{};
+   const coverage=s.strategy_catalog_scan?.coverage||{};
+   const summary=element('div','flow-result');
+   summary.append(element('strong','flow-summary',
+     'Latest deterministic cycle: '+String(report.status||'not yet evaluated')+
+     ' · '+Number(coverage.registered||0)+' strategies registered'+
+     ' · '+Number(report.signals||0)+' candidate signals'+
+     ' · '+Number(report.new||0)+' new virtual entries'+
+     ' · '+Number(report.closed||0)+' virtual exits'));
+   summary.append(element('small','flow-disclaimer',
+     'The legacy four-agent model is disabled by configuration. Protective stops, 1:2 target rules, 60-minute exit policy and the separate experiment ledger remain active. No AI votes are claimed.'));
+   flowRoot.append(summary);
+   return;
+ }
+
  const progress=s.agent_progress||null;
  const last=(s.conversations||[]).at(-1);
  const stage=progress?.stage||'not_available';
@@ -159,7 +182,7 @@ function render(s, sourceLabel='GitHub API'){
   renderFlow(s);
   root.replaceChildren();
   const head=element('div','agent-heading');
-  head.append(element('h2','', 'Four-AI-Agent Paper Trading Room'));
+  head.append(element('h2','', s.execution_mode==='rules_only_lab' ? '100-Strategy Rules-Based Paper Trading Room' : 'Four-AI-Agent Paper Trading Room'));
   const controls=element('div','agent-controls');
   controls.append(element('span','agent-status','State: '+(s.status||'unknown')));
   const refreshButton=element('button','agent-refresh','Refresh state');
@@ -579,6 +602,7 @@ function render(s, sourceLabel='GitHub API'){
       ' · Price and momentum confirmations also required.'));
     root.append(reversalPanel);
   }
+  if(s.execution_mode!=='rules_only_lab'){
   const chat=element('section','agent-panel');
   chat.append(element('h3','',s.agent_progress?.role_contract_version===ROLE_CONTRACT?'Latest collaborative agent conversation':'Historical agent conversation · recorded before role correction'));
   const last=(s.conversations||[]).at(-1);
@@ -595,6 +619,7 @@ function render(s, sourceLabel='GitHub API'){
     }
   }else chat.append(element('p','','No AI conversation recorded yet. Check the paper trading workflow using the configured API environment secret.'));
   root.append(chat);
+  }
   const ledger=element('section','agent-panel');
   ledger.append(element('h3','','Recent closed paper trades'));
   const trades=(s.trades||[]).slice(-8).reverse();
