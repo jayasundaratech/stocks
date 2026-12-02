@@ -132,6 +132,7 @@ def publish_agent_progress(s, stage, completed=None, decision=None):
         "cycle_started_at": s.get("agent_progress", {}).get("cycle_started_at") or utcnow().isoformat(),
         "updated_at": utcnow().isoformat(),
         "stage": stage,
+        "role_contract_version": "macro_market_technical_trader_v2",
         "completed": [
             {"agent": x["agent"], "stance": x["stance"],
              "confidence": x["confidence"], "reason": x["reason"][:260],
