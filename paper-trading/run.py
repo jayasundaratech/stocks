@@ -909,7 +909,7 @@ def main():
                             "price": c["price"], "relative_volume": c.get("relative_volume")}
                            for c in setup_review.get("candidates", [])],
             "review": "pending_agent_consensus",
-            "reason": "Candidates only; no trade until Market Finder, Technical Reader and Trader agree."
+            "reason": "Scanner ideas are non-executable. Finder may originate additional market setups, subject to Reader validation, Trader decision and independent risk checks."
         }
         # Use native same-venue 15m and 30m candles to warm up RSI/StochRSI.
         # A failed optional higher-timeframe request must never fabricate a signal.
@@ -1294,6 +1294,15 @@ def main():
             compact_previous_agent(a) for a in messages
         ]
         s["entry_signal_audit"]["technical_supporters"] = technical_supporters if action in ("BUY", "SELL") else []
+        # AI-scouted entries do not require a coincidentally matching static
+        # paper_probe pattern. Their market geometry is independently validated.
+        executable = (agent_candidate if action in ("BUY", "SELL") and agent_candidate else
+                      paper_probe if (action in ("BUY", "SELL") and paper_probe
+                                      and paper_probe["side"] == action
+                                      and technical_supporters) else None)
+        s["entry_signal_audit"]["execution_route"] = (
+            "ai_discovered_and_validated" if executable is agent_candidate and executable else
+            "ai_supported_quantitative_candidate" if executable else "none")
         opened_slot = None
         active = active_positions(s)
         if active and action == "CLOSE" and messages[-1]["confidence"] >= .65:
@@ -1304,8 +1313,7 @@ def main():
                 outcome = "closed"
             else:
                 outcome = "ambiguous_ai_close_requires_side"
-        elif (action in ("BUY", "SELL") and len(technical_supporters) >= 1
-              and paper_probe and paper_probe["side"] == action):
+        elif action in ("BUY", "SELL") and executable is not None:
             opened_slot = available_position_slot(s, action)
             if provenance["market_type"] == "spot_proxy":
                 outcome = "analysis_only_spot_proxy"
@@ -1315,10 +1323,15 @@ def main():
                 outcome = ("opened" if enter_position(
                     s, action, mark, last["time"], risk_fraction=0.0025,
                     slot=opened_slot,
-                    stop_override=paper_probe.get("initial_stop"),
-                    structure_plan=paper_probe.get("source_structure"))
+                    stop_override=executable.get("initial_stop"),
+                    structure_plan=executable.get("source_structure"))
                     else "rejected_size")
-                if outcome != "opened":
+                if outcome == "opened":
+                    s[opened_slot]["origin"] = (
+                        "ai_agentic_paper" if executable is agent_candidate else
+                        "ai_supported_quantitative_paper")
+                    s[opened_slot]["signal_pattern"] = executable["pattern"]
+                else:
                     opened_slot = None
         else:
             outcome = "hold_or_consensus_rejected"
@@ -1336,14 +1349,18 @@ def main():
                     if s["entry_signal_audit"]["candidates"] else
                     "No confirmed current-candle setup; Trader chose HOLD."
                 )
-            elif action in ("BUY", "SELL") and not technical_supporters:
-                s["entry_signal_audit"]["reason"] = "Insufficient independent technical support or matching experimental setup."
-            elif action in ("BUY", "SELL") and (not paper_probe or paper_probe["side"] != action):
-                s["entry_signal_audit"]["reason"] = "No matching confirmed experimental setup."
+            elif action in ("BUY", "SELL"):
+                s["entry_signal_audit"]["reason"] = (
+                    "No independently validated AI setup (" + agent_reason +
+                    "); quantitative fallback: " + probe_reason)
+            
             else:
                 s["entry_signal_audit"]["reason"] = "No eligible flat account entry, or close not confirmed."
         elif outcome == "opened":
-            s["entry_signal_audit"]["reason"] = "Independent technical agent and Trader supported the confirmed experimental entry."
+            s["entry_signal_audit"]["reason"] = (
+                "AI-discovered paper opportunity independently validated by structure and risk."
+                if executable is agent_candidate else
+                "Trader and technical support approved a verified quantitative paper candidate.")
         elif outcome == "opened_quantitative_paper_probe":
             s["entry_signal_audit"]["reason"] = (
                 "Independent quantitative paper-only entry after verified "
@@ -1351,14 +1368,18 @@ def main():
                 + "; AI decision was HOLD, NOT an AI BUY/SELL approval.")
         elif outcome == "analysis_only_spot_proxy":
             s["entry_signal_audit"]["reason"] = "Spot source cannot simulate perpetual trade fills."
-        if outcome in ("opened", "opened_quantitative_paper_probe") and opened_slot:
+        if outcome == "opened" and opened_slot:
             opened = s[opened_slot]
-            opened["entry_evidence"] = {"setup": paper_probe,
+            opened["entry_evidence"] = {"setup": executable,
                                         "agent_votes": [messages[-1]],
                                         "role_findings": messages,
                                         "oscillators": compact_oscillators}
             opened["market_source"] = provenance["provider"]
             opened["market_type"] = provenance["market_type"]
+            s["entry_signal_audit"]["position_slot"] = opened_slot
+        elif outcome == "opened_quantitative_paper_probe" and opened_slot:
+            # Preserve its true evidence and origin; do not overwrite the
+            # rule-based probe ledger with a misleading AI explanation.
             s["entry_signal_audit"]["position_slot"] = opened_slot
         record_review(s, setup_review, messages, action, outcome,
                       s["entry_signal_audit"]["reason"])
