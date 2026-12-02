@@ -3615,15 +3615,25 @@
     "slippage": 0.0002
   },
   "token_usage": {
-    "input_tokens": 2887380,
-    "output_tokens": 237988,
+    "input_tokens": 2897612,
+    "output_tokens": 238710,
     "cached_input_tokens": 0,
     "cache_creation_input_tokens": 0,
-    "calls": 901,
+    "calls": 903,
     "last_cycle_by_agent": {
       "Analyst": {
         "input_tokens": 1883,
         "output_tokens": 321,
+        "cached_input_tokens": 0
+      },
+      "Market Finder": {
+        "input_tokens": 5013,
+        "output_tokens": 305,
+        "cached_input_tokens": 0
+      },
+      "Technical Reader": {
+        "input_tokens": 5219,
+        "output_tokens": 417,
         "cached_input_tokens": 0
       }
     },
@@ -3635,16 +3645,16 @@
         "calls": 223
       },
       "Market Finder": {
-        "input_tokens": 920589,
-        "output_tokens": 60758,
+        "input_tokens": 925602,
+        "output_tokens": 61063,
         "cached_input_tokens": 0,
-        "calls": 222
+        "calls": 223
       },
       "Technical Reader": {
-        "input_tokens": 973036,
-        "output_tokens": 70474,
+        "input_tokens": 978255,
+        "output_tokens": 70891,
         "cached_input_tokens": 0,
-        "calls": 222
+        "calls": 223
       },
       "Trader": {
         "input_tokens": 629109,
@@ -3684,14 +3694,26 @@
   },
   "agent_progress": {
     "cycle_started_at": "2026-11-30T07:39:24.372199+00:00",
-    "updated_at": "2026-12-02T00:24:31.292792+00:00",
-    "stage": "market_finder_running",
+    "updated_at": "2026-12-02T00:24:41.295887+00:00",
+    "stage": "trader_running",
     "completed": [
       {
         "agent": "Analyst",
         "stance": "HOLD",
         "confidence": 0.93,
         "reason": "The 2m close at 3598.23 is inside both pivots, with mixed EMAs. Resistance is 0.064% above and support 0.099% below, both inside 0.12% round-trip friction. No confirmed break justifies trading past either barrier."
+      },
+      {
+        "agent": "Market Finder",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "BUY: HH/HL and VWAP reclaim on 0.855x volume. 3596.98 is below entry but only 0.035% away. Neither 3594.68 support nor 3600.53 resistance broke; even 3601.64 nets -0.025% after costs. The 5m lead is stale; no confirmed reversal or SELL."
+      },
+      {
+        "agent": "Technical Reader",
+        "stance": "HOLD",
+        "confidence": 0.94,
+        "reason": "2m higher highs/lows and VWAP reclaim favor BUY, but volume is 0.855x and EMA9 is below EMA21. Resistance at 3600.53 offers 0.064% gross vs 0.12% costs. Valid invalidation at 3596.98 is only 0.035% away. No fresh 5m lead or confirmed SELL setup."
       }
     ],
     "decision": null
