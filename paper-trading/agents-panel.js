@@ -73,7 +73,7 @@ function renderFlow(s){
  if(s.execution_mode==='rules_only_lab'){
    const heading=element('div','flow-header');
    const left=element('div','');
-   left.append(element('strong','','AI agents OFF · VWAP + EMA8/21 strategy only'));
+   left.append(element('strong','','AI agents OFF · two independent paper strategies'));
    left.append(element('small','flow-subtitle',
      'No Analyst, Market Finder, Technical Reader or AI Trader calls. Trades are simulated by indicator rules on verified completed candles.'));
    heading.append(left);
@@ -182,7 +182,7 @@ function render(s, sourceLabel='GitHub API'){
   renderFlow(s);
   root.replaceChildren();
   const head=element('div','agent-heading');
-  head.append(element('h2','', s.execution_mode==='rules_only_lab' ? 'VWAP + EMA 8/21 Paper Trading Room' : 'Four-AI-Agent Paper Trading Room'));
+  head.append(element('h2','', s.execution_mode==='rules_only_lab' ? 'VWAP + Gold Structure Paper Trading Room' : 'Four-AI-Agent Paper Trading Room'));
   const controls=element('div','agent-controls');
   controls.append(element('span','agent-status','State: '+(s.status||'unknown')));
   const refreshButton=element('button','agent-refresh','Refresh state');
@@ -207,7 +207,7 @@ function render(s, sourceLabel='GitHub API'){
   const strategyCatalog=s.strategy_catalog_scan;
   if(trialLab||strategyCatalog){
     const pane=element('section','agent-panel');
-    pane.append(element('h3','','VWAP + EMA 8/21 · Single-strategy PAPER lab'));
+    pane.append(element('h3','','VWAP + EMA 8/21 · independent PAPER lab'));
     if(strategyCatalog)pane.append(element('p','agent-meta','Active strategies '+strategyCatalog.coverage.registered+
       ' | Context: session VWAP + EMA8/EMA21 + confirmed price level'+
       ' | Last 2m entry signal '+strategyCatalog.signal_count));
@@ -257,7 +257,7 @@ function render(s, sourceLabel='GitHub API'){
     }
     const audit=trialLab?.last_scan||{};
     pane.append(element('p','agent-meta',
-      'Only VWAP + EMA8/21 can open trades. Setups: confirmed VWAP pullback/reclaim or first rejection after ≥6 hours away.'+
+      'VWAP ledger only: Setups: confirmed VWAP pullback/reclaim or first rejection after ≥6 hours away.'+
       ' One position maximum. 1% risk cap, 5× leverage cap, 50% partial at net 1.5R and 50% runner at net 2.5R.'+
       ' Remaining stop moves to modeled fee-neutral breakeven after partial; 4h safety timeout.'+
       ' Virtual fills and performance are not exchange orders.'));
@@ -274,6 +274,65 @@ function render(s, sourceLabel='GitHub API'){
     }
     root.append(pane);
     refreshLabPnl();
+  }
+  // Independent strategy P&L comparison table; do not combine virtual accounts.
+  const structure=s.structure_scalp_lab;
+  if(trialLab||structure){
+    const section=element('section','agent-panel');
+    section.append(element('h3','','Separate P&L table · strategy comparison (USDT)'));
+    const note=element('p','agent-meta','Each strategy has its own virtual $1,000 ledger. Fees and simulated slippage are included. Open values require a fresh, same-venue quote. These results are NOT additive to the main account.');
+    section.append(note);
+    const table=element('table','agent-table');
+    const header=element('tr','');
+    for(const title of ['Strategy','Trades','Wins','Losses','Realized net','Open net','Combined net']){
+      header.append(element('th','',title));
+    }
+    table.append(header);
+    const markSource=chooseLabMark(s,latestLabQuote);
+    for(const [label,ledger] of [['VWAP + 8/21 EMA',trialLab],['Gold structure scalp',structure]]){
+      const row=element('tr','');
+      const result=computeLabPnl(ledger,markSource.price);
+      const closed=ledger?.recent_closed||[];
+      const wins=closed.filter(t=>Number(t.net_usdt)>0).length;
+      const losses=closed.filter(t=>Number(t.net_usdt)<=0).length;
+      const cells=[label,
+        String(ledger?.total_closed||0)+' closed / '+String(result.active)+' open',
+        String(wins),String(losses),
+        labMoney(result.realized),labMoney(result.unrealized),labMoney(result.total)];
+      for(const value of cells)row.append(element('td','',value));
+      table.append(row);
+    }
+    const wrap=element('div','agent-table-wrap');
+    wrap.append(table);section.append(wrap);
+    if(structure){
+      const status=structure.last_scan||{};
+      section.append(element('p','agent-meta','Gold structure: 1h '+String(status.h1_trend||'unknown')+
+        ' / 15m '+String(status.m15_trend||'unknown')+
+        ' | '+String(status.status||'waiting')+
+        ' | '+String(status.reason||'waiting for verified candles').replaceAll('_',' ')+
+        '. Price action only: 15m zone + unswept liquidity + confirmed 2m sweep.'));
+      const tradeRows=[...Object.values(structure.open||{}).map(t=>({...t,status:'OPEN'})),
+        ...(structure.recent_closed||[]).slice(-12).reverse().map(t=>({...t,status:'CLOSED'}))];
+      if(tradeRows.length){
+        const details=element('details','');
+        details.append(element('summary','','Gold structure scalp · individual paper trades'));
+        const tradeTable=element('table','agent-table');
+        const tr=element('tr','');
+        for(const title of ['Status','Side','Entry','Stop','Target','Exit','Net (USDT)','Close reason'])tr.append(element('th','',title));
+        tradeTable.append(tr);
+        for(const trade of tradeRows){
+          const tr=element('tr','');
+          for(const value of [trade.status,trade.side,fmt(trade.entry,3),fmt(trade.initial_stop||trade.stop,3),
+              fmt(trade.target,3),trade.exit==null?'—':fmt(trade.exit,3),
+              trade.net_usdt==null?'Open':labMoney(trade.net_usdt),trade.reason||'—'])
+            tr.append(element('td','',value));
+          tradeTable.append(tr);
+        }
+        const scroller=element('div','agent-table-wrap');
+        scroller.append(tradeTable);details.append(scroller);section.append(details);
+      }
+    }
+    root.append(section);
   }
   root.append(element('h3','', 'Original $1,000 paper account (separate from strategy experiments)'));
   root.append(stats);
