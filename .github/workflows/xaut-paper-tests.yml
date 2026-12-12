@@ -43,8 +43,6 @@ on:
       - 'paper-trading/test_historical_patterns.py'
       - 'paper-trading/history_review.py'
       - 'paper-trading/test_history_review.py'
-      - 'paper-trading/browser-scanner.js'
-      - 'paper-trading/test-browser-scanner.mjs'
       - 'automation/local/start-scheduler.mjs'
       - 'automation/local/test-scheduler.mjs'
       - 'paper-trading/agents-panel.js'
@@ -52,6 +50,10 @@ on:
       - 'paper-trading/test-position-overlay.mjs'
       - 'paper-trading/agents-panel.css'
       - 'xaut-scalp.html'
+      - 'paper-trading/strategy_scanner.py'
+      - 'paper-trading/strategy_lab.py'
+      - 'paper-trading/tests/test_multi_strategy.py'
+      - 'paper-trading/test-vwap-chart.mjs'
       - '.github/workflows/xaut-paper-tests.yml'
   workflow_dispatch:
 
@@ -70,8 +72,8 @@ jobs:
           node automation/cloudflare/test-worker.mjs
       - name: Validate local Node.js two-minute AI workflow scheduler
         run: node automation/local/test-scheduler.mjs
-      - name: Validate browser-side two-minute scanner behavior
-        run: node paper-trading/test-browser-scanner.mjs
+      - name: Validate single VWAP/EMA strategy chart and absence of old scanners
+        run: node paper-trading/test-vwap-chart.mjs
       - name: Validate AI dashboard JavaScript syntax
         run: node --check paper-trading/agents-panel.js
       - name: Test live paper position entry, stop, review and projected P&L overlay
