@@ -76,7 +76,7 @@ def _confirmed_levels(prior,side,reference,atr):
         return []
     idxs=[]
     # Only use confirmed pivots from candles PRIOR to the candidate's close.
-    for i in range(max(2,len(prior)-115),len(prior)-2):
+    for i in range(max(2,len(prior)-300),len(prior)-2):
         sample=prior[i-2:i]+prior[i+1:i+3]
         if not len(sample)==4:
             continue
