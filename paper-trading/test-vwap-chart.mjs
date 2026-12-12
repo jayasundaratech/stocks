@@ -13,11 +13,15 @@ assert(html.includes('const e8=emaSeries(rows,8),e21=emaSeries(rows,21)'));
 assert(html.includes('const ema8Line=makeLine('));
 assert(html.includes('state.provider===\'gate\'?1800:1500'));
 assert(html.includes('if(!sessionComplete)continue'));
-assert(html.includes('paper-trading/agents-panel.js?v=23'));
-assert(engine.includes('VWAP + EMA 8/21 · Single-strategy PAPER lab'));
+assert(html.includes('paper-trading/agents-panel.js?v=24'));
+assert(engine.includes('VWAP + EMA 8/21 · independent PAPER lab'));
+assert(engine.includes('Gold structure scalp'));
+assert(engine.includes('Separate P&L table'));
+assert(engine.includes('VWAP + 8/21 EMA'));
+
 assert(engine.includes('VWAP + EMA8/21 · Entry checklist'));
 assert(engine.includes('Previous strategy experiment archived'));
 assert(workflow.includes("PAPER_AI_MODE: 'off'"));
 assert(!workflow.includes('AZURE_OPENAI_API_KEY:'));
 assert(!workflow.includes('OPENAI_EMBEDDING_API_KEY:'));
-console.log('ONE VWAP EMA8/21 strategy in chart, full UTC VWAP, legacy scanner removed, AI OFF: PASS');
+console.log('VWAP remains on chart, second separate price-structure strategy supported, legacy scanner removed: PASS');
