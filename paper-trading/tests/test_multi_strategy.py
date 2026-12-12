@@ -153,7 +153,7 @@ class VirtualLedgerTests(unittest.TestCase):
         self.assertEqual(trade["runner_at_net_r"],2.5)
         self.assertEqual(trade["max_hold_minutes"],240)
         self.assertTrue(all(trade["checklist"].values()))
-        again=update_strategy_lab(state,scan,two,one,two[-1]["close"],
+        again=update_strategy_lab(state,scanned((two,one)),two,one,two[-1]["close"],
                                   end+2000,PROVENANCE)
         self.assertEqual(again["total_opened"],1)
         self.assertEqual(again["last_scan"]["status"],"duplicate_not_opened")
