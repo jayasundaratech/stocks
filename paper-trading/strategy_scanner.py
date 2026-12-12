@@ -1,385 +1,272 @@
-"""OHLCV evidence scanner for registered XAUTUSDT paper-scalping hypotheses.
+"""ONLY active strategy: session VWAP + 8/21 EMA with two setup variants.
 
-Every 2m evaluation records a result for all 100 strategy IDs. Only strategies
-with actually available verified data can emit candidates; never synthesize
-footprint, order-book, futures funding, or news-release surprises from candles.
-All indicators use completed candles only. Trading is managed elsewhere.
+1) Confirmed pullback/reclaim at VWAP + pre-existing structure.
+2) First confirmed rejection after >=6h without touching session VWAP.
+
+No indicator touch is an entry by itself. All conditions are derived from
+COMPLETED, continuous same-venue 1m and 2m OHLCV. No short history proxy,
+no 100-strategy catalog, no model votes, no invented previous-day levels.
 """
-import datetime as dt
 import math
-import statistics
-from zoneinfo import ZoneInfo
 
-from strategy_catalog import CATALOG, coverage_summary
+STRATEGY_ID="VWAP_8_21"
+NAME="VWAP + 8/21 EMA"
+MIN_2M_BARS=55
+FIRST_TOUCH_AWAY_2M=180       # 6 hours of CLOSED 2m candles
+REJECTION_WICK_MIN=0.32
+SESSION_MS=86_400_000
+TWO_MIN_MS=120_000
+ONE_MIN_MS=60_000
 
-MIN_CANDLES = 45
-MAX_CANDIDATES = 100
-
-def _ema(values, period):
-    if not values or period < 2:
+def _ema(seq,n):
+    if len(seq)<n:
         return []
-    out = [float(values[0])]
-    alpha = 2 / (period + 1)
-    for x in values[1:]:
-        out.append(alpha * float(x) + (1-alpha) * out[-1])
-    return out
+    result=[None]*(n-1)
+    value=sum(seq[:n])/n
+    result.append(value)
+    for x in seq[n:]:
+        value=value+(2/(n+1))*(x-value)
+        result.append(value)
+    return result
 
-def _rsi(values, period):
-    if len(values) <= period:
+def _atr(bars,n=14):
+    recent=bars[-n-1:]
+    if len(recent)<n+1:
+        return 0.
+    return sum(max(b["high"]-b["low"],abs(b["high"]-prev["close"]),
+                   abs(b["low"]-prev["close"]))
+               for prev,b in zip(recent[:-1],recent[1:]))/n
+
+def _vwap_history(bars_2m,minute_bars):
+    """Full UTC session VWAP, NEVER 'last 500m' mislabeled as whole session.
+
+    Returns VWAP at close of each 2m candle in the current session. No
+    forward prices are included; gaps or missing session origin reject signals.
+    """
+    end=bars_2m[-1]["time"]+TWO_MIN_MS
+    start=((end-1)//SESSION_MS)*SESSION_MS
+    session=sorted((x for x in minute_bars
+                    if start<=x["time"]<end), key=lambda b:b["time"])
+    if not session or session[0]["time"]!=start:
+        return None,"missing_full_utc_session_history"
+    if session[-1]["time"]+ONE_MIN_MS!=end:
+        return None,"missing_completed_utc_session_minute"
+    if len(session)!=(end-start)//ONE_MIN_MS or any(
+        b["time"]-a["time"]!=ONE_MIN_MS for a,b in zip(session,session[1:])):
+        return None,"utc_session_has_candle_gaps"
+    cumulative_pv=0.
+    cumulative_v=0.
+    by_end={}
+    for m in session:
+        v=float(m["volume"])
+        if not math.isfinite(v) or v<0:
+            return None,"invalid_volume_in_session"
+        cumulative_pv+=(m["high"]+m["low"]+m["close"])/3*v
+        cumulative_v+=v
+        close_ms=m["time"]+ONE_MIN_MS
+        if close_ms%TWO_MIN_MS==0 and cumulative_v>0:
+            by_end[close_ms]=cumulative_pv/cumulative_v
+    if end not in by_end:
+        return None,"no_valid_session_vwap"
+    return by_end,"ok"
+
+def _confirmed_levels(prior,side,reference,atr):
+    """Past observed 2-left/2-right swing reaction at VWAP, not lookahead."""
+    if len(prior)<12:
         return []
-    diffs = [float(b)-float(a) for a,b in zip(values, values[1:])]
-    ups = [max(d, 0) for d in diffs[:period]]
-    downs = [-min(d, 0) for d in diffs[:period]]
-    up,down = sum(ups)/period,sum(downs)/period
-    out=[50.0]*(period)
-    for i,d in enumerate(diffs[period-1:],start=period):
-        if i>period:
-            up=(up*(period-1)+max(d,0))/period
-            down=(down*(period-1)+max(-d,0))/period
-        out.append(100.0 if down==0 and up>0 else 50.0 if down==0 else 100-100/(1+up/down))
-    return out
+    idxs=[]
+    # Only use confirmed pivots from candles PRIOR to the candidate's close.
+    for i in range(max(2,len(prior)-115),len(prior)-2):
+        sample=prior[i-2:i]+prior[i+1:i+3]
+        if not len(sample)==4:
+            continue
+        low=prior[i]["low"]
+        high=prior[i]["high"]
+        if low<=min(b["low"] for b in sample):
+            idxs.append(("demand_or_retest_support",low,i))
+        if high>=max(b["high"] for b in sample):
+            idxs.append(("supply_or_prior_breakout",high,i))
+    # Need one level that ALREADY EXISTS, inside a 0.6-ATR VWAP area.
+    return [(label,level,i) for label,level,i in idxs
+            if abs(level-reference)<=max(.6*atr,reference*.00005)]
 
-def _atr(bars, period=14):
-    tr=[max(b["high"]-b["low"], abs(b["high"]-a["close"]),
-            abs(b["low"]-a["close"])) for a,b in zip(bars[-period-1:-1],bars[-period:])]
-    return sum(tr)/len(tr) if tr else 0.0
-
-def _stoch(bars, period):
-    out=[]
-    for i in range(len(bars)):
-        sample=bars[max(0,i-period+1):i+1]
-        hi=max(b["high"] for b in sample)
-        lo=min(b["low"] for b in sample)
-        out.append(50.0 if hi==lo else 100*(bars[i]["close"]-lo)/(hi-lo))
-    return out
-
-def _vwap(bars):
-    day=bars[-1]["time"]//86400000
-    selected=[b for b in bars if b["time"]//86400000==day]
-    volume=sum(b["volume"] for b in selected)
-    return (sum((b["high"]+b["low"]+b["close"])/3*b["volume"] for b in selected)/volume
-            if volume>0 else None)
-
-def _sar(bars, step=.02, maximum=.2):
-    if len(bars)<4:
+def _strong_five_minute_break(minute_bars,end_ms,vwap,side):
+    """Disallow a strong completed 5m cross in the opposite direction."""
+    close_5=end_ms//300_000*300_000
+    if close_5<=0:
+        return False
+    subset=[x for x in minute_bars
+            if close_5-300_000<=x["time"]<close_5]
+    if len(subset)!=5 or any(b["time"]!=close_5-300_000+60_000*i
+                            for i,b in enumerate(subset)):
+        # Without a reliable 5m confirmation, do not infer rejection.
         return None
-    bullish=bars[1]["close"]>=bars[0]["close"]
-    point=bars[0]["low"] if bullish else bars[0]["high"]
-    extreme=bars[0]["high"] if bullish else bars[0]["low"]
-    acceleration=step
-    for i in range(1,len(bars)):
-        forecast=point+acceleration*(extreme-point)
-        if bullish:
-            point=min(forecast,bars[i-1]["low"],bars[i-2]["low"] if i>1 else bars[i-1]["low"])
-            if bars[i]["low"]<point:
-                bullish=False;point=extreme;extreme=bars[i]["low"];acceleration=step
-            elif bars[i]["high"]>extreme:
-                extreme=bars[i]["high"];acceleration=min(maximum,acceleration+step)
+    o=subset[0]["open"]
+    c=subset[-1]["close"]
+    lo=min(b["low"] for b in subset)
+    hi=max(b["high"] for b in subset)
+    body=abs(c-o)/max(1e-9,hi-lo)
+    if side=="BUY":
+        return o>vwap and c<vwap and body>=.65
+    return o<vwap and c>vwap and body>=.65
+
+def scan_strategies(bars_2m, minute_bars=None, extra_data=None):
+    """One strategy evaluated once per *completed* 2m candle, never a trade."""
+    coverage={"registered":1,"executable_with_current_data":1 if minute_bars else 0,
+              "waiting_for_verified_data":0 if minute_bars else 1,
+              "strategy":NAME,
+              "method_note":"ONE VWAP+EMA8/21 strategy; two confirmed setups, not separate strategies"}
+    info={"coverage":coverage,"candidates":[],"signal_count":0,
+          "evaluations":[],"method":"strict_utc_session_vwap_ema8_21"}
+    def reject(code,**extra):
+        info["evaluations"]=[{"strategy_id":STRATEGY_ID,"status":"NO_SIGNAL",
+                              "reason":code,**extra}]
+        return info
+    if len(bars_2m)<MIN_2M_BARS:
+        return reject("insufficient_2m_closed_candles")
+    if not minute_bars:
+        return reject("missing_session_1m_candles")
+    t=[b["time"] for b in bars_2m]
+    if any(not isinstance(x,(int,float)) or not math.isfinite(x) for x in t) or any(
+            x-y!=TWO_MIN_MS for y,x in zip(t[-MIN_2M_BARS:-1],t[-MIN_2M_BARS+1:])):
+        return reject("missing_or_nonchronological_recent_2m_candles")
+    end=t[-1]+TWO_MIN_MS
+    vmap,problem=_vwap_history(bars_2m,minute_bars)
+    if vmap is None:
+        return reject(problem)
+    session_bars=[b for b in bars_2m if b["time"]+TWO_MIN_MS in vmap]
+    if len(session_bars)<25:
+        return reject("session_too_young_for_trend")
+    c=[b["close"] for b in bars_2m]
+    ema8=_ema(c,8)
+    ema21=_ema(c,21)
+    if not ema21 or ema21[-6] is None:
+        return reject("insufficient_ema_warmup")
+    latest=bars_2m[-1]
+    prior=bars_2m[:-1]
+    vwap=vmap[end]
+    volatility=_atr(bars_2m)
+    if volatility<=0:
+        return reject("zero_atr")
+    close=latest["close"]
+    bullish=ema8[-1]>ema21[-1]>vwap and close>vwap and close>ema8[-1]
+    bearish=ema8[-1]<ema21[-1]<vwap and close<vwap and close<ema8[-1]
+    if bullish==bearish:
+        return reject("emas_not_cleanly_stacked_or_price_wrong_vwap_side",
+                      ema8=round(ema8[-1],4),ema21=round(ema21[-1],4),
+                      vwap=round(vwap,4))
+    side="BUY" if bullish else "SELL"
+    direction=1 if bullish else -1
+
+    # Eight-point checklist (items 6–8 are finalized using executed size,
+    # stop and AFTER-FEE 2R target in strategy_lab).
+    enough_ema_slope=direction*(ema21[-1]-ema21[-6])>=.09*volatility
+    recent=bars_2m[-24:]
+    vwap_recent=[vmap.get(b["time"]+TWO_MIN_MS) for b in recent]
+    if any(v is None for v in vwap_recent):
+        return reject("insufficient_recent_session_vwap_context")
+    side_closes=sum(direction*(b["close"]-v)>0
+                    for b,v in zip(recent,vwap_recent))
+    crosses=sum((a["close"]-x)*(b["close"]-y)<0
+                for a,b,x,y in zip(recent[:-1],recent[1:],vwap_recent[:-1],vwap_recent[1:]))
+    trend=enough_ema_slope and side_closes>=18 and crosses<=2
+    if not trend:
+        return reject("no_clear_trend_or_choppy_vwap",
+                      ema_slope_ok=enough_ema_slope,side_closes=side_closes,
+                      vwap_crosses=crosses)
+    levels=_confirmed_levels(prior,side,vwap,volatility)
+    if not levels:
+        return reject("no_independent_historical_level_near_vwap")
+    # Prefer an anchored prior breakout/supply level over just nearby support.
+    level_name,level,_=sorted(levels,key=lambda x:abs(x[1]-vwap))[0]
+    width=max(1e-9,latest["high"]-latest["low"])
+    body=abs(latest["close"]-latest["open"])/width
+    wick=((min(latest["open"],latest["close"])-latest["low"])/width if bullish
+          else (latest["high"]-max(latest["open"],latest["close"]))/width)
+    response=(direction*(latest["close"]-latest["open"])>0 and
+              (body>=.40 or wick>=REJECTION_WICK_MIN))
+    if not response:
+        return reject("confirmation_candle_has_no_directional_rejection")
+    bad5=_strong_five_minute_break(minute_bars,end,vwap,side)
+    if bad5 is None:
+        return reject("missing_verified_five_minute_confirmation")
+    if bad5:
+        return reject("strong_five_minute_close_through_vwap")
+
+    near_ema21=any((b["low"]<=ema21[-k-1] if bullish
+                    else b["high"]>=ema21[-k-1])
+                   for k,b in enumerate(reversed(bars_2m[-4:-1]),start=0))
+    pullback=any((b["low"]<=vmap.get(b["time"]+TWO_MIN_MS,float("-inf"))+.12*volatility
+                  if bullish else
+                  b["high"]>=vmap.get(b["time"]+TWO_MIN_MS,float("inf"))-.12*volatility)
+                 for b in bars_2m[-4:-1])
+    breakout_reclaim=(direction*(latest["close"]-ema8[-1])>0 and
+                      direction*(bars_2m[-2]["close"]-ema8[-2])<=0 and
+                      direction*(latest["close"]-bars_2m[-2]["high" if bullish else "low"])>0)
+    setup=None
+    if pullback and near_ema21 and breakout_reclaim:
+        setup="PULLBACK_VWAP_RECLAIM"
+
+    if not setup and len(session_bars)>=FIRST_TOUCH_AWAY_2M+1:
+        # The last 180 COMPLETE bars must have remained on ONE side of
+        # THEIR OWN (moving) VWAP. Current candle is first touch.
+        preceding=session_bars[-(FIRST_TOUCH_AWAY_2M+1):-1]
+        away=all((b["low"]>vmap[b["time"]+TWO_MIN_MS] if bullish
+                  else b["high"]<vmap[b["time"]+TWO_MIN_MS])
+                 for b in preceding)
+        touch=latest["low"]<=vwap if bullish else latest["high"]>=vwap
+        strong_wick=wick>=REJECTION_WICK_MIN
+        if away and touch and strong_wick:
+            setup="FIRST_VWAP_TOUCH_REJECTION"
+    if not setup:
+        return reject("no_confirmed_pullback_or_first_touch",
+                      has_vwap_pullback=pullback,ema21_pullback=near_ema21,
+                      reclaimed_ema8=breakout_reclaim)
+
+    # A stop below/above the observed confirming candle; never an imagined
+    # earlier pivot. Buffer prevents using the wick itself as the stop.
+    stop=(latest["low"]-.07*volatility if bullish
+          else latest["high"]+.07*volatility)
+    if direction*(close-stop)<=0:
+        return reject("invalid_stop_geometry")
+    distance=abs(close-stop)
+    # Existing, CONFIRMED contrary pivot overhead can invalidate a proposed
+    # reward of 1.5R. Ignore pivot behind the entry; never invent clear space.
+    barrier_values=[]
+    for i in range(max(2,len(prior)-80),len(prior)-2):
+        neighbors=prior[i-2:i]+prior[i+1:i+3]
+        if bullish and prior[i]["high"]>=max(x["high"] for x in neighbors):
+            level_x=prior[i]["high"]
+        elif bearish and prior[i]["low"]<=min(x["low"] for x in neighbors):
+            level_x=prior[i]["low"]
         else:
-            point=max(forecast,bars[i-1]["high"],bars[i-2]["high"] if i>1 else bars[i-1]["high"])
-            if bars[i]["high"]>point:
-                bullish=True;point=extreme;extreme=bars[i]["high"];acceleration=step
-            elif bars[i]["low"]<extreme:
-                extreme=bars[i]["low"];acceleration=min(maximum,acceleration+step)
-    return "BUY" if bullish else "SELL",point
-
-def _confirmed_swings(bars, side, lookback=24):
-    """2-bars-right confirmed pivots; today's signal is never a pivot."""
-    found=[]
-    low=side=="BUY"
-    limit=len(bars)-3
-    for i in range(max(2,len(bars)-lookback),limit):
-        x=bars[i]["low"] if low else bars[i]["high"]
-        near=bars[i-2:i]+bars[i+1:i+3]
-        if (all(x<=b["low"] for b in near) if low else
-                all(x>=b["high"] for b in near)):
-            found.append(i)
-    return found[-2:]
-
-def _session_bounds(bars, zone, hour, minute, opening=16):
-    local=dt.datetime.fromtimestamp(bars[-1]["time"]/1000,dt.timezone.utc).astimezone(ZoneInfo(zone))
-    start=local.replace(hour=hour,minute=minute,second=0,microsecond=0)
-    elapsed=(local-start).total_seconds()/60
-    if elapsed<opening or elapsed>240:
-        return None
-    window=[b for b in bars if 0 <= (dt.datetime.fromtimestamp(
-        b["time"]/1000,dt.timezone.utc).astimezone(ZoneInfo(zone))-start).total_seconds()/60 < opening]
-    if len(window)<opening//2:
-        return None
-    return max(x["high"] for x in window),min(x["low"] for x in window)
-
-def _cross(previous,current,level,up=True):
-    return previous<=level<current if up else previous>=level>current
-
-def _signal(spec,bars):
-    """Return (side, level, evidence), or None; no fills, weights or prediction."""
-    c=[b["close"] for b in bars]
-    p,before=c[-1],c[-2]
-    cur,prev=bars[-1],bars[-2]
-    rule=spec.rule
-    prm=spec.params
-    look=int(prm.get("lookback",14))
-    fast=int(prm.get("fast",9))
-    slow=int(prm.get("slow",21))
-    band=float(prm.get("band",2.0))
-    threshold=float(prm.get("threshold",30))
-    high=max(b["high"] for b in bars[-look-1:-1])
-    low=min(b["low"] for b in bars[-look-1:-1])
-    hi20=max(b["high"] for b in bars[-21:-1])
-    lo20=min(b["low"] for b in bars[-21:-1])
-    direction="BUY" if p>before else "SELL" if p<before else None
-    if not direction:
-        return None
-    efast=_ema(c,fast)
-    eslow=_ema(c,slow)
-    atr=_atr(bars)
-    if atr<=0:
-        return None
-    vol_avg=sum(b["volume"] for b in bars[-11:-1])/10
-    relvol=cur["volume"]/vol_avg if vol_avg>0 else 0
-    width=max(1e-8,cur["high"]-cur["low"])
-    body=abs(cur["close"]-cur["open"])/width
-    vwap=_vwap(bars)
-    rsi=_rsi(c,int(prm.get("rsi_period",9)))
-    stochastic=_stoch(bars,look)
-    evidence=None
-    side=None
-    level=p
-
-    if rule=="ema_cross":
-        if _cross(efast[-2]-eslow[-2],efast[-1]-eslow[-1],0,True) and direction=="BUY":
-            side="BUY";level=efast[-1]
-        elif _cross(efast[-2]-eslow[-2],efast[-1]-eslow[-1],0,False) and direction=="SELL":
-            side="SELL";level=efast[-1]
-    elif rule=="ema_pullback":
-        if efast[-1]>eslow[-1] and cur["low"]<=efast[-1] and direction=="BUY" and p>efast[-1]:
-            side="BUY";level=efast[-1]
-        elif efast[-1]<eslow[-1] and cur["high"]>=efast[-1] and direction=="SELL" and p<efast[-1]:
-            side="SELL";level=efast[-1]
-    elif rule=="vwap_trend" and vwap:
-        if eslow[-1]<efast[-1] and before<=vwap<p and direction=="BUY":side="BUY";level=vwap
-        elif eslow[-1]>efast[-1] and before>=vwap>p and direction=="SELL":side="SELL";level=vwap
-    elif rule=="structure":
-        left,right=bars[-8:-5],bars[-5:-2]
-        if max(x["high"] for x in right)>max(x["high"] for x in left) and min(x["low"] for x in right)>min(x["low"] for x in left) and direction=="BUY":
-            side="BUY";level=high
-        elif max(x["high"] for x in right)<max(x["high"] for x in left) and min(x["low"] for x in right)<min(x["low"] for x in left) and direction=="SELL":
-            side="SELL";level=low
-    elif rule=="macd_cross":
-        difference=[a-b for a,b in zip(efast,eslow)]
-        signal=_ema(difference,9)
-        if _cross(difference[-2]-signal[-2],difference[-1]-signal[-1],0,True) and direction=="BUY":side="BUY"
-        elif _cross(difference[-2]-signal[-2],difference[-1]-signal[-1],0,False) and direction=="SELL":side="SELL"
-    elif rule=="psar":
-        now=_sar(bars);old=_sar(bars[:-1])
-        if now and old and now[0]!=old[0] and now[0]==direction:
-            side=direction;level=now[1]
-    elif rule=="range_break":
-        minimum=float(prm.get("volume_min",0.65))
-        if relvol>=minimum and p>high and before<=high and direction=="BUY":side="BUY";level=high
-        elif relvol>=minimum and p<low and before>=low and direction=="SELL":side="SELL";level=low
-    elif rule=="bb_squeeze":
-        def width_of(samples):
-            avg=statistics.mean(samples)
-            std=statistics.pstdev(samples)
-            return std/max(abs(avg),1e-9)
-        narrow=width_of(c[-look-1:-1])<statistics.median(
-            [width_of(c[i-look:i]) for i in range(max(look,len(c)-look-18),len(c)-1)])
-        if narrow and relvol>=0.85 and body>=.4:
-            if p>high and direction=="BUY":side="BUY";level=high
-            elif p<low and direction=="SELL":side="SELL";level=low
-    elif rule=="inside":
-        mother,inner=bars[-3],bars[-2]
-        if inner["high"]<mother["high"] and inner["low"]>mother["low"]:
-            if p>mother["high"] and direction=="BUY":side="BUY";level=mother["high"]
-            elif p<mother["low"] and direction=="SELL":side="SELL";level=mother["low"]
-    elif rule=="flag":
-        trend_start=c[-11]
-        compress=bars[-5:-1]
-        if max(b["high"] for b in compress)-min(b["low"] for b in compress)<atr*2.5:
-            if p>max(b["high"] for b in compress) and direction=="BUY" and before>trend_start+atr:side="BUY"
-            elif p<min(b["low"] for b in compress) and direction=="SELL" and before<trend_start-atr:side="SELL"
-    elif rule=="retest":
-        edge_high=max(b["high"] for b in bars[-look-2:-2])
-        edge_low=min(b["low"] for b in bars[-look-2:-2])
-        tolerance=float(prm.get("tolerance_atr",.25))*atr
-        if prev["close"]>edge_high and cur["low"]<=edge_high+tolerance and p>edge_high and direction=="BUY":
-            side="BUY";level=edge_high
-        elif prev["close"]<edge_low and cur["high"]>=edge_low-tolerance and p<edge_low and direction=="SELL":
-            side="SELL";level=edge_low
-    elif rule in ("range_bounce","pivot_bounce"):
-        if rule=="pivot_bounce":
-            day=cur["time"]//86400000
-            prior=[b for b in bars if b["time"]//86400000==day-1]
-            if not prior:return None
-            middle=(max(x["high"] for x in prior)+min(x["low"] for x in prior)+prior[-1]["close"])/3
-            high=low=middle
-        if cur["low"]<=low+.18*atr and direction=="BUY" and (cur["close"]-cur["low"])/width>=.65:
-            side="BUY";level=low
-        elif cur["high"]>=high-.18*atr and direction=="SELL" and (cur["high"]-cur["close"])/width>=.65:
-            side="SELL";level=high
-    elif rule=="vwap_fade" and vwap:
-        if before<vwap-.65*atr and p>before and direction=="BUY" and cur["low"]<before:side="BUY";level=vwap
-        elif before>vwap+.65*atr and p<before and direction=="SELL" and cur["high"]>before:side="SELL";level=vwap
-    elif rule in ("bb_fade","keltner"):
-        avg=statistics.mean(c[-look-1:-1])
-        dist=(band*statistics.pstdev(c[-look-1:-1]) if rule=="bb_fade" else band*atr)
-        upper,lower=avg+dist,avg-dist
-        if rule=="bb_fade":
-            if prev["low"]<lower and p>before and direction=="BUY" and cur["close"]>cur["open"]:side="BUY";level=lower
-            elif prev["high"]>upper and p<before and direction=="SELL" and cur["close"]<cur["open"]:side="SELL";level=upper
-        else:
-            if before<=upper<p and direction=="BUY" and relvol>=.9:side="BUY";level=upper
-            elif before>=lower>p and direction=="SELL" and relvol>=.9:side="SELL";level=lower
-    elif rule=="rsi_turn" and len(rsi)>2:
-        cut=float(prm.get("threshold",30))
-        if rsi[-2]<cut<=rsi[-1] and direction=="BUY":side="BUY"
-        elif rsi[-2]>100-cut>=rsi[-1] and direction=="SELL":side="SELL"
-    elif rule=="stoch_turn":
-        cut=threshold if "threshold" in prm else 20
-        if stochastic[-2]<cut<=stochastic[-1] and direction=="BUY":side="BUY"
-        elif stochastic[-2]>100-cut>=stochastic[-1] and direction=="SELL":side="SELL"
-    elif rule in ("rsi_div","stoch_div"):
-        lows=_confirmed_swings(bars,"BUY")
-        highs=_confirmed_swings(bars,"SELL")
-        indicator=_rsi(c,9) if rule=="rsi_div" else _stoch(bars,14)
-        if len(lows)==2 and bars[lows[-1]]["low"]<bars[lows[-2]]["low"] and indicator[lows[-1]]>indicator[lows[-2]] and direction=="BUY":
-            side="BUY";level=bars[lows[-1]]["low"]
-        elif len(highs)==2 and bars[highs[-1]]["high"]>bars[highs[-2]]["high"] and indicator[highs[-1]]<indicator[highs[-2]] and direction=="SELL":
-            side="SELL";level=bars[highs[-1]]["high"]
-    elif rule in ("failed_break","sweep"):
-        if cur["low"]<lo20 and p>lo20 and direction=="BUY" and (p-cur["low"])/width>.6:side="BUY";level=lo20
-        elif cur["high"]>hi20 and p<hi20 and direction=="SELL" and (cur["high"]-p)/width>.6:side="SELL";level=hi20
-    elif rule=="exhaustion":
-        vol_min=float(prm.get("volume_min",1.3))
-        if relvol>=vol_min and cur["low"]<=low and direction=="BUY" and (min(p,cur["open"])-cur["low"])/width>=.3:side="BUY";level=low
-        elif relvol>=vol_min and cur["high"]>=high and direction=="SELL" and (cur["high"]-max(p,cur["open"]))/width>=.3:side="SELL";level=high
-    elif rule=="double":
-        lows=_confirmed_swings(bars,"BUY")
-        highs=_confirmed_swings(bars,"SELL")
-        if len(lows)==2 and abs(bars[lows[0]]["low"]-bars[lows[1]]["low"])<atr*.4 and direction=="BUY" and p>before:
-            side="BUY";level=bars[lows[-1]]["low"]
-        elif len(highs)==2 and abs(bars[highs[0]]["high"]-bars[highs[1]]["high"])<atr*.4 and direction=="SELL" and p<before:
-            side="SELL";level=bars[highs[-1]]["high"]
-    elif rule in ("session_orb","london_orb","newyork_orb"):
-        zone,hour,minute=("Europe/London",8,0) if rule=="london_orb" else (
-            ("America/New_York",9,30) if rule=="newyork_orb" else ("UTC",0,0))
-        session=_session_bounds(bars,zone,hour,minute)
-        if session:
-            upper,lower=session
-            if before<=upper<p and direction=="BUY":side="BUY";level=upper
-            elif before>=lower>p and direction=="SELL":side="SELL";level=lower
-    elif rule=="asia_sweep":
-        local=dt.datetime.fromtimestamp(cur["time"]/1000,dt.timezone.utc)
-        recent=[b for b in bars if b["time"]//86400000==cur["time"]//86400000 and
-                dt.datetime.fromtimestamp(b["time"]/1000,dt.timezone.utc).hour<6]
-        if local.hour>=6 and len(recent)>=60:
-            upper=max(b["high"] for b in recent)
-            lower=min(b["low"] for b in recent)
-            if cur["low"]<lower and p>lower and direction=="BUY":side="BUY";level=lower
-            elif cur["high"]>upper and p<upper and direction=="SELL":side="SELL";level=upper
-    elif rule=="cci_turn":
-        typical=[(x["high"]+x["low"]+x["close"])/3 for x in bars[-look-2:]]
-        def cci(sequence):
-            subset=sequence[-look:]
-            avg=statistics.mean(subset)
-            mean_dev=statistics.mean(abs(x-avg) for x in subset)
-            return (subset[-1]-avg)/(.015*mean_dev) if mean_dev>0 else 0.0
-        prev_cci=cci(typical[:-1]);now_cci=cci(typical)
-        if prev_cci<-threshold<=now_cci and direction=="BUY":side="BUY"
-        elif prev_cci>threshold>=now_cci and direction=="SELL":side="SELL"
-    elif rule=="williams_turn":
-        cut=float(prm.get("threshold",20))
-        def will(b):
-            h=max(x["high"] for x in b[-look:])
-            lo=min(x["low"] for x in b[-look:])
-            return -50 if h==lo else -100*(h-b[-1]["close"])/(h-lo)
-        previous,now=will(bars[:-1]),will(bars)
-        if previous<-100+cut<=now and direction=="BUY":side="BUY"
-        elif previous>-cut>=now and direction=="SELL":side="SELL"
-    elif rule=="micro_momentum":
-        # Deliberately frequent experimental entry: follow the actual latest
-        # completed directional candle, optionally requiring 2/3/4 same-side
-        # bars. No fabricated volatility, volume or promised profitability.
-        sample=bars[-max(1,look):]
-        aligned=all(x["close"]>x["open"] for x in sample) if direction=="BUY" else all(
-            x["close"]<x["open"] for x in sample)
-        if (aligned and body>=float(prm.get("min_body",0.10)) and relvol>0):
-            side=direction
-            level=before
-    elif rule=="obv_confirm":
-        delta=[(x["volume"] if x["close"]>y["close"] else
-                -x["volume"] if x["close"]<y["close"] else 0)
-               for y,x in zip(bars[:-1],bars[1:])]
-        window=delta[-look:]
-        if relvol>=float(prm.get("volume_min",0.8)):
-            if sum(window)>0 and p>high and direction=="BUY":side="BUY";level=high
-            elif sum(window)<0 and p<low and direction=="SELL":side="SELL";level=low
-    if side is None:return None
-    if side!=direction:return None
-    # Favor stronger closed-candle displacement and participation; not a
-    # predicted probability or optimized ranking of expected returns.
-    score=round(min(1.0, .30+.38*body+.14*min(2,relvol)/2+.18*min(1,abs(p-before)/atr)),4)
-    return side,round(float(level),6),score
-
-def scan_strategies(bars, extra_data=None):
-    """Evaluate all specs; emit supported signals and 100 auditable statuses."""
-    ready=coverage_summary(extra_data)
-    if len(bars)<MIN_CANDLES:
-        return {"coverage":ready,"candidates":[],"evaluations":[
-            {"strategy_id":s.id,"status":"INSUFFICIENT_CLOSED_HISTORY"}
-            for s in CATALOG],"signal_count":0}
-    times=[x.get("time") for x in bars]
-    if not all(isinstance(t,(int,float)) and math.isfinite(t) for t in times) or any(a>=b for a,b in zip(times,times[1:])):
-        raise ValueError("Invalid/nonchronological candle timestamps")
-    mark=float(bars[-1]["close"])
-    if not math.isfinite(mark) or mark<=0 or any(
-        not all(isinstance(b.get(k),(float,int)) and math.isfinite(b[k])
-                for k in ("high","low","open","close","volume")) for b in bars[-80:]):
-        raise ValueError("Invalid price/volume observations")
-    available={"ohlcv"}|set(extra_data or ())
-    candidates=[];results=[]
-    prior=bars[-11:-1]
-    avg=sum(x["volume"] for x in prior)/len(prior)
-    relvol=bars[-1]["volume"]/avg if avg>0 else 0.0
-    for s in CATALOG:
-        if s.required_data not in available:
-            results.append({"strategy_id":s.id,"status":"DATA_UNAVAILABLE","requires":s.required_data})
             continue
-        if s.required_data!="ohlcv":
-            # The existing engine does not parse or validate specialized raw
-            # feeds, so do not let an availability flag invent execution data.
-            results.append({"strategy_id":s.id,"status":"ADAPTER_NOT_IMPLEMENTED","requires":s.required_data})
-            continue
-        try:
-            decision=_signal(s,bars)
-        except (ArithmeticError,TypeError,ValueError,statistics.StatisticsError):
-            results.append({"strategy_id":s.id,"status":"INVALID_INDICATOR_INPUT"})
-            continue
-        if not decision:
-            results.append({"strategy_id":s.id,"status":"NO_SIGNAL"})
-            continue
-        side,level,score=decision
-        invalid=(min(x["low"] for x in bars[-7:]) if side=="BUY"
-                 else max(x["high"] for x in bars[-7:]))
-        if not (invalid<mark if side=="BUY" else invalid>mark):
-            results.append({"strategy_id":s.id,"status":"INVALID_STOP_GEOMETRY"})
-            continue
-        candidate={
-            "strategy_id":s.id,"strategy_name":s.name,
-            "strategy_family":s.family,"pattern":"catalog_"+s.rule,
-            "side":side,"time":bars[-1]["time"],"price":round(mark,6),
-            "reference_level":level,"invalidation_level":round(invalid,6),
-            "relative_volume":round(relvol,3),"score":score,
-            "status":"EXPERIMENTAL_UNVALIDATED",
-            "evidence":"Closed OHLCV rule: "+s.rule+"; parameter set "+str(dict(s.params))[:90],
-        }
-        candidates.append(candidate)
-        results.append({"strategy_id":s.id,"status":"SIGNAL","side":side,"score":score})
-    # Screening all 100 does not imply all 100 simultaneously get positions;
-    # the available portfolio slots/risk engine enforce their own constraints.
-    candidates.sort(key=lambda x:(-x["score"],x["strategy_id"]))
-    return {"coverage":ready,"candidates":candidates[:MAX_CANDIDATES],
-            "signal_count":len(candidates),"evaluations":results,
-            "executable_candidates":len(candidates[:MAX_CANDIDATES]),
-            "method":"As-of closed 2m OHLCV; unvalidated experimental variant scans"}
+        if direction*(level_x-close)>0:
+            barrier_values.append(direction*(level_x-close))
+    if barrier_values and min(barrier_values)<1.5*distance:
+        return reject("confirmed_opposing_supply_demand_too_close")
+
+    item={"strategy_id":STRATEGY_ID,"strategy_name":NAME,
+          "strategy_family":"vwap_ema_trend",
+          "pattern":setup,"setup":setup,
+          "setup_event":STRATEGY_ID+":"+setup+":"+side+":"+str(latest["time"]),
+          "side":side,"time":latest["time"],"price":round(close,7),
+          "reference_level":round(level,7),
+          "vwap":round(vwap,7),"ema8":round(ema8[-1],7),"ema21":round(ema21[-1],7),
+          "atr":round(volatility,7),
+          "invalidation_level":round(stop,7),
+          "confirmation_candle_time":latest["time"],
+          "stop_basis":"far_side_of_completed_confirmation_candle_plus_atr_buffer",
+          "context_level_type":level_name,"vwap_crosses_24":crosses,
+          "location":"historical_confirmed_pivot_near_session_vwap",
+          "score":1.0,"status":"UNVALIDATED_PAPER_SETUP",
+          "checklist":{"trend":True,"correct_vwap_side":True,
+                       "ema8_ema21_stack":True,"vwap_and_historical_level":True,
+                       "confirmation":True,"structural_stop":True,
+                       "net_reward_risk_2":None,"sized_risk_1pct":None},
+          "evidence":"Closed 2m "+setup+" with complete UTC session VWAP, stacked EMA8/21, historical pivot and confirmation candle"}
+    info["candidates"]=[item]
+    info["signal_count"]=1
+    info["evaluations"]=[{"strategy_id":STRATEGY_ID,"status":"SIGNAL",
+                           "side":side,"setup":setup,"time":latest["time"]}]
+    return info
