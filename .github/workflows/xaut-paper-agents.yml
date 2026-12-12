@@ -1,4 +1,4 @@
-name: XAUTUSDT Rules-Only Paper Strategy Runner
+name: XAUTUSDT VWAP EMA8-21 Paper Strategy Runner
 
 on:
   schedule:
@@ -10,6 +10,8 @@ on:
     paths:
       - '.github/workflows/xaut-paper-agents.yml'
       - 'paper-trading/run.py'
+      - 'paper-trading/strategy_scanner.py'
+      - 'paper-trading/strategy_lab.py'
       - 'paper-trading/research_learning.py'
       - 'paper-trading/exit_signals.py'
       - 'paper-trading/paper_probe.py'
@@ -59,7 +61,7 @@ jobs:
           echo "Trigger: ${{ github.event_name }}"
           echo "Commit: ${{ github.sha }}"
           echo "Scheduled event: ${{ github.event.schedule || 'none' }}"
-      - name: Run deterministic 100-strategy scanner and virtual paper execution (NO AI)
+      - name: Run ONLY VWAP + EMA8/21 paper strategy (NO AI)
         env:
           PAPER_TRIGGER_EVENT: ${{ github.event_name }}
           PAPER_AI_MODE: 'off'

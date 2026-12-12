@@ -57,34 +57,26 @@ footer{padding-top:12px;font-size:12px;color:#8fa2bb;line-height:1.6}
  <section class="stats" aria-label="Market indicators">
   <div class="stat"><small>Last price (USDT)</small><strong id="price">—</strong></div>
   <div class="stat"><small>2m price change</small><strong id="change">—</strong></div>
-  <div class="stat"><small>EMA 9</small><strong id="ema9">—</strong></div>
+  <div class="stat"><small>EMA 8</small><strong id="ema8">—</strong></div>
   <div class="stat"><small>EMA 21</small><strong id="ema21">—</strong></div>
   <div class="stat"><small>Daily VWAP (UTC)</small><strong id="vwap">—</strong></div>
  </section>
  <div id="error" class="error" role="alert"></div>
  <div class="toolbar"><div class="legend">
-   <span style="--dot:#f0bb5e">EMA 9</span><span style="--dot:#79b3ff">EMA 21</span><span style="--dot:#bc91ed">VWAP</span><span style="--dot:#3bcfa7">Volume</span><span style="--dot:#53d9ad">Lab LONG</span><span style="--dot:#ffa76f">Lab SHORT</span><span style="--dot:#b494f2">Lab EXIT</span>
+   <span style="--dot:#f0bb5e">EMA 8</span><span style="--dot:#79b3ff">EMA 21</span><span style="--dot:#bc91ed">VWAP</span><span style="--dot:#3bcfa7">Volume</span><span style="--dot:#53d9ad">Lab LONG</span><span style="--dot:#ffa76f">Lab SHORT</span><span style="--dot:#b494f2">Lab EXIT</span>
   </div><button id="fit" type="button">Fit chart</button><span id="updated">Waiting for candles…</span></div>
- <section id="browser-scanner" aria-label="Browser live two-minute market scanner" class="browser-scanner">
-  <div class="scanner-head"><div><strong>2-minute live JavaScript scanner</strong><small>Runs in this browser · No API key · No AI trading orders</small></div><span id="scan-status">Waiting for closed candles…</span></div>
-  <div class="scanner-values"><span id="scan-candle">Last analyzed: —</span><span id="scan-summary">Looking for a completed 2m candle…</span></div>
-  <div class="scanner-timeframes" id="scan-frames"></div>
-  <div id="scan-alerts" class="scan-alerts" role="status" aria-live="polite"></div>
-  <p class="scan-disclaimer">The browser scanner is separate from the automated GitHub rules-only trading engine. Neither uses paid AI models; the GitHub paper engine keeps running when the browser is closed.</p>
- </section>
- <section id="agent-live-flow" aria-label="Rules-only strategy scanner execution status" aria-live="polite">Connecting to paper strategy engine…</section>
+ <section id="agent-live-flow" aria-label="VWAP EMA8 EMA21 strategy scanner status" aria-live="polite">Connecting to VWAP strategy engine…</section>
  <div class="toolbar" id="trade-marker-status" role="status" aria-live="polite">Loading paper trades onto chart...</div>
  <div class="toolbar lab-overlay-toolbar"><label for="lab-position-select">Show risk/reward zones for</label>
  <select id="lab-position-select" aria-label="Choose experimental strategy trade to show entry stop and target"><option value="auto">Automatically select an active LAB trade</option><option value="none">Hide experimental trade zones</option></select>
  <span id="lab-overlay-status" role="status">Loading open virtual positions…</span></div>
  <section class="chart-wrap" aria-label="Interactive XAUTUSDT candlestick chart with recorded paper trades and selected entry stop target risk-reward zones"><div id="chart"></div><div id="paper-position-overlay" class="paper-position-overlay" aria-label="Primary open paper position"></div><div id="paper-hedge-overlay" class="paper-position-overlay secondary" aria-label="Independent opposite-side paper position"></div>
  <div id="paper-lab-overlay" class="paper-position-overlay lab" aria-label="Selected experimental strategy paper trial entry stop and target risk reward zones"></div></section>
- <section id="agents-dashboard" aria-label="Rules-only simulated strategy lab and original paper account">Loading strategy trade results…</section>
- <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is derived from Gate Futures quote turnover and the corresponding trade price; values are approximate. The VWAP resets at 00:00 UTC. The browser JavaScript scanner does not place trades and runs only while this browser page is active. The automated GitHub rules-only lab manages independent virtual trades and does not call Azure AI agents. Data and indicator values are informational, not trade recommendations. Gate Futures is the preferred market feed; Binance Futures is the fallback. The chart indicates connection failures and stale quotes.</footer>
+ <section id="agents-dashboard" aria-label="VWAP EMA 8 21 paper strategy results">Loading VWAP strategy results…</section>
+ <footer>2-minute candles start at even UTC minutes (00, 02, 04…). The current candle updates continuously and is not final until both 1-minute candles close. Volume is derived from Gate Futures quote turnover and the corresponding trade price; values are approximate. The VWAP resets at 00:00 UTC. The backend uses only full-session UTC VWAP and EMA8/EMA21 with confirmed pullback or first-touch signals, and runs without AI agents. This chart uses public venue candles; trades are simulated only. Individual setup triggers are not guaranteed profitable. Data and indicator values are informational, not trade recommendations. Gate Futures is the preferred market feed; Binance Futures is the fallback. The chart indicates connection failures and stale quotes.</footer>
 </main>
 <script type="module">
 import { createChart, CrosshairMode } from 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/+esm';
-import {analyzeClosedMinutes} from './paper-trading/browser-scanner.js?v=1';
 import {createPaperPositionOverlay} from './paper-trading/position-overlay.js?v=1';
 import {buildTradeMarkers,getLabOverlayState} from './paper-trading/trade-markers.mjs?v=3';
 
@@ -141,7 +133,7 @@ window.__xautRenderTradeMarkers=(account)=>{
   '. Multiple strategies on the same candle appear as one marker with a count.';
 };
 const makeLine=(color,width=2)=>chart.addLineSeries({color,lineWidth:width,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false});
-const ema9Line=makeLine('#f0bb5e'),ema21Line=makeLine('#79b3ff'),vwapLine=makeLine('#bc91ed');
+const ema8Line=makeLine('#f0bb5e'),ema21Line=makeLine('#79b3ff'),vwapLine=makeLine('#bc91ed');
 const volume=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',priceLineVisible:false,lastValueVisible:false});
 volume.priceScale().applyOptions({scaleMargins:{top:.82,bottom:0}});
 const positionOverlay=createPaperPositionOverlay({chart,candles,mount:el('paper-position-overlay')});
@@ -183,9 +175,9 @@ function updateLabTradeSelection(account){
      ' · Entry '+fmt(source.position.entry)+' · STOP '+fmt(source.position.stop)+
      ' · TARGET '+fmt(source.position.target)+
      (source.position.planned_net_rr===2
-       ? ' · planned 1:2 net R:R · max '+String(source.position.max_hold_minutes)+'m'
+       ? ' · 50% partial at 1.5R / 50% runner at 2.5R · combined 2R if both hit'
        : ' · legacy target policy')+
-     ' · experimental $100 virtual trade'
+     ' · VWAP/EMA 1% risk-capped virtual trade'
    : choices.length ? 'Experimental zones hidden · '+choices.length+' active virtual trades'
      : 'No active experimental trade to display; past trade arrows remain';
 }
@@ -210,7 +202,7 @@ function upsertMinute(m){
  if(!m||m.time<=0)return;
  state.minutes.set(m.time,m);
  // Keep recent history bounded while retaining enough bars for stable EMAs.
- if(state.minutes.size>1500){const sorted=[...state.minutes.keys()].sort((a,b)=>a-b);for(const key of sorted.slice(0,sorted.length-1200))state.minutes.delete(key);}
+ if(state.minutes.size>2100){const sorted=[...state.minutes.keys()].sort((a,b)=>a-b);for(const key of sorted.slice(0,sorted.length-1900))state.minutes.delete(key);}
 }
 function aggregate(){
  const sorted=[...state.minutes.values()].sort((a,b)=>a.time-b.time);
@@ -236,83 +228,18 @@ function emaSeries(rows,period){
  return out;
 }
 function vwapSeries(rows){
- const out=[];let day=-1,pv=0,vol=0;
+ const out=[];let day=-1,pv=0,vol=0,sessionComplete=false,priorTime=null;
  for(const x of rows){
   const d=Math.floor(x.time/86400);
-  if(d!==day){day=d;pv=0;vol=0;}
+  if(d!==day){day=d;pv=0;vol=0;sessionComplete=(x.time%86400===0);priorTime=null;}
+  if(priorTime!==null&&x.time-priorTime!==120)sessionComplete=false;
+  priorTime=x.time;
+  if(!sessionComplete)continue; // Never display a partial UTC-session VWAP.
   const typical=(x.high+x.low+x.close)/3;
   pv+=typical*x.volume;vol+=x.volume;
   if(vol>0)out.push({time:x.time,value:pv/vol});
  }
  return out;
-}
-let scanLastCandle=null;
-let scanLastSource=null;
-let scanResult=null;
-const scanLog=[];
-function scanRender(result){
- const st=el('scan-status'),sum=el('scan-summary'),candle=el('scan-candle');
- st.textContent=result.status==='ok'?'● Browser scanner active':result.status.replaceAll('_',' ');
- st.style.color=result.status==='ok'?'#62dcb7':'#ffb5a4';
- candle.textContent='Last analyzed: '+(result.closedAt?timeFormatter.format(new Date(result.closedAt))+' Vancouver':'not enough complete candles');
- const signals=result.signals||[];
- sum.textContent=result.status!=='ok'?'Scanner paused until verified complete candles are available':
-  signals.length?signals.length+' screened setup(s) on the latest closed candle':
-  'No new entry setup confirmed on the last closed candle';
- const frames=el('scan-frames');frames.replaceChildren();
- for(const tf of ['2m','3m','5m','15m','30m']){
-  const d=result.frames?.[tf]||{};
-  const item=document.createElement('div');item.className='scan-frame';
-  const title=document.createElement('strong');title.textContent=tf;item.append(title);
-  const reading=document.createElement('small');
-  reading.textContent=d.status==='ok'?('RSI '+d.rsi+' · K '+d.k+' / D '+d.d):
-    (d.status||'unavailable').replaceAll('_',' ');
-  item.append(reading);frames.append(item);
- }
- const dest=el('scan-alerts');dest.replaceChildren();
- if(signals.length){
-  for(const item of signals){
-   const card=document.createElement('div');card.className='scan-signal '+(item.side==='BUY'?'scan-buy':'scan-sell');
-   const title=document.createElement('strong');title.textContent=item.side+' candidate · '+item.name;card.append(title);
-   const detail=document.createElement('small');detail.textContent=item.why+' · Reference '+fmt(item.level)+' · Invalidation '+fmt(item.invalidation);card.append(detail);
-   dest.append(card);
-  }
- }else{
-  const no=document.createElement('div');no.className='scan-empty';
-  no.textContent='Waiting for a new qualifying close. No trade is executed by this scanner.';
-  dest.append(no);
- }
- const history=scanLog.slice(-5).reverse();
- if(history.length){
-  const hist=document.createElement('details');const label=document.createElement('summary');
-  label.textContent='Previous browser-screened signals ('+history.length+')';hist.append(label);
-  for(const x of history){
-   const p=document.createElement('p');p.textContent=new Date(x.at).toISOString().slice(0,16).replace('T',' ')+' UTC · '+x.side+' · '+x.name;hist.append(p);
-  }
-  dest.append(hist);
- }
-}
-function scanClosedCandle(){
- if(state.stopped)return;
- // Only use the verified active exchange's 1m data, never mix venues.
- const result=analyzeClosedMinutes([...state.minutes.values()],Date.now(),state.provider);
- if(result.status!=='ok'){
-  // Surface stale or insufficient feeds, never issue an alert from stale prices.
-  if(scanResult?.status!==result.status){scanResult=result;scanRender(result);}
-  return;
- }
- if(result.closedCandle===scanLastCandle && state.provider===scanLastSource)return;
- const boot=scanLastCandle===null||scanLastSource!==state.provider;
- scanLastCandle=result.closedCandle;scanLastSource=state.provider;
- scanResult=result;
- if(!boot){
-  for(const signal of result.signals){
-   scanLog.push({...signal,at:result.closedAt,venue:state.provider});
-  }
-  if(scanLog.length>40)scanLog.splice(0,scanLog.length-40);
- }
- scanRender(result);
- // The first result after loading is historical context, not a new live alert.
 }
 function draw(){
  const rows=aggregate();if(!rows.length)return;
@@ -321,8 +248,8 @@ function draw(){
  // Reload markers after EACH candle/history refresh, not only state polling.
  window.__xautRenderTradeMarkers();
  volume.setData(rows.map(x=>({time:x.time,value:x.volume,color:x.close>=x.open?'#1d826c80':'#a9445680'})));
- const e9=emaSeries(rows,9),e21=emaSeries(rows,21),vw=vwapSeries(rows);
- ema9Line.setData(e9);ema21Line.setData(e21);vwapLine.setData(vw);
+ const e8=emaSeries(rows,8),e21=emaSeries(rows,21),vw=vwapSeries(rows);
+ ema8Line.setData(e8);ema21Line.setData(e21);vwapLine.setData(vw);
  const latest=rows.at(-1),prior=rows.at(-2);
  const quote={price:latest.close,provider:state.provider,
    receivedAt:state.lastDataAt,candleTime:latest.time};
@@ -335,11 +262,11 @@ function draw(){
  const pc=prior?(latest.close/prior.close-1)*100:null;
  el('change').textContent=pc===null?'—':(pc>=0?'+':'')+fmt(pc)+'%';
  el('change').className=pc===null?'':pc>=0?'pos':'neg';
- el('ema9').textContent=e9.length?fmt(e9.at(-1).value):'—';
+ el('ema8').textContent=e8.length?fmt(e8.at(-1).value):'—';
  el('ema21').textContent=e21.length?fmt(e21.at(-1).value):'—';
  el('vwap').textContent=vw.length?fmt(vw.at(-1).value):'—';
  el('updated').textContent='Latest candle: '+timeFormatter.format(new Date(latest.time*1000))+' (Vancouver)';
- scanClosedCandle();
+
 }
 function status(s){el('status').textContent=s;}
 function error(msg){el('error').textContent=msg;el('error').style.display='block';}
@@ -386,7 +313,7 @@ async function syncHistory(initial=false){
  syncing=true;
  try{
   if(initial)status('Loading '+FEEDS[state.provider].name+' history…');
-  const bars=await getHistory(state.provider,initial?500:120);
+  const bars=await getHistory(state.provider,initial?(state.provider==='gate'?1800:1500):120);
   for(const bar of bars)upsertMinute(bar);
   state.historyLoaded=true;
   noteData();
@@ -462,7 +389,6 @@ async function start(){
   console.warn('Primary Gate Futures REST failed',gateError);
   // Do not blend contracts from different venues within the same chart.
   state.provider='binance';state.minutes.clear();state.historyLoaded=false;
-  scanLastCandle=null;scanLastSource=null;scanLog.length=0;
   try{await syncHistory(true);}
   catch(binanceError){
    // Binance is often geo-blocked. A Gate WebSocket may still be available
@@ -481,7 +407,7 @@ async function start(){
  },20000);
  state.health=setInterval(()=>{
   if(state.stopped)return;
-  scanClosedCandle();
+ 
   if(feedMessageAge()>75){
    status('⚠ Price feed stale · reconnecting');
    error('Last successful market update was '+(Number.isFinite(feedMessageAge())?feedMessageAge()+' seconds ago':'never')+'. Live prices are not available; do not use this as a current quote.');
@@ -493,7 +419,7 @@ start();
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&!state.stopped){
   syncHistory().catch(()=>{});
-  scanClosedCandle();
+ 
  }
 });
 window.addEventListener('pagehide',()=>{
@@ -503,6 +429,6 @@ window.addEventListener('pagehide',()=>{
   delete window.__xautRenderTradeMarkers;
 });
 </script>
-<script type="module" src="./paper-trading/agents-panel.js?v=22"></script>
+<script type="module" src="./paper-trading/agents-panel.js?v=23"></script>
 </body>
 </html>

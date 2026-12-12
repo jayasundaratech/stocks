@@ -29,13 +29,13 @@ def _bar(time, opened, high, low, closed, volume):
     return b
 
 def binance():
-    query = urllib.parse.urlencode({"symbol": "XAUTUSDT", "interval": "1m", "limit": 500})
+    query = urllib.parse.urlencode({"symbol": "XAUTUSDT", "interval": "1m", "limit": 1500})
     rows = fetch_json("https://fapi.binance.com/fapi/v1/klines?" + query)
     return [_bar(r[0], r[1], r[2], r[3], r[4], r[5]) for r in rows]
 
 def bybit():
     # Source exact XAUTUSDT linear perpetual when listed; invalid symbol fails validation.
-    query = urllib.parse.urlencode({"category": "linear", "symbol": "XAUTUSDT", "interval": "1", "limit": "500"})
+    query = urllib.parse.urlencode({"category": "linear", "symbol": "XAUTUSDT", "interval": "1", "limit": "1000"})
     payload = fetch_json("https://api.bybit.com/v5/market/kline?" + query)
     if str(payload.get("retCode")) != "0":
         raise ValueError("Bybit did not confirm XAUTUSDT linear candles")
@@ -45,7 +45,7 @@ def bybit():
 def gate_futures():
     # Gate USDⓈ perpetual candles: "sum" = quote-currency turnover, not
     # contracts volume. Approximate base volume for relative-volume studies.
-    query = urllib.parse.urlencode({"contract": "XAUT_USDT", "interval": "1m", "limit": "500"})
+    query = urllib.parse.urlencode({"contract": "XAUT_USDT", "interval": "1m", "limit": "1800"})
     rows = fetch_json("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?" + query)
     return [_bar(int(r["t"]) * 1000, r["o"], r["h"], r["l"], r["c"],
                  float(r.get("sum", 0)) / float(r["c"])) for r in rows]
@@ -59,8 +59,10 @@ def gate():
                  r[6] if len(r) > 6 else 0) for r in rows]
 
 PROVIDERS = [
-    ("bybit", "linear_perpetual", bybit),
+    # The single VWAP strategy needs the *whole UTC session* and 6–9.5h
+    # of untouched candles. Gate futures returns up to 2000 1m candles.
     ("gate_futures", "linear_perpetual", gate_futures),
+    ("bybit", "linear_perpetual", bybit),
     ("binance", "linear_perpetual", binance),
     ("gate", "spot_proxy", gate),
 ]
