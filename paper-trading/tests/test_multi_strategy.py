@@ -26,6 +26,7 @@ def price_history(count=380,setup="first_touch"):
             high+=.15  # Independently confirmed prior breakout pivot near VWAP.
         if i==count-2 and setup=="pullback":
             close-=1.4
+            high=max(op,close)+.03  # Reclaim can clear this confirmed candle high.
             low=3509.3  # Previous VWAP retest; confirmed level used at i=190.
         if i==count-1:
             if setup=="first_touch":
