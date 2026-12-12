@@ -59,5 +59,8 @@ assert(panel.includes("Original $1,000 paper account (separate from strategy exp
 assert(panel.includes("line(stats,'Original account net P&L'"));
 assert(html.includes("window.__xautUpdateLabPnl(quote)"));
 assert(html.includes("window.__xautLastChartQuote=quote"));
-assert(html.includes("agents-panel.js?v=23"));
-console.log('P&L separated, fee-aware and dynamically priced with verified quotes: PASS');
+assert(html.includes("agents-panel.js?v=24"));
+assert(panel.includes('Separate P&L table'));
+assert(panel.includes('Gold structure scalp'));
+assert(panel.includes("['VWAP + 8/21 EMA',trialLab]"));
+console.log('Two independent strategy P&L ledgers, fee-aware and same-venue live marks: PASS');
