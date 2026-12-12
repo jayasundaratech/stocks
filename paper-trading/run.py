@@ -881,7 +881,7 @@ def main():
         # drawdown, AI daily budget, and the primary $1k trading ledger.
         # This is a separate virtual paper ledger, NOT real market fills.
         two = make_two_minute(minutes)
-        catalog_scan = scan_strategies(two)
+        catalog_scan = scan_strategies(two, minute_bars=minutes)
         now_ms = int(utcnow().timestamp()*1000)
         experiment = update_strategy_lab(
             s, catalog_scan, two, minutes, mark, now_ms, provenance)
