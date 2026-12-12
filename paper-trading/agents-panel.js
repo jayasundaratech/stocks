@@ -73,7 +73,7 @@ function renderFlow(s){
  if(s.execution_mode==='rules_only_lab'){
    const heading=element('div','flow-header');
    const left=element('div','');
-   left.append(element('strong','','AI agents OFF · automated rules-only strategy engine'));
+   left.append(element('strong','','AI agents OFF · VWAP + EMA8/21 strategy only'));
    left.append(element('small','flow-subtitle',
      'No Analyst, Market Finder, Technical Reader or AI Trader calls. Trades are simulated by indicator rules on verified completed candles.'));
    heading.append(left);
@@ -83,7 +83,7 @@ function renderFlow(s){
    const summary=element('div','flow-result');
    summary.append(element('strong','flow-summary',
      'Latest deterministic cycle: '+String(report.status||'not yet evaluated')+
-     ' · '+Number(coverage.registered||0)+' strategies registered'+
+     ' · '+Number(coverage.registered||0)+' active strategy'+
      ' · '+Number(report.signals||0)+' candidate signals'+
      ' · '+Number(report.new||0)+' new virtual entries'+
      ' · '+Number(report.closed||0)+' virtual exits'));
@@ -182,7 +182,7 @@ function render(s, sourceLabel='GitHub API'){
   renderFlow(s);
   root.replaceChildren();
   const head=element('div','agent-heading');
-  head.append(element('h2','', s.execution_mode==='rules_only_lab' ? '100-Strategy Rules-Based Paper Trading Room' : 'Four-AI-Agent Paper Trading Room'));
+  head.append(element('h2','', s.execution_mode==='rules_only_lab' ? 'VWAP + EMA 8/21 Paper Trading Room' : 'Four-AI-Agent Paper Trading Room'));
   const controls=element('div','agent-controls');
   controls.append(element('span','agent-status','State: '+(s.status||'unknown')));
   const refreshButton=element('button','agent-refresh','Refresh state');
@@ -207,8 +207,10 @@ function render(s, sourceLabel='GitHub API'){
   const strategyCatalog=s.strategy_catalog_scan;
   if(trialLab||strategyCatalog){
     const pane=element('section','agent-panel');
-    pane.append(element('h3','','100-strategy high-frequency PAPER lab'));
-    if(strategyCatalog)pane.append(element('p','agent-meta','Registered '+strategyCatalog.coverage.registered+' | OHLCV-ready '+strategyCatalog.coverage.executable_with_current_data+' | Need specialist feeds '+strategyCatalog.coverage.waiting_for_verified_data+' | Latest candidate signals '+strategyCatalog.signal_count));
+    pane.append(element('h3','','VWAP + EMA 8/21 · Single-strategy PAPER lab'));
+    if(strategyCatalog)pane.append(element('p','agent-meta','Active strategies '+strategyCatalog.coverage.registered+
+      ' | Context: session VWAP + EMA8/EMA21 + confirmed price level'+
+      ' | Last 2m entry signal '+strategyCatalog.signal_count));
     if(trialLab){
       const pnlCards=element('div','agent-stats');
       const appendMetric=(labelText,id)=>{
@@ -243,7 +245,7 @@ function render(s, sourceLabel='GitHub API'){
         'OPEN '+String(trade.strategy_id||'')+' '+String(trade.name||'')+
         ' '+String(trade.side||'')+' at '+fmt(trade.entry,3)+
         ' | STOP '+fmt(trade.stop,3)+' | TARGET '+fmt(trade.target,3)+
-        (trade.planned_net_rr===2?' | planned after-cost 1:2 R:R · max '+String(trade.max_hold_minutes)+'m':' | legacy rules')+
+        (trade.planned_net_rr===2?' | 50% at 1.5R, 50% at 2.5R · max '+String(trade.max_hold_minutes)+'m safety':' | historical policy')+
         ' | '+new Date(trade.opened_at_ms).toISOString().slice(0,16)+' UTC'));
       const closed=(trialLab.recent_closed||[]).slice(-16).reverse();
       for(const trade of closed)recent.append(element('p','agent-meta',
@@ -253,11 +255,23 @@ function render(s, sourceLabel='GitHub API'){
         ' | '+new Date(trade.closed_at_ms).toISOString().slice(0,16)+' UTC'));
       if(open.length||closed.length)pane.append(recent);
     }
+    const audit=trialLab?.last_scan||{};
     pane.append(element('p','agent-meta',
-      'New paper trials: fixed stop + 1:2 after-cost reward target; 60-minute maximum hold.'+
-      ' A planned 2R target is NOT a guaranteed 2R result: stops, gaps or timeouts can close earlier.'+
-      ' This independent $100-per-variant research ledger does not change the original $1,000 account.'+
-      ' Correlated parameter variants are separate experiments, not independent market opportunities.'));
+      'Only VWAP + EMA8/21 can open trades. Setups: confirmed VWAP pullback/reclaim or first rejection after ≥6 hours away.'+
+      ' One position maximum. 1% risk cap, 5× leverage cap, 50% partial at net 1.5R and 50% runner at net 2.5R.'+
+      ' Remaining stop moves to modeled fee-neutral breakeven after partial; 4h safety timeout.'+
+      ' Virtual fills and performance are not exchange orders.'));
+    if(audit.rejections?.length)pane.append(element('p','agent-meta',
+      'Latest entry rejected: '+audit.rejections.join(', ').replaceAll('_',' ')));
+    const evaluation=(strategyCatalog?.evaluations||[])[0];
+    if(evaluation?.reason)pane.append(element('p','agent-meta',
+      'Latest checklist result: '+String(evaluation.reason).replaceAll('_',' ')));
+    if((s.retired_strategy_labs||[]).length){
+      const archived=s.retired_strategy_labs;
+      pane.append(element('p','agent-meta',
+        'Previous strategy experiment archived ('+archived.length+' snapshot).'+
+        ' Former strategies no longer execute. Their losses and audit history are preserved separately and excluded from the VWAP strategy P&L.'));
+    }
     root.append(pane);
     refreshLabPnl();
   }
@@ -273,6 +287,37 @@ function render(s, sourceLabel='GitHub API'){
     box.append(element('p','agent-meta','Feed last candle: '+(Number.isFinite(src.timestamp)?new Date(src.timestamp).toISOString():'unknown')+' · Corroborated by another feed: '+(src.price_cross_checked?'Yes':'No')+'.'));
     if(marketType==='spot_proxy')box.append(element('p','agent-error','Spot data is research-only; leveraged paper entries are disabled until an exact XAUTUSDT perpetual feed is available.'));
     root.append(box);
+  }
+  if(s.execution_mode==='rules_only_lab'){
+    const report=element('section','agent-panel');
+    report.append(element('h3','','VWAP + EMA8/21 · Entry checklist'));
+    const candidate=(s.strategy_catalog_scan?.top_candidates||[])[0];
+    const last=(s.strategy_catalog_scan?.evaluations||[])[0];
+    const scan=s.strategy_lab?.last_scan||{};
+    if(candidate){
+      report.append(element('p','',candidate.side+' · '+String(candidate.setup||candidate.pattern||'CONFIRMED')+
+        ' · VWAP '+fmt(candidate.vwap)+' · EMA8 '+fmt(candidate.ema8)+' · EMA21 '+fmt(candidate.ema21)+
+        ' · independent level '+fmt(candidate.reference_level)));
+      const checks=candidate.checklist||{};
+      report.append(element('p','agent-meta',
+        'Six technical checks: '+Object.entries(checks).filter(([key,value])=>value===true)
+          .map(([key])=>key.replaceAll('_',' ')).join(', ')+
+        '. Final risk/position-size and net reward checks occur only before a virtual entry.'));
+    }else report.append(element('p','',last?.reason?
+       'No trade · '+last.reason.replaceAll('_',' '):
+       'Waiting for a verified full-session VWAP / 8–21 EMA setup.'));
+    report.append(element('p','agent-meta',
+       'Cycle status '+String(scan.status||'pending')+
+       ' · New entries '+Number(scan.new||0)+
+       ' · Exits '+Number(scan.closed||0)+
+       ' · Old strategy closures at migration '+Number(scan.retired_legacy_open_trades||0)+
+       ' · Last backend '+String(s.last_run||'never')));
+    root.append(report);
+    const lastRun=Date.parse(s.last_run||'');
+    if(!Number.isFinite(lastRun)||Date.now()-lastRun>15*60000)
+      root.append(element('p','agent-error','Saved paper-state is stale. Do not interpret positions or P&L as confirmed current fills.'));
+    if(s.error)root.append(element('p','agent-error','Trading engine error: '+String(s.error)));
+    return;
   }
   const scanner=s.last_scanner_decision;
   if(scanner){
