@@ -28,6 +28,7 @@ from agentic_entry import validate_agent_entry
 from agent_learning import summarize_learning
 from strategy_scanner import scan_strategies
 from strategy_lab import update_strategy_lab
+from structure_scalp import update as update_structure_scalp
 from history_review import analyze_history
 
 STATE = pathlib.Path(os.environ.get("PAPER_STATE_PATH", "paper-trading/state.json"))
@@ -885,6 +886,8 @@ def main():
         now_ms = int(utcnow().timestamp()*1000)
         experiment = update_strategy_lab(
             s, catalog_scan, two, minutes, mark, now_ms, provenance)
+        # Independent 1h/15m price-action strategy, separate from VWAP ledger.
+        update_structure_scalp(s, minutes, mark, now_ms, provenance)
         s["strategy_catalog_scan"] = {
             "at": now,"candle":two[-1]["time"],
             "coverage":catalog_scan["coverage"],
