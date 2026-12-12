@@ -1,295 +1,358 @@
-"""High-frequency EXPERIMENTAL PAPER STRATEGY LAB.
+"""ONE active strategy: VWAP + EMA8/EMA21 verified paper simulator.
 
-This separate research ledger records one simulated trial per qualifying
-strategy and candle, allowing many parallel variants. It deliberately does
-NOT use the risk-limited $1000 account, and its wins/losses never silently
-affect main-account equity. Every entry and exit is simulated at a completed
-candle/one-minute print with taker fees and fixed modeled slippage. This is
-not actual exchange execution and OHLCV cannot reconstruct bid-ask fills.
+Retires the old 100-rule experiment on the first healthy futures cycle:
+settles its open virtual trades using subsequently observed 1m candles, marks
+any remaining trials closed at the latest VERIFIED 1m close (simulated costs),
+archives the old ledger unchanged except for these explicit closures, and
+starts a clean VWAP-only ledger. No realized old losses are erased or passed
+off as the new strategy's performance. NEVER submits exchange orders.
 """
 import datetime as dt
 import math
 
-LAB_NOTIONAL_USDT = 100.0
-ENTRY_FEE = .0004
-EXIT_FEE = .0004
-SLIPPAGE = .0002
-MAX_HOLD_MINUTES = 60  # Experimental 1:2 net-RR target needs more room than 12 minutes.
-LEGACY_HOLD_MINUTES = 12  # Respect original policy when processing already-open trials.
-NET_REWARD_RISK_TARGET = 2.0
-MAX_CLOSED_EVENTS = 140
-MAX_EVENT_LOG = 35
-MAX_STRATEGIES = 100
-PREVIOUS_TRIAL_VERSION = "100_strategy_ohlcv_paper_v1"
-TRIAL_VERSION = "100_strategy_ohlcv_paper_v2_net_2r"
+STRATEGY_ID="VWAP_8_21"
+VERSION="vwap_ema8_21_only_v1"
+OLD_VERSIONS=("100_strategy_ohlcv_paper_v1",
+              "100_strategy_ohlcv_paper_v2_net_2r")
+CAPITAL_USDT=1000.
+RISK_PER_TRADE=.01
+DAILY_LOSS_LIMIT=.03
+MAX_LEVERAGE=5.
+ENTRY_FEE=.0004
+EXIT_FEE=.0004
+SLIPPAGE=.0002
+MAX_HOLD_MINUTES=240   # Safety limit only; no forced 12m/60m scalp exit.
+REENTRY_COOLDOWN_MS=4*60_000
+MAX_CLOSED_EVENTS=140
+MAX_EVENT_LOG=45
 
+def _finite(x):
+    return isinstance(x,(float,int)) and not isinstance(x,bool) and math.isfinite(x)
 
-def _valid(x):
-    return isinstance(x, (float,int)) and not isinstance(x,bool) and math.isfinite(x)
-
-
-def _net_exit_per_unit(side, entry, exit_mark):
-    """Modeled net P&L per XAUT at a hypothetical stop/target after both fees.
-
-    The input entry price already includes adverse entry slippage.
-    The hypothetical exit mark does NOT include adverse exit slippage.
-    """
-    if side not in ("BUY", "SELL") or not all(
-            _valid(x) and x > 0 for x in (entry, exit_mark)):
+def _net_exit_per_unit(side,entry,exit_mark):
+    """Net per XAUT if closed at observed/hypothetical mark, both fees and slippage."""
+    if side not in ("BUY","SELL") or not all(_finite(x) and x>0 for x in (entry,exit_mark)):
         return None
     direction=1 if side=="BUY" else -1
     fill=exit_mark*(1-direction*SLIPPAGE)
     return direction*(fill-entry)-ENTRY_FEE*entry-EXIT_FEE*fill
 
-
-def _target_for_net_rr(side, entry, stop, multiple=NET_REWARD_RISK_TARGET):
-    """Calculate a 2R target using ACTUAL assumed entry and exit fees/slippage.
-
-    For a BUY: net = exit_mark*(1-slip)*(1-fee) - entry*(1+fee).
-    For a SELL: net = entry*(1-fee) - exit_mark*(1+slip)*(1+fee).
-    A market may NEVER reach the target; target ratio is not win probability.
-    """
-    if side not in ("BUY", "SELL") or not all(
-            _valid(x) and x > 0 for x in (entry, stop, multiple)):
+def _mark_for_net_unit(side,entry,desired_net):
+    """Inverse fee/slippage model, including 0-net breakeven stop after partial."""
+    if side not in ("BUY","SELL") or not _finite(entry) or entry<=0 or not _finite(desired_net):
         return None
-    direction=1 if side=="BUY" else -1
-    if direction*(entry-stop)<=0:
-        return None
-    stop_net=_net_exit_per_unit(side,entry,stop)
-    if stop_net is None or stop_net>=0:
-        return None
-    desired_reward=multiple*(-stop_net)
     if side=="BUY":
-        level=(desired_reward+entry*(1+ENTRY_FEE))/((1-SLIPPAGE)*(1-EXIT_FEE))
-        target=math.ceil(level*1e8)/1e8
-    else:
-        level=(entry*(1-ENTRY_FEE)-desired_reward)/((1+SLIPPAGE)*(1+EXIT_FEE))
-        if level<=0:
-            return None
-        target=math.floor(level*1e8)/1e8
-    net=_net_exit_per_unit(side,entry,target)
-    if not _valid(target) or target<=0 or net is None or net < desired_reward-1e-7:
-        return None
-    if direction*(target-entry)<=0:
-        return None
-    return round(target,8)
-
-
-def _upgrade_open_trials(lab, now_ms):
-    """One-time, explicit forward-only migration for surviving legacy trials.
-
-    Do not reprice or rewrite previous exits; legacy bars are processed under
-    the old target/12-minute rule BEFORE this upgrade is applied.
-    """
-    changed=0
-    for trade in lab.get("open",{}).values():
-        if trade.get("policy_version")=="net_2r_hold_60m":
-            continue
-        target=_target_for_net_rr(trade.get("side"),trade.get("entry"),trade.get("stop"))
-        if target is None:
-            continue  # Keep the original protective exit instead of inventing one.
-        trade["original_target_before_upgrade"]=trade.get("target")
-        trade["original_max_hold_minutes"]=trade.get("max_hold_minutes",LEGACY_HOLD_MINUTES)
-        trade["target"]=target
-        trade["max_hold_minutes"]=MAX_HOLD_MINUTES
-        trade["planned_net_rr"]=NET_REWARD_RISK_TARGET
-        trade["policy_version"]="net_2r_hold_60m"
-        trade["policy_migrated_at_ms"]=now_ms
-        changed+=1
-    if changed:
-        lab["rr_migration"]={"at_ms":now_ms,"surviving_trades_retargeted":changed,
-                             "note":"forward_only; old fills unchanged; original levels retained"}
-    return changed
-
+        level=(desired_net+entry*(1+ENTRY_FEE))/((1-SLIPPAGE)*(1-EXIT_FEE))
+        return math.ceil(level*1e8)/1e8
+    level=(entry*(1-ENTRY_FEE)-desired_net)/((1+SLIPPAGE)*(1+EXIT_FEE))
+    return math.floor(level*1e8)/1e8 if level>0 else None
 
 def _initial():
     return {
-        "version":TRIAL_VERSION,"last_evaluated_candle":None,
-        "day":None,"day_opened":0,"day_closed":0,
-        "total_opened":0,"total_closed":0,"total_net_usdt":0.0,
-        "open":{},"recent_closed":[],"events":[],
-        "by_strategy":{},"last_scan":None,
-        "accounting":"independent_fixed_$100_notional_experiments_not_main_account_equity",
+        "version":VERSION,"strategy_id":STRATEGY_ID,"last_evaluated_candle":None,
+        "day":None,"day_opened":0,"day_closed":0,"day_start_equity":CAPITAL_USDT,
+        "total_opened":0,"total_closed":0,"total_net_usdt":0.,
+        "open":{},"recent_closed":[],"events":[],"by_strategy":{},"by_setup":{},
+        "last_scan":None,"last_exit_ms":None,"last_entry_setup_event":None,
+        "accounting":"isolated_1000_usdt_virtual_ledger_1pct_risk_5x_notional_cap",
+        "exit_policy":"50pct_at_net_1_5R_then_fee_neutral_breakeven; remaining_50pct_at_net_2_5R; combined_net_2R_if_both_hit",
     }
 
+def _score(lab,trade):
+    sid=trade["strategy_id"]
+    return lab.setdefault("by_strategy",{}).setdefault(sid,{
+        "name":trade.get("name",sid),"family":trade.get("family",""),
+        "opened":0,"closed":0,"wins":0,"losses_or_flat":0,"net_usdt":0.0})
 
-def _finish(lab, trade, when_ms, reference_price, reason):
+def _book_partial(lab,trade,mark,time_ms):
+    """Credit only the actual paper fill; never count an unfinished trade as win."""
+    net=_net_exit_per_unit(trade["side"],trade["entry"],mark)
+    if net is None:
+        return
+    q=trade["initial_quantity"]*.5
+    pnl=net*q
+    trade["quantity"]=round(max(0,trade["quantity"]-q),10)
+    trade["partial_realized_net_usdt"]=round(trade.get("partial_realized_net_usdt",0)+pnl,8)
+    trade["partial_exit_at_ms"]=time_ms
+    trade["partial_exit_price"]=round(mark*(1-(1 if trade["side"]=="BUY" else -1)*SLIPPAGE),7)
+    trade["partial_taken"]=True
+    neutral=_mark_for_net_unit(trade["side"],trade["entry"],0.)
+    if neutral:
+        # Protective level cannot move backwards, and remaining size's
+        # modeled close at breakeven must cover its own fee/slippage.
+        trade["stop"]=(max(trade["stop"],neutral) if trade["side"]=="BUY" else
+                       min(trade["stop"],neutral))
+    lab["total_net_usdt"]=round(lab["total_net_usdt"]+pnl,8)
+    lab.setdefault("events",[]).append({
+        "kind":"paper_partial","id":STRATEGY_ID,"side":trade["side"],
+        "at":time_ms,"net_usdt":round(pnl,6),
+        "quantity":q,"reason":"half_at_1_5R_stop_moved_to_fee_neutral"})
+    return pnl
+
+def _finish(lab,trade,when_ms,reference_price,reason):
     side=trade["side"]
-    sign=1 if side=="BUY" else -1
-    # An adverse exit price and both taker fees apply even if the trial loses.
-    exit_price=reference_price*(1-SLIPPAGE if sign>0 else 1+SLIPPAGE)
-    q=trade["quantity"]
-    pnl=sign*(exit_price-trade["entry"])*q - (
-        trade["entry"]*q*ENTRY_FEE+exit_price*q*EXIT_FEE)
+    net=_net_exit_per_unit(side,trade["entry"],reference_price)
+    if net is None:
+        raise ValueError("Invalid paper exit price")
+    final_pnl=net*trade["quantity"]
+    partial=trade.get("partial_realized_net_usdt",0.)
+    combined=final_pnl+partial
+    direction=1 if side=="BUY" else -1
+    exit_fill=reference_price*(1-direction*SLIPPAGE)
     record={
-        "strategy_id":trade["strategy_id"],"name":trade["name"],
-        "family":trade["family"],"side":side,
-        "opened_at_ms":trade["opened_at_ms"],"closed_at_ms":when_ms,
-        "entry":trade["entry"],"exit":round(exit_price,6),
-        "initial_stop":trade["stop"],"target":trade["target"],
+        "strategy_id":trade["strategy_id"],"name":trade.get("name",STRATEGY_ID),
+        "family":trade.get("family","vwap_ema_trend"),"side":side,
+        "setup":trade.get("setup"),"opened_at_ms":trade["opened_at_ms"],
+        "closed_at_ms":when_ms,"entry":trade["entry"],
+        "exit":round(exit_fill,7),"initial_stop":trade.get("initial_stop",trade["stop"]),
+        "target":trade["target"],"partial_target":trade.get("partial_target"),
+        "partial_realized_net_usdt":round(partial,7),
+        "original_quantity":trade.get("initial_quantity",trade["quantity"]),
+        "net_usdt":round(combined,7),"reason":reason,
         "planned_net_rr":trade.get("planned_net_rr"),
-        "policy_version":trade.get("policy_version","legacy_net_rr_unspecified"),
-        "max_hold_minutes":trade.get("max_hold_minutes",LEGACY_HOLD_MINUTES),
-        "net_usdt":round(pnl,6),"reason":reason,
-        "source_signal_candle":trade["signal_candle"],
-        "simulation":"assumed_signal_close_fill_plus_fees_and_slippage",
+        "policy_version":trade.get("policy_version",lab.get("version")),
+        "max_hold_minutes":trade.get("max_hold_minutes"),
+        "source_signal_candle":trade.get("signal_candle"),
+        "simulation":"virtual_market_close_with_modeled_0_04pct_taker_fee_and_0_02pct_slippage_per_side",
     }
-    lab["recent_closed"].append(record)
+    lab.setdefault("recent_closed",[]).append(record)
     lab["recent_closed"]=lab["recent_closed"][-MAX_CLOSED_EVENTS:]
     lab["total_closed"]+=1
     lab["day_closed"]+=1
-    lab["total_net_usdt"]=round(lab["total_net_usdt"]+pnl,6)
-    score=lab["by_strategy"].setdefault(trade["strategy_id"],{
-        "name":trade["name"],"family":trade["family"],
-        "opened":0,"closed":0,"wins":0,"losses_or_flat":0,
-        "net_usdt":0.0})
-    score["closed"]+=1
-    score["wins"]+=int(pnl>0)
-    score["losses_or_flat"]+=int(pnl<=0)
-    score["net_usdt"]=round(score["net_usdt"]+pnl,6)
+    # Partial was booked earlier. Final adds remaining leg ONLY.
+    lab["total_net_usdt"]=round(lab["total_net_usdt"]+final_pnl,8)
+    stats=_score(lab,trade)
+    stats["closed"]+=1
+    stats["wins"]+=int(combined>0)
+    stats["losses_or_flat"]+=int(combined<=0)
+    stats["net_usdt"]=round(stats["net_usdt"]+combined,8)
+    if trade.get("setup"):
+        one=lab.setdefault("by_setup",{}).setdefault(trade["setup"],{
+            "closed":0,"wins":0,"net_usdt":0.})
+        one["closed"]+=1;one["wins"]+=int(combined>0)
+        one["net_usdt"]=round(one["net_usdt"]+combined,8)
+    lab["last_exit_ms"]=when_ms
     return record
 
-
-def _close_open_trials(lab, minute_bars, now_ms):
-    """Use ONLY minute bars whose closes occurred after each entry."""
-    if not minute_bars:
-        return []
+def _legacy_settle_and_archive(state,old,minute_bars,now_ms):
+    """One-way retirement. Finalize past bars with OLD stop/target policies."""
+    legacy=old.get("open",{})
     finished=[]
-    for strategy_id,trade in list(lab["open"].items()):
+    for sid,trade in list(legacy.items()):
         for b in minute_bars:
-            time_ms=b["time"]+60000
-            if (time_ms<=trade["opened_at_ms"] or time_ms<=trade["last_checked_ms"]
-                    or time_ms>now_ms):
+            when=b["time"]+60_000
+            if when<=trade["opened_at_ms"] or when<=trade.get("last_checked_ms",0) or when>now_ms:
                 continue
-            trade["last_checked_ms"]=time_ms
-            long=trade["side"]=="BUY"
-            stop=trade["stop"]
-            target=trade["target"]
-            stop_hit=b["low"]<=stop if long else b["high"]>=stop
-            target_hit=b["high"]>=target if long else b["low"]<=target
+            trade["last_checked_ms"]=when
+            bull=trade["side"]=="BUY"
+            stop_hit=(b["low"]<=trade["stop"] if bull else b["high"]>=trade["stop"])
+            target_hit=(b["high"]>=trade["target"] if bull else b["low"]<=trade["target"])
             if stop_hit:
-                # A bar that touches both has ambiguous intra-bar ordering:
-                # conservatively book the stop, never a hindsight winner.
-                record=_finish(lab,trade,time_ms,stop,
-                               "ambiguous_stop_first" if target_hit else "stop")
+                record=_finish(old,trade,when,trade["stop"],
+                               "legacy_ambiguous_stop_first" if target_hit else "legacy_stop")
             elif target_hit:
-                record=_finish(lab,trade,time_ms,target,"target")
-            elif time_ms-trade["opened_at_ms"]>=int(
-                    trade.get("max_hold_minutes",LEGACY_HOLD_MINUTES))*60000:
-                record=_finish(lab,trade,time_ms,b["close"],"time_exit")
+                record=_finish(old,trade,when,trade["target"],"legacy_target")
+            elif when-trade["opened_at_ms"]>=trade.get("max_hold_minutes",12)*60_000:
+                record=_finish(old,trade,when,b["close"],"legacy_time_exit")
             else:
                 continue
             finished.append(record)
-            del lab["open"][strategy_id]
+            del legacy[sid]
+            break
+    # Explicitly close survivors ONLY at latest verified completed 1m
+    # price; no future or synthetic in-between candles.
+    mark_bar=minute_bars[-1]
+    exit_ms=mark_bar["time"]+60_000
+    for sid,trade in list(legacy.items()):
+        if exit_ms<=trade["opened_at_ms"]:
+            continue
+        finished.append(_finish(old,trade,exit_ms,mark_bar["close"],
+                                "retired_strategy_virtual_market_close"))
+        del legacy[sid]
+    if legacy:
+        raise RuntimeError("Cannot safely retire every old virtual position")
+    old["retired_at_ms"]=now_ms
+    old["retirement_reason"]="User replaced entire 100-strategy experiment with VWAP+EMA8/21 ONLY"
+    old["retirement_closures"]=len(finished)
+    state.setdefault("retired_strategy_labs",[]).append(old)
+    return len(finished)
+
+def _close_open_trials(lab,minute_bars,now_ms):
+    """Subsequent real closed one-minute bars, never intra-bar hindsight."""
+    finished=[]
+    for sid,trade in list(lab["open"].items()):
+        for b in minute_bars:
+            when=b["time"]+60_000
+            if when<=trade["opened_at_ms"] or when<=trade["last_checked_ms"] or when>now_ms:
+                continue
+            trade["last_checked_ms"]=when
+            bullish=trade["side"]=="BUY"
+            stop_hit=b["low"]<=trade["stop"] if bullish else b["high"]>=trade["stop"]
+            partial_hit=b["high"]>=trade["partial_target"] if bullish else b["low"]<=trade["partial_target"]
+            target_hit=b["high"]>=trade["target"] if bullish else b["low"]<=trade["target"]
+            if stop_hit:
+                record=_finish(lab,trade,when,trade["stop"],
+                              "ambiguous_stop_first" if partial_hit or target_hit else
+                              "breakeven_after_partial" if trade["partial_taken"] else "stop")
+            elif not trade["partial_taken"] and partial_hit:
+                # If 1m high/low touched both 1.5R and 2.5R, sequencing is
+                # unknown. Book only 1.5R partial and wait for NEXT minute.
+                _book_partial(lab,trade,trade["partial_target"],when)
+                continue
+            elif trade["partial_taken"] and target_hit:
+                record=_finish(lab,trade,when,trade["target"],"runner_target_2_5R")
+            elif when-trade["opened_at_ms"]>=trade.get("max_hold_minutes",MAX_HOLD_MINUTES)*60_000:
+                record=_finish(lab,trade,when,b["close"],"four_hour_safety_timeout")
+            else:
+                continue
+            finished.append(record)
+            del lab["open"][sid]
             break
     return finished
 
+def _size_entry(lab,signal,mark):
+    """All eight checklist gates; no size with invalid stop or poor net RR."""
+    required=("trend","correct_vwap_side","ema8_ema21_stack",
+              "vwap_and_historical_level","confirmation","structural_stop")
+    checklist=signal.get("checklist",{})
+    if not all(checklist.get(k) is True for k in required):
+        return None,"failed_eight_point_entry_checklist"
+    side=signal.get("side")
+    if side not in ("BUY","SELL"):
+        return None,"invalid_trade_side"
+    sign=1 if side=="BUY" else -1
+    entry=round(mark*(1+sign*SLIPPAGE),9)
+    stop=signal.get("invalidation_level")
+    if not _finite(stop) or stop<=0 or sign*(entry-stop)<=0:
+        return None,"invalid_confirmation_candle_stop"
+    stop_pct=abs(entry-stop)/entry
+    if stop_pct<.00035 or stop_pct>.012:
+        return None,"stop_too_tight_or_too_wide_for_paper"
+    per_unit=-_net_exit_per_unit(side,entry,stop)
+    if not _finite(per_unit) or per_unit<=0:
+        return None,"no_positive_after_cost_risk"
+    partial_target=_mark_for_net_unit(side,entry,1.5*per_unit)
+    final_target=_mark_for_net_unit(side,entry,2.5*per_unit)
+    if not all(_finite(x) and x>0 for x in (partial_target,final_target)):
+        return None,"unreachable_positive_2R_target"
+    if (sign*(partial_target-entry)<=0 or
+            sign*(final_target-partial_target)<=0):
+        return None,"incorrect_target_direction"
+    budget=max(0.,CAPITAL_USDT+lab["total_net_usdt"])*RISK_PER_TRADE
+    equity=max(0.,CAPITAL_USDT+lab["total_net_usdt"])
+    qty=min(budget/per_unit,(MAX_LEVERAGE*equity)/entry)
+    qty=math.floor(qty*1e8)/1e8
+    if qty<=0:
+        return None,"zero_position_size"
+    initial_risk=qty*per_unit
+    if initial_risk>budget+1e-6 or qty*entry>MAX_LEVERAGE*equity+1e-5:
+        return None,"paper_risk_or_leverage_cap"
+    checklist={**checklist,"net_reward_risk_2":True,"sized_risk_1pct":True}
+    return {
+        "strategy_id":STRATEGY_ID,"name":signal["strategy_name"],
+        "family":"vwap_ema_trend","side":side,"setup":signal["setup"],
+        "setup_event":signal["setup_event"],
+        "opened_at_ms":signal["time"]+120_000,
+        "last_checked_ms":signal["time"]+120_000,
+        "signal_candle":signal["time"],
+        "entry":entry,"initial_quantity":qty,"quantity":qty,
+        "stop":round(stop,8),"initial_stop":round(stop,8),
+        "target":final_target,"partial_target":partial_target,
+        "partial_taken":False,"partial_realized_net_usdt":0.,
+        "planned_net_rr":2.0,"partial_at_net_r":1.5,"runner_at_net_r":2.5,
+        "max_hold_minutes":MAX_HOLD_MINUTES,"policy_version":VERSION,
+        "notional_usdt":round(qty*entry,6),
+        "risk_budget_usdt":round(budget,6),
+        "planned_stop_risk_net_usdt":round(initial_risk,7),
+        "checklist":checklist,
+        "reference_level":signal["reference_level"],"vwap":signal["vwap"],
+        "ema8":signal["ema8"],"ema21":signal["ema21"],
+    },"ok"
 
-def update_strategy_lab(state, scan, bars_2m, minute_bars, mark, now_ms, provenance):
-    """One market cycle: settle old trials, then open every fresh signal.
-
-    This does not run through the main account's $1000 balance/daily-loss halt.
-    There is no 100/day cap, no backfilled fills and no mandatory AI HOLD vote.
-    """
+def update_strategy_lab(state,scan,bars_2m,minute_bars,mark,now_ms,provenance):
+    """Single authorized VWAP strategy; preserves old research in archive."""
+    if not bars_2m or not minute_bars or not _finite(mark) or mark<=0:
+        raise ValueError("Missing verified XAUTUSDT closed OHLCV")
     lab=state.setdefault("strategy_lab",_initial())
-    if lab.get("version") not in (TRIAL_VERSION,PREVIOUS_TRIAL_VERSION):
-        raise ValueError("Unsupported strategy lab schema; do not erase older trials")
-    if not bars_2m or not minute_bars or not _valid(mark) or mark<=0:
-        raise ValueError("Missing actual closed OHLCV prices for strategy lab")
     candle=bars_2m[-1]["time"]
-    closed_ms=candle+120000
-    if not 0<=now_ms-closed_ms<=180000:
-        lab["last_scan"]={"candle":candle,"status":"stale_signal_no_new_entries"}
+    closed_ms=candle+120_000
+    if not 0<=now_ms-closed_ms<=180_000:
+        lab["last_scan"]={"candle":candle,"status":"stale_candle_no_new_entries","new":0,"closed":0}
         return lab
-    utcday=dt.datetime.fromtimestamp(now_ms/1000,dt.timezone.utc).date().isoformat()
-    if lab["day"]!=utcday:
-        lab["day"],lab["day_opened"],lab["day_closed"]=utcday,0,0
-    # Do not simulate exchange-specific contracts from a spot proxy.
-    if (provenance.get("market_type") != "linear_perpetual" or
-            provenance.get("pair") != "XAUTUSDT"):
-        lab["last_scan"]={"candle":candle,"status":"no_verified_xaut_perpetual_feed"}
+    if (provenance.get("market_type")!="linear_perpetual" or
+            provenance.get("pair")!="XAUTUSDT"):
+        lab["last_scan"]={"candle":candle,"status":"wrong_futures_market","new":0,"closed":0}
         return lab
-    # First honor all already-observed one-minute candles using the previous
-    # position's actual stop/target/timeout. Only surviving positions may
-    # receive the new policy; historical trial results remain unchanged.
+    retired=0
+    if lab.get("version")!=VERSION:
+        if lab.get("version") not in OLD_VERSIONS:
+            raise ValueError("Unrecognized previous strategy lab: refusing to discard history")
+        retired=_legacy_settle_and_archive(state,lab,minute_bars,now_ms)
+        lab=state["strategy_lab"]=_initial()
+        lab["previous_100_strategy_lab_retired_at_ms"]=now_ms
+        lab["previous_100_strategy_positions_closed"]=retired
+    date=dt.datetime.fromtimestamp(now_ms/1000,dt.timezone.utc).date().isoformat()
+    if lab["day"]!=date:
+        lab["day"],lab["day_opened"],lab["day_closed"]=date,0,0
+        lab["day_start_equity"]=CAPITAL_USDT+lab["total_net_usdt"]
     finished=_close_open_trials(lab,minute_bars,now_ms)
-    migrated=_upgrade_open_trials(lab,now_ms)
-    if lab.get("version")==PREVIOUS_TRIAL_VERSION:
-        lab["upgraded_from_version"]=PREVIOUS_TRIAL_VERSION
-        lab["version"]=TRIAL_VERSION
     if lab["last_evaluated_candle"]==candle:
         lab["last_scan"]={"candle":candle,"status":"duplicate_not_opened",
-                          "closed":len(finished),"new":0}
+                          "new":0,"closed":len(finished),"active":len(lab["open"])}
         return lab
     lab["last_evaluated_candle"]=candle
-    if abs(mark/bars_2m[-1]["close"]-1)>0.001:
-        lab["last_scan"]={"candle":candle,"status":"mark_drift_over_0.1pct",
-                          "closed":len(finished),"new":0}
-        return lab
-    atr_window=bars_2m[-15:]
-    tr=[max(b["high"]-b["low"],abs(b["high"]-prior["close"]),
-            abs(b["low"]-prior["close"]))
-        for prior,b in zip(atr_window[:-1],atr_window[1:])]
-    atr=sum(tr)/len(tr) if tr else 0.0
-    # This is a known volatility/fee-bearing research convention, not a
-    # claim that tiny scalping targets will produce profit after costs.
-    distance=min(mark*0.004,max(mark*0.0012,atr*0.7))
-    # Profit target is INVERTED from the modeled after-fee stop loss,
-    # NOT a fixed ATR multiple. This creates net 2:1 planned reward/risk.
-    new=[]
-    for x in scan.get("candidates",[]):
-        if len(lab["open"])>=MAX_STRATEGIES:
-            break
-        sid=x["strategy_id"]
-        if sid in lab["open"] or x.get("time")!=candle:
-            continue
-        side=x.get("side")
-        if side not in ("BUY","SELL"):
-            continue
-        sign=1 if side=="BUY" else -1
-        entry=round(mark*(1+sign*SLIPPAGE),9)
-        stop=round(mark-sign*distance,8)
-        target=_target_for_net_rr(side,entry,stop)
-        if target is None:
-            continue
-        q=LAB_NOTIONAL_USDT/entry
-        lab["open"][sid]={
-            "strategy_id":sid,"name":x["strategy_name"],
-            "family":x["strategy_family"],"side":side,
-            "opened_at_ms":closed_ms,"last_checked_ms":closed_ms,
-            "signal_candle":candle,"entry":round(entry,9),
-            "quantity":round(q,10),"stop":stop,
-            "target":target,
-            "planned_net_rr":NET_REWARD_RISK_TARGET,
-            "max_hold_minutes":MAX_HOLD_MINUTES,
-            "policy_version":"net_2r_hold_60m",
-            "notional_usdt":LAB_NOTIONAL_USDT,
-            "signal_score":x.get("score"),
-        }
-        lab["total_opened"]+=1
-        lab["day_opened"]+=1
-        score=lab["by_strategy"].setdefault(sid,{
-            "name":x["strategy_name"],"family":x["strategy_family"],
-            "opened":0,"closed":0,"wins":0,"losses_or_flat":0,
-            "net_usdt":0.0})
-        score["opened"]+=1
-        new.append({"id":sid,"side":side,"at":closed_ms,
-                    "entry":round(entry,6),"source":"closed_ohlcv"})
-    lab["last_scan"]={
-        "candle":candle,"status":"evaluated",
-        "supported":scan["coverage"]["executable_with_current_data"],
-        "unavailable":scan["coverage"]["waiting_for_verified_data"],
-        "signals":scan["signal_count"],
-        "new":len(new),"closed":len(finished),"legacy_trades_upgraded":migrated,
-        "target_net_reward_risk":NET_REWARD_RISK_TARGET,
-        "max_hold_minutes_new_trades":MAX_HOLD_MINUTES,
+    reasons=[]
+    entry_count=0
+    if abs(mark/bars_2m[-1]["close"]-1)>.001:
+        reasons.append("mark_drift_over_0_1pct")
+    if lab["open"]:
+        reasons.append("one_trade_at_a_time")
+    if (lab.get("last_exit_ms") is not None and
+            now_ms-lab["last_exit_ms"]<REENTRY_COOLDOWN_MS):
+        reasons.append("four_minute_reentry_cooldown")
+    if (CAPITAL_USDT+lab["total_net_usdt"]<=
+            lab["day_start_equity"]*(1-DAILY_LOSS_LIMIT)):
+        reasons.append("three_pct_daily_loss_limit")
+    candidate=scan.get("candidates",[])
+    if any(c.get("strategy_id")!=STRATEGY_ID for c in candidate):
+        reasons.append("old_or_unregistered_strategy_signal")
+    if len(candidate)>1:
+        reasons.append("multiple_signals_for_one_strategy")
+    if candidate and not reasons:
+        signal=candidate[0]
+        if signal.get("time")!=candle:
+            reasons.append("noncurrent_signal")
+        elif signal.get("setup_event")==lab.get("last_entry_setup_event"):
+            reasons.append("duplicate_market_setup")
+        else:
+            trade,why=_size_entry(lab,signal,mark)
+            if trade is None:
+                reasons.append(why)
+            else:
+                lab["open"][STRATEGY_ID]=trade
+                lab["last_entry_setup_event"]=signal["setup_event"]
+                lab["total_opened"]+=1
+                lab["day_opened"]+=1
+                _score(lab,trade)["opened"]+=1
+                entry_count=1
+                lab["events"].append({
+                    "kind":"paper_open","id":STRATEGY_ID,"side":trade["side"],
+                    "at":closed_ms,"entry":trade["entry"],
+                    "stop":trade["stop"],"partial_target":trade["partial_target"],
+                    "target":trade["target"],"setup":trade["setup"]})
+    report={"candle":candle,
+        "status":"evaluated","strategy":STRATEGY_ID,
+        "signals":scan.get("signal_count",0),
+        "new":entry_count,"closed":len(finished),
+        "retired_legacy_open_trades":retired,
+        "rejections":reasons,
         "day_opened":lab["day_opened"],"day_closed":lab["day_closed"],
-        "active":len(lab["open"])}
-    events=lab["events"]
-    events.extend({"kind":"paper_open",**x} for x in new)
-    events.extend({"kind":"paper_close","id":x["strategy_id"],
-                   "side":x["side"],"at":x["closed_at_ms"],
-                   "net_usdt":x["net_usdt"],"reason":x["reason"]}
-                  for x in finished)
-    lab["events"]=events[-MAX_EVENT_LOG:]
+        "active":len(lab["open"]),
+        "target_net_reward_risk":2.0,
+        "max_hold_minutes_new_trades":MAX_HOLD_MINUTES}
+    lab["last_scan"]=report
+    lab["events"].extend({"kind":"paper_close","id":t["strategy_id"],
+        "side":t["side"],"at":t["closed_at_ms"],"net_usdt":t["net_usdt"],
+        "reason":t["reason"]} for t in finished)
+    lab["events"]=lab["events"][-MAX_EVENT_LOG:]
     return lab
