@@ -1,262 +1,245 @@
-"""Offline 100-strategy research scanner and parallel paper-ledger tests."""
-import copy
+"""Regression suite for the ONE authorized VWAP+8/21 EMA paper strategy."""
 import datetime as dt
 import sys
 import unittest
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT))
-
-from strategy_catalog import CATALOG, coverage_summary
-from strategy_scanner import scan_strategies
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from strategy_scanner import STRATEGY_ID, scan_strategies, _vwap_history, _ema
 from strategy_lab import (
-    update_strategy_lab, MAX_HOLD_MINUTES, LEGACY_HOLD_MINUTES,
-    NET_REWARD_RISK_TARGET, LAB_NOTIONAL_USDT, TRIAL_VERSION,
-    PREVIOUS_TRIAL_VERSION, _target_for_net_rr, _net_exit_per_unit,
-    _close_open_trials, _initial)
+    VERSION, _initial, _net_exit_per_unit, _close_open_trials,
+    update_strategy_lab, MAX_HOLD_MINUTES, RISK_PER_TRADE)
 
-
-def bars(count=85):
-    start=1796100000000
-    samples=[]
-    for i in range(count):
-        base=3500+i*.20
-        samples.append({"time":start+i*120000, "open":base,
-                        "close":base+.14, "high":base+.25,
-                        "low":base-.1,"volume":100+i})
-    return samples
-
-def minute_samples(series):
-    last=series[-1]
-    return [{"time":last["time"],"open":last["open"],
-             "high":last["high"],"low":last["low"],
-             "close":last["close"],"volume":last["volume"]}]
-
-def probe_candidates(candle,count=100):
-    return [
-        {"strategy_id":"S"+str(i+1).zfill(3),
-         "strategy_name":"Research variant "+str(i+1),
-         "strategy_family":"trend", "side":"BUY", "time":candle,
-         "price":3517.0,"score":.5,"reference_level":3517.0,
-         "invalidation_level":3511.0}
-        for i in range(count)
-    ]
-
-def dummy_scan(candidates):
-    return {
-        "candidates":candidates,"signal_count":len(candidates),
-        "coverage":{"executable_with_current_data":91,
-                    "waiting_for_verified_data":9}}
 PROVENANCE={"pair":"XAUTUSDT","market_type":"linear_perpetual",
             "provider":"gate_futures"}
+BASE=int(dt.datetime(2026,12,10,0,0,tzinfo=dt.timezone.utc).timestamp()*1000)
 
+def price_history(count=380,setup="first_touch"):
+    """Full UTC session of consistent 1m/2m candles ending 12:40 UTC."""
+    two=[]
+    for i in range(count):
+        close=3500+.05*i
+        op=close-.06
+        high=close+.12
+        low=op-.15
+        if i==190:
+            high+=.15  # Independently confirmed prior breakout pivot near VWAP.
+        if i==count-2 and setup=="pullback":
+            close-=1.4
+            low=3509.3  # Previous VWAP retest; confirmed level used at i=190.
+        if i==count-1:
+            if setup=="first_touch":
+                low=3509.38    # First actual VWAP touch after 6h+ away.
+                op=close-.1
+            elif setup=="pullback":
+                op=close-.45
+                low=close-1.3
+                high=close+.16
+            elif setup=="no_touch":
+                op=close-.1
+        if low>min(op,close) or high<max(op,close):
+            raise AssertionError("Bad candle fixture")
+        two.append({"time":BASE+i*120000,"open":op,"high":high,
+                    "low":low,"close":close,"volume":200.})
+    minute=[]
+    for bar in two:
+        mid=(bar["open"]+bar["close"])/2
+        minute.append({"time":bar["time"],"open":bar["open"],
+                       "close":mid,"high":max(bar["open"],mid)+.01,
+                       "low":bar["low"],"volume":100.})
+        minute.append({"time":bar["time"]+60000,"open":mid,
+                       "close":bar["close"],"high":bar["high"],
+                       "low":min(mid,bar["close"])-.01,
+                       "volume":100.})
+    return two,minute
 
-class StrategyCatalogTests(unittest.TestCase):
-    def test_catalog_has_one_hundred_unique_rules(self):
-        self.assertEqual(len(CATALOG),100)
-        self.assertEqual(len({x.id for x in CATALOG}),100)
-        self.assertEqual(len({x.name for x in CATALOG}),100)
-        self.assertEqual(sum(x.required_data=="ohlcv" for x in CATALOG),91)
-        self.assertEqual(coverage_summary()["waiting_for_verified_data"],9)
+def scanned(series):
+    two,one=series
+    return scan_strategies(two,minute_bars=one)
 
-    def test_all_hundred_strategies_are_scanned_and_gated_by_real_feed(self):
-        report=scan_strategies(bars(85))
-        self.assertEqual(len(report["evaluations"]),100)
-        self.assertEqual(
-            sum(x["status"]=="DATA_UNAVAILABLE" for x in report["evaluations"]),9)
-        self.assertEqual(report["coverage"]["registered"],100)
-        self.assertEqual(len(report["candidates"]),report["signal_count"])
-        self.assertTrue(any(x["status"]=="SIGNAL" for x in report["evaluations"]),
-                        "Smooth uptrend should find at least one trend strategy")
+class ScannerTests(unittest.TestCase):
+    def test_single_strategy_never_100_configurations(self):
+        result=scanned(price_history())
+        self.assertEqual(result["coverage"]["registered"],1)
+        self.assertEqual(len(result["evaluations"]),1)
+        self.assertLessEqual(result["signal_count"],1)
+        self.assertTrue(all(x["strategy_id"]==STRATEGY_ID for x in result["candidates"]))
 
-    def test_no_synthetic_orderbook_even_when_flag_enabled(self):
-        report=scan_strategies(bars(85),{"orderbook","trades"})
-        x={row["strategy_id"]:row["status"] for row in report["evaluations"]}
-        self.assertEqual(x["S025"],"ADAPTER_NOT_IMPLEMENTED")
-        self.assertEqual(x["S026"],"ADAPTER_NOT_IMPLEMENTED")
+    def test_first_vwap_touch_after_six_hours_with_confirmation(self):
+        two,one=price_history()
+        result=scan_strategies(two,minute_bars=one)
+        self.assertEqual(result["signal_count"],1,result["evaluations"])
+        c=result["candidates"][0]
+        self.assertEqual(c["pattern"],"FIRST_VWAP_TOUCH_REJECTION")
+        self.assertEqual(c["side"],"BUY")
+        self.assertEqual(c["strategy_id"],STRATEGY_ID)
+        self.assertEqual(sum(v is True for v in list(c["checklist"].values())[:6]),6)
+        self.assertGreater(c["ema8"],c["ema21"])
+        self.assertGreater(c["ema21"],c["vwap"])
+        self.assertGreater(c["price"],c["vwap"])
+        self.assertLess(c["invalidation_level"],c["price"])
 
-    def test_no_future_candle_rewrite(self):
-        first=scan_strategies(bars(85))
-        extended=bars(85)+[{"time":bars(85)[-1]["time"]+120000,
-                              "open":100,"close":10,"low":5,
-                              "high":110,"volume":9999}]
-        still=scan_strategies(extended[:-1])
-        self.assertEqual(first["evaluations"],still["evaluations"])
+    def test_touch_without_confirmation_never_opens_position(self):
+        two,one=price_history()
+        two[-1]["close"]=two[-1]["open"]-.03
+        one[-1]["close"]=two[-1]["close"]
+        result=scan_strategies(two,minute_bars=one)
+        self.assertEqual(result["signal_count"],0)
+        self.assertIn(result["evaluations"][0]["reason"],
+            {"confirmation_candle_has_no_directional_rejection",
+             "emas_not_cleanly_stacked_or_price_wrong_vwap_side"})
 
-    def test_invalid_chronology_fails_closed(self):
-        batch=bars(85)
-        batch[-1]["time"]=batch[-2]["time"]
-        with self.assertRaises(ValueError):
-            scan_strategies(batch)
+    def test_full_session_utc_origin_required(self):
+        two,one=price_history()
+        result=scan_strategies(two,minute_bars=one[1:])
+        self.assertEqual(result["signal_count"],0)
+        self.assertEqual(result["evaluations"][0]["reason"],
+                         "missing_full_utc_session_history")
+        result=scan_strategies(two,minute_bars=one[:-1])
+        self.assertEqual(result["signal_count"],0)
+        self.assertEqual(result["evaluations"][0]["reason"],
+                         "missing_completed_utc_session_minute")
 
+    def test_data_without_1m_vwap_never_signals(self):
+        two,_=price_history()
+        self.assertEqual(scan_strategies(two)["signal_count"],0)
+        self.assertEqual(scan_strategies(two)["coverage"]["registered"],1)
 
-class AggressivePaperTrialTests(unittest.TestCase):
-    def test_can_open_one_hundred_parallel_paper_trials_despite_main_drawdown(self):
-        series=bars(85)
-        candle=series[-1]["time"]
-        state={"cash":0.0, "day_start_equity":1000.0, "position":None}
-        catalog=dummy_scan(probe_candidates(candle,100))
-        when=candle+120000+1000
-        ledger=update_strategy_lab(
-            state,catalog,series,minute_samples(series),series[-1]["close"],when,PROVENANCE)
-        self.assertEqual(ledger["total_opened"],100)
-        self.assertEqual(ledger["day_opened"],100)
-        self.assertEqual(len(ledger["open"]),100)
-        self.assertEqual(state["cash"],0.0)
-        self.assertEqual(ledger["version"],TRIAL_VERSION)
-        self.assertEqual(ledger["total_net_usdt"],0.0)
-        self.assertEqual(MAX_HOLD_MINUTES,60)
-        for trade in ledger["open"].values():
-            self.assertEqual(trade["policy_version"],"net_2r_hold_60m")
-            self.assertEqual(trade["max_hold_minutes"],60)
-            self.assertEqual(trade["planned_net_rr"],2.0)
-            loss=-_net_exit_per_unit(trade["side"],trade["entry"],trade["stop"])
-            reward=_net_exit_per_unit(trade["side"],trade["entry"],trade["target"])
-            self.assertGreater(loss,0)
-            self.assertGreaterEqual(reward,2*loss-1e-7)
-        again=update_strategy_lab(
-            state,catalog,series,minute_samples(series),series[-1]["close"],when+15000,PROVENANCE)
-        self.assertEqual(again["total_opened"],100,"No duplicate entries per candle")
+    def test_first_touch_requires_180_untouched_2m_bars(self):
+        two,one=price_history()
+        # Force one clear VWAP touch within the last six hours.
+        two[-80]["low"]=3490
+        one[-160]["low"]=3490
+        self.assertEqual(scan_strategies(two,minute_bars=one)["signal_count"],0)
 
-    def test_unavailable_spot_proxy_never_generates_trials(self):
-        series=bars(85);candle=series[-1]["time"]
-        book=update_strategy_lab(
-            {},dummy_scan(probe_candidates(candle,5)),series,minute_samples(series),
-            series[-1]["close"],candle+120000+1000,
-            {"market_type":"spot_proxy","pair":"XAUTUSDT"})
-        self.assertEqual(book["total_opened"],0)
-        self.assertEqual(book["last_scan"]["status"],"no_verified_xaut_perpetual_feed")
+    def test_no_touch_without_confirmation_is_not_an_entry(self):
+        self.assertEqual(scanned(price_history(setup="no_touch"))["signal_count"],0)
 
-    def test_no_future_minute_exit_even_when_accidentally_supplied(self):
-        series=bars(85);candle=series[-1]["time"];mark=series[-1]["close"]
+    def test_no_future_candle_leakage(self):
+        two,one=price_history()
+        a=scan_strategies(two,minute_bars=one)
+        extra={"time":two[-1]["time"]+120000,"open":100,
+               "high":110,"low":5,"close":10,"volume":999}
+        self.assertEqual(a,scan_strategies((two+[extra])[:-1],minute_bars=one))
+
+    def test_pullback_setup_rule(self):
+        two,one=price_history(setup="pullback")
+        result=scan_strategies(two,minute_bars=one)
+        self.assertEqual(result["signal_count"],1,result["evaluations"])
+        self.assertEqual(result["candidates"][0]["pattern"],"PULLBACK_VWAP_RECLAIM")
+
+class VirtualLedgerTests(unittest.TestCase):
+    def _open(self):
+        two,one=price_history()
+        scan=scan_strategies(two,minute_bars=one)
+        self.assertEqual(scan["signal_count"],1,scan["evaluations"])
         state={}
-        start=candle+120000+1000
-        scan=dummy_scan(probe_candidates(candle,1))
-        update_strategy_lab(state,scan,series,minute_samples(series),mark,start,PROVENANCE)
-        entry=state["strategy_lab"]["open"]["S001"]
-        late={"time":candle+120000,"open":mark,
-              "high":entry["target"]+1,"low":entry["stop"]-1,
-              "close":mark,"volume":200}
-        update_strategy_lab(state,scan,series,[late],mark,start+1000,PROVENANCE)
-        self.assertEqual(state["strategy_lab"]["total_closed"],0)
-        update_strategy_lab(state,scan,series,[late],mark,
-                            candle+120000+61000,PROVENANCE)
+        end=two[-1]["time"]+120000
+        lab=update_strategy_lab(state,scan,two,one,two[-1]["close"],
+                                end+1000,PROVENANCE)
+        self.assertEqual(lab["total_opened"],1,lab["last_scan"])
+        return state,two,one,lab["open"][STRATEGY_ID],end
+
+    def test_only_one_trade_and_exact_risk_sizing(self):
+        state,two,one,trade,end=self._open()
+        lab=state["strategy_lab"]
+        self.assertEqual(lab["version"],VERSION)
+        self.assertEqual(list(lab["open"]),[STRATEGY_ID])
+        self.assertLessEqual(trade["planned_stop_risk_net_usdt"],10.0001)
+        self.assertLessEqual(trade["notional_usdt"],5000.001)
+        self.assertEqual(trade["planned_net_rr"],2.0)
+        self.assertEqual(trade["partial_at_net_r"],1.5)
+        self.assertEqual(trade["runner_at_net_r"],2.5)
+        self.assertEqual(trade["max_hold_minutes"],240)
+        self.assertTrue(all(trade["checklist"].values()))
+        again=update_strategy_lab(state,scan,two,one,two[-1]["close"],
+                                  end+2000,PROVENANCE)
+        self.assertEqual(again["total_opened"],1)
+        self.assertEqual(again["last_scan"]["status"],"duplicate_not_opened")
+
+    def test_partial_at_1_5r_runner_at_2_5r_has_two_r_net(self):
+        state,two,one,trade,end=self._open()
+        original_risk=trade["planned_stop_risk_net_usdt"]
+        partial={"time":end,"open":trade["entry"]+.1,
+                 "low":trade["entry"],"high":trade["partial_target"]+.1,
+                 "close":trade["partial_target"],"volume":200.}
+        done=_close_open_trials(state["strategy_lab"],[partial],end+60001)
+        self.assertEqual(done,[])
+        trade=state["strategy_lab"]["open"][STRATEGY_ID]
+        self.assertTrue(trade["partial_taken"])
+        self.assertGreaterEqual(_net_exit_per_unit(trade["side"],trade["entry"],trade["stop"]),-1e-6)
+        runner={"time":end+60000,"open":trade["partial_target"],
+                "low":trade["stop"]+.1,"high":trade["target"]+.2,
+                "close":trade["target"],"volume":200.}
+        done=_close_open_trials(state["strategy_lab"],[runner],end+120001)
+        self.assertEqual(len(done),1)
+        self.assertEqual(done[0]["reason"],"runner_target_2_5R")
+        self.assertAlmostEqual(done[0]["net_usdt"]/original_risk,2.,places=4)
+        self.assertAlmostEqual(state["strategy_lab"]["total_net_usdt"],
+                               done[0]["net_usdt"],places=5)
         self.assertEqual(state["strategy_lab"]["total_closed"],1)
-        closed=state["strategy_lab"]["recent_closed"][-1]
-        self.assertEqual(closed["reason"],"ambiguous_stop_first")
-        self.assertLess(closed["net_usdt"],0)
-        self.assertEqual(state["strategy_lab"]["total_opened"],1)
 
-    def test_net_two_r_target_after_fees_and_slippage_in_both_directions(self):
-        self.assertEqual(NET_REWARD_RISK_TARGET,2.0)
-        for side,entry,stop in (
-                ("BUY",3500.7,3493.0),("SELL",3499.3,3507.0)):
-            target=_target_for_net_rr(side,entry,stop)
-            self.assertIsNotNone(target)
-            loss=-_net_exit_per_unit(side,entry,stop)
-            reward=_net_exit_per_unit(side,entry,target)
-            self.assertGreater(loss,0)
-            self.assertGreaterEqual(reward/loss,1.999999)
-            self.assertLess(reward/loss,2.00001)
-            self.assertTrue(target>entry if side=="BUY" else target<entry)
-        self.assertIsNone(_target_for_net_rr("BUY",3500,3501))
-        self.assertIsNone(_target_for_net_rr("SELL",3500,3499))
+    def test_stop_takes_priority_when_both_levels_hit_same_minute(self):
+        state,two,one,trade,end=self._open()
+        bar={"time":end,"open":trade["entry"],
+             "low":trade["stop"]-.2,"high":trade["target"]+.2,
+             "close":trade["entry"],"volume":200.}
+        done=_close_open_trials(state["strategy_lab"],[bar],end+60001)
+        self.assertEqual(len(done),1)
+        self.assertEqual(done[0]["reason"],"ambiguous_stop_first")
+        self.assertLess(done[0]["net_usdt"],0)
 
-    def test_60_minute_limit_does_not_close_at_old_12_minute_timeout(self):
-        series=bars(85)
-        candle=series[-1]["time"];mark=series[-1]["close"]
-        state={}
-        update_strategy_lab(
-            state,dummy_scan(probe_candidates(candle,1)),series,
-            minute_samples(series),mark,candle+120001,PROVENANCE)
-        lab=state["strategy_lab"]
-        trial=lab["open"]["S001"]
-        mid=trial["entry"]
-        # No target or stop touched. The old hard 12m exit must not fire.
-        early={"time":trial["opened_at_ms"]+14*60000,
-               "open":mid,"high":trial["entry"]+.001,
-               "low":trial["entry"]-.001,"close":mid,"volume":100}
-        result=_close_open_trials(lab,[early],early["time"]+60001)
-        self.assertFalse(result)
-        self.assertEqual(len(lab["open"]),1)
-        # At the new 60-minute limit, remaining unfilled trials time out.
-        late={"time":trial["opened_at_ms"]+59*60000,
-              "open":mid,"high":trial["entry"]+.001,
-              "low":trial["entry"]-.001,"close":mid,"volume":100}
-        finished=_close_open_trials(lab,[late],late["time"]+60001)
-        self.assertEqual(len(finished),1)
-        self.assertEqual(finished[0]["reason"],"time_exit")
-        self.assertEqual(finished[0]["max_hold_minutes"],60)
-        self.assertEqual(finished[0]["planned_net_rr"],2.0)
+    def test_retire_all_previous_strategies_and_preserve_audit(self):
+        two,one=price_history()
+        scan=scan_strategies(two,minute_bars=one)
+        end=two[-1]["time"]+120000
+        state={"strategy_lab":{
+            "version":"100_strategy_ohlcv_paper_v2_net_2r",
+            "open":{"S004":{
+                "strategy_id":"S004","name":"Old pattern","family":"trend",
+                "side":"BUY","entry":3600.,"stop":3400.,"target":3800.,
+                "quantity":.025,"opened_at_ms":end-10*60000,
+                "last_checked_ms":end-10*60000,
+                "signal_candle":end-12*60000,"max_hold_minutes":60}},
+            "total_opened":1,"total_closed":0,"total_net_usdt":-10.,
+            "day_closed":0,"recent_closed":[],"by_strategy":{"S004":{
+                "name":"Old pattern","family":"trend","opened":1,
+                "closed":0,"wins":0,"losses_or_flat":0,"net_usdt":0.}},
+            "events":[]}}
+        lab=update_strategy_lab(state,scan,two,one,two[-1]["close"],
+                                end+1000,PROVENANCE)
+        self.assertEqual(lab["version"],VERSION)
+        self.assertNotIn("S004",lab["open"])
+        self.assertNotIn("S004",lab["by_strategy"])
+        self.assertEqual(lab["total_opened"],1)
+        self.assertEqual(len(state["retired_strategy_labs"]),1)
+        old=state["retired_strategy_labs"][0]
+        self.assertEqual(old["total_closed"],1)
+        self.assertEqual(old["open"],{})
+        self.assertIn("S004",old["by_strategy"])
+        self.assertLess(old["total_net_usdt"],-10)
+        self.assertEqual(old["recent_closed"][-1]["reason"],
+                         "retired_strategy_virtual_market_close")
+        self.assertEqual(lab["previous_100_strategy_positions_closed"],1)
 
-    def test_migrate_surviving_legacy_positions_without_rewriting_results(self):
-        series=bars(85)
-        candle=series[-1]["time"];mark=series[-1]["close"]
-        state={}
-        update_strategy_lab(
-            state,dummy_scan(probe_candidates(candle,1)),series,
-            minute_samples(series),mark,candle+120001,PROVENANCE)
-        lab=state["strategy_lab"];t=lab["open"]["S001"]
-        old_target=mark+5.0
-        t["target"]=old_target
-        for key in ("policy_version","max_hold_minutes","planned_net_rr"):
-            t.pop(key)
-        lab["version"]=PREVIOUS_TRIAL_VERSION
-        lab["total_net_usdt"]=-12.3456
-        old_stats=lab["by_strategy"]["S001"].copy()
-        old_hold=LEGACY_HOLD_MINUTES
-        self.assertEqual(old_hold,12)
-        result=update_strategy_lab(
-            state,dummy_scan(probe_candidates(candle,1)),series,
-            minute_samples(series),mark,candle+120002,PROVENANCE)
-        survivor=result["open"]["S001"]
-        self.assertEqual(result["version"],TRIAL_VERSION)
-        self.assertEqual(result["upgraded_from_version"],PREVIOUS_TRIAL_VERSION)
-        self.assertEqual(survivor["original_target_before_upgrade"],old_target)
-        self.assertEqual(survivor["original_max_hold_minutes"],12)
-        self.assertEqual(survivor["max_hold_minutes"],60)
-        self.assertEqual(survivor["planned_net_rr"],2.0)
-        self.assertEqual(result["total_net_usdt"],-12.3456)
-        self.assertEqual(result["by_strategy"]["S001"],old_stats)
-        self.assertEqual(result["rr_migration"]["surviving_trades_retargeted"],1)
-        self.assertNotEqual(survivor["target"],old_target)
-        again=update_strategy_lab(
-            state,dummy_scan(probe_candidates(candle,1)),series,
-            minute_samples(series),mark,candle+120003,PROVENANCE)
-        self.assertEqual(again["rr_migration"]["surviving_trades_retargeted"],1)
+    def test_unknown_previous_version_fails_without_erasing_history(self):
+        two,one=price_history()
+        state={"strategy_lab":{"version":"unrecognized","open":{"old":{}}}}
+        with self.assertRaisesRegex(ValueError,"Unrecognized previous strategy"):
+            update_strategy_lab(state,scan_strategies(two,minute_bars=one),
+                                two,one,two[-1]["close"],
+                                two[-1]["time"]+120001,PROVENANCE)
+        self.assertEqual(state["strategy_lab"]["version"],"unrecognized")
 
-    def test_existing_legacy_target_hit_is_closed_before_upgrade(self):
-        series=bars(85)
-        candle=series[-1]["time"];mark=series[-1]["close"]
-        state={"strategy_lab":_initial()}
-        lab=state["strategy_lab"]
-        old_entry=mark
-        old_target=mark+1.0
-        lab["version"]=PREVIOUS_TRIAL_VERSION
-        lab["open"]={"S001":{
-            "strategy_id":"S001","name":"Legacy","family":"trend",
-            "side":"BUY","entry":old_entry,"stop":mark-5.0,
-            "target":old_target,"quantity":.02,
-            "opened_at_ms":candle-120000,"last_checked_ms":candle-120000,
-            "signal_candle":candle-240000}}
-        hit={"time":candle-60000,"open":mark,
-             "high":old_target+.05,"low":mark-.05,"close":old_target,"volume":10}
-        updated=update_strategy_lab(
-            state,dummy_scan([]),series,[hit],mark,candle+120001,PROVENANCE)
-        self.assertEqual(updated["total_closed"],1)
-        self.assertEqual(updated["recent_closed"][0]["reason"],"target")
-        self.assertEqual(updated["recent_closed"][0]["target"],old_target)
-        self.assertEqual(updated["recent_closed"][0]["policy_version"],"legacy_net_rr_unspecified")
-        self.assertFalse(updated["open"])
-        self.assertEqual(updated["version"],TRIAL_VERSION)
-
-    def test_empty_signal_does_not_invent_a_trade(self):
-        series=bars(85);when=series[-1]["time"]+120001
-        ledger=update_strategy_lab({},dummy_scan([]),series,minute_samples(series),
-            series[-1]["close"],when,PROVENANCE)
-        self.assertEqual(ledger["total_opened"],0)
-
+    def test_spot_proxy_never_retires_or_opens_trades(self):
+        two,one=price_history()
+        legacy={"version":"100_strategy_ohlcv_paper_v2_net_2r","open":{"S001":{}}}
+        state={"strategy_lab":legacy}
+        x=update_strategy_lab(state,scan_strategies(two,minute_bars=one),
+          two,one,two[-1]["close"],two[-1]["time"]+120001,
+          {"pair":"XAUTUSDT","market_type":"spot_proxy"})
+        self.assertEqual(x["last_scan"]["status"],"wrong_futures_market")
+        self.assertNotIn("retired_strategy_labs",state)
 
 if __name__=="__main__":
     unittest.main()
