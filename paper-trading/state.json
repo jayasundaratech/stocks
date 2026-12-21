@@ -4837,14 +4837,14 @@
       "news_status": "cached"
     }
   ],
-  "last_cycle_candle": 1797867600000,
-  "last_processed_minute": 1797867660000,
+  "last_cycle_candle": 1797867720000,
+  "last_processed_minute": 1797867780000,
   "cycles_today": 0,
   "day": "2026-12-21",
   "day_start_equity": 980.898766,
   "status": "rules_only_lab_active",
-  "last_run": "2026-12-21T15:42:27.573488+00:00",
-  "last_price": 3608.24,
+  "last_run": "2026-12-21T15:44:26.925897+00:00",
+  "last_price": 3611.91,
   "error": null,
   "configuration": {
     "leverage": 5,
@@ -4920,26 +4920,26 @@
     "embedding_errors": 0
   },
   "market_source": {
-    "provider": "gate",
-    "market_type": "spot_proxy",
+    "provider": "gate_futures",
+    "market_type": "linear_perpetual",
     "pair": "XAUTUSDT",
-    "price": 3608.24,
-    "timestamp": 1797867660000,
+    "price": 3611.91,
+    "timestamp": 1797867780000,
     "validated_sources": [
+      "gate_futures",
       "gate"
     ],
-    "available_sources": 1,
-    "checked_at": 1797867747573,
+    "available_sources": 2,
+    "checked_at": 1797867866925,
     "fallback_errors": {
-      "gate_futures": "<urlopen error [Errno -2] Name or service not known>",
       "bybit": "HTTP Error 403: Forbidden",
       "binance": "HTTP Error 451: "
     },
-    "price_cross_checked": false
+    "price_cross_checked": true
   },
   "agent_progress": {
     "stage": "disabled_rules_only",
-    "updated_at": "2026-12-21T15:42:27.573488+00:00",
+    "updated_at": "2026-12-21T15:44:26.925897+00:00",
     "completed": [],
     "decision": "NOT_CALLED",
     "reason": "The four AI agents are switched off; lab execution is rules-only."
@@ -21399,8 +21399,8 @@
     }
   ],
   "entry_signal_audit": {
-    "at": "2026-12-21T15:42:27.573488+00:00",
-    "signal_candle": 1797867600000,
+    "at": "2026-12-21T15:44:26.925897+00:00",
+    "signal_candle": 1797867720000,
     "review": "rules_only_lab",
     "reason": "The deterministic 100-strategy scanner and simulator operate without AI approval.",
     "candidates": []
@@ -28715,11 +28715,11 @@
       "reason": "Trader chose HOLD after reviewing closed-candle candidates."
     }
   ],
-  "last_scan_candle": 1797867600000,
+  "last_scan_candle": 1797867720000,
   "last_scanned_at": "2026-12-02T06:22:26.885023+00:00",
   "last_scanner_decision": {
-    "at": "2026-12-21T15:42:27.573488+00:00",
-    "candle_time": 1797867600000,
+    "at": "2026-12-21T15:44:26.925897+00:00",
+    "candle_time": 1797867720000,
     "agents_called": false,
     "reason": "all_four_ai_agents_disabled_by_rules_only_mode",
     "catalog_signal_count": 0,
@@ -30810,23 +30810,23 @@
   "live_structure": {
     "status": "ok",
     "timeframe": "2m",
-    "last_closed_candle": 1797867600000,
+    "last_closed_candle": 1797867720000,
     "pivot_right_bars": 2,
-    "support": 3607.02,
-    "support_confirmed_at": 1797866040000,
-    "resistance": 3608.68,
-    "resistance_confirmed_at": 1797867480000,
-    "range_high_20": 3611.04,
-    "range_low_20": 3604.25,
-    "prior_range_high_20": 3611.77,
-    "prior_range_low_20": 3604.25,
-    "closed_breakout_up": false,
+    "support": 3611.16,
+    "support_confirmed_at": 1797861360000,
+    "resistance": 3613.73,
+    "resistance_confirmed_at": 1797863040000,
+    "range_high_20": 3611.91,
+    "range_low_20": 3604.05,
+    "prior_range_high_20": 3611.23,
+    "prior_range_low_20": 3604.05,
+    "closed_breakout_up": true,
     "closed_breakout_down": false,
-    "atr_2m": 1.87571,
-    "atr_pct": 0.052,
+    "atr_2m": 2.51071,
+    "atr_pct": 0.0695,
     "ema_trend": "mixed",
-    "support_distance_pct": 0.0338,
-    "resistance_distance_pct": 0.0122,
+    "support_distance_pct": 0.0208,
+    "resistance_distance_pct": 0.0504,
     "note": "Confirmed pivots require two right-hand closed bars; levels are not forecasts"
   },
   "last_stop_exit": {
@@ -30963,7 +30963,7 @@
   "strategy_lab": {
     "version": "vwap_ema8_21_only_v1",
     "strategy_id": "VWAP_8_21",
-    "last_evaluated_candle": 1797867480000,
+    "last_evaluated_candle": 1797867720000,
     "day": "2026-12-21",
     "day_opened": 0,
     "day_closed": 0,
@@ -30977,10 +30977,19 @@
     "by_strategy": {},
     "by_setup": {},
     "last_scan": {
-      "candle": 1797867600000,
-      "status": "wrong_futures_market",
+      "candle": 1797867720000,
+      "status": "evaluated",
+      "strategy": "VWAP_8_21",
+      "signals": 0,
       "new": 0,
-      "closed": 0
+      "closed": 0,
+      "retired_legacy_open_trades": 0,
+      "rejections": [],
+      "day_opened": 0,
+      "day_closed": 0,
+      "active": 0,
+      "target_net_reward_risk": 2.0,
+      "max_hold_minutes_new_trades": 240
     },
     "last_exit_ms": null,
     "last_entry_setup_event": null,
@@ -30990,8 +30999,8 @@
     "previous_100_strategy_positions_closed": 8
   },
   "strategy_catalog_scan": {
-    "at": "2026-12-21T15:42:27.573488+00:00",
-    "candle": 1797867600000,
+    "at": "2026-12-21T15:44:26.925897+00:00",
+    "candle": 1797867720000,
     "coverage": {
       "registered": 1,
       "executable_with_current_data": 1,
@@ -31006,14 +31015,26 @@
       {
         "strategy_id": "VWAP_8_21",
         "status": "NO_SIGNAL",
-        "reason": "missing_full_utc_session_history"
+        "reason": "emas_not_cleanly_stacked_or_price_wrong_vwap_side",
+        "ema8": 3608.3276,
+        "ema21": 3608.5855,
+        "vwap": 3631.6179
       }
     ],
     "lab_result": {
-      "candle": 1797867600000,
-      "status": "wrong_futures_market",
+      "candle": 1797867720000,
+      "status": "evaluated",
+      "strategy": "VWAP_8_21",
+      "signals": 0,
       "new": 0,
-      "closed": 0
+      "closed": 0,
+      "retired_legacy_open_trades": 0,
+      "rejections": [],
+      "day_opened": 0,
+      "day_closed": 0,
+      "active": 0,
+      "target_net_reward_risk": 2.0,
+      "max_hold_minutes_new_trades": 240
     }
   },
   "execution_mode": "rules_only_lab",
@@ -34863,10 +34884,14 @@
     "open": {},
     "recent_closed": [],
     "last_scan": {
+      "strategy_id": "GOLD_STRUCTURE_SCALP",
       "status": "NO_SIGNAL",
-      "reason": "wrong_market"
+      "reason": "h1_m15_not_aligned",
+      "h1_trend": "mixed",
+      "m15_trend": "bearish",
+      "entry_style": "aggressive"
     },
-    "last_evaluated_candle": 1797867480000,
+    "last_evaluated_candle": 1797867720000,
     "day": "2026-12-21",
     "day_start_equity": 1000.0,
     "entry_style": "aggressive",
